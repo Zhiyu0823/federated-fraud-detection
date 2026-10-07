@@ -1,0 +1,121 @@
+{
+  "partition_mode": "non_iid_combined",
+  "random_seed": 44,
+  "institutions": {
+    "bank_a": {
+      "records": 36840,
+      "fraud_records": 18,
+      "fraud_rate_percent": 0.0489,
+      "amount_statistics": {
+        "count": 36840,
+        "mean": 1.4171,
+        "median": 1.0,
+        "std": 0.7772,
+        "min": 0.0,
+        "max": 3.59
+      }
+    },
+    "bank_b": {
+      "records": 92210,
+      "fraud_records": 153,
+      "fraud_rate_percent": 0.1659,
+      "amount_statistics": {
+        "count": 92210,
+        "mean": 22.0855,
+        "median": 17.0,
+        "std": 15.309,
+        "min": 0.38,
+        "max": 59.95
+      }
+    },
+    "bank_c": {
+      "records": 55371,
+      "fraud_records": 136,
+      "fraud_rate_percent": 0.2456,
+      "amount_statistics": {
+        "count": 55371,
+        "mean": 256.4786,
+        "median": 140.2,
+        "std": 399.3383,
+        "min": 30.26,
+        "max": 19656.53
+      }
+    }
+  },
+  "total_rows_used": 184421,
+  "training_configuration": {
+    "algorithm": "SGDClassifier",
+    "hyperparameters": {
+      "loss": "log_loss",
+      "penalty": "l2",
+      "alpha": 0.0001,
+      "learning_rate": "constant",
+      "eta0": 0.01,
+      "random_state": 44
+    },
+    "class_weight_method": "sqrt_dampened_balanced",
+    "clients": 3,
+    "federated_rounds": 20,
+    "aggregation": "FedAvg, sample-weighted, deterministic client order",
+    "monitor_threshold": 0.5,
+    "official_threshold_policy": "selected on validation, scored once on common test"
+  },
+  "rounds_completed": 20,
+  "final_metrics": {
+    "Model": "Federated SGD (non_iid_combined)",
+    "Accuracy": 0.9994,
+    "Precision": 0.8588,
+    "Recall": 0.7684,
+    "F1-score": 0.8111,
+    "False Positive Rate": 0.0002,
+    "TP": 73.0,
+    "TN": 56639.0,
+    "FP": 12.0,
+    "FN": 22.0,
+    "Threshold": 0.9995,
+    "ROC-AUC": 0.9342,
+    "PR-AUC": 0.6757
+  },
+  "model_version": "non_iid_combined-13ac8b0f5d3b3810",
+  "data_locality": "Raw records stayed in each institution; only model parameters and aggregate metrics were sent.",
+  "verification": [
+    {
+      "check": "size shares match 20/50/30",
+      "achieved": [
+        19.976,
+        49.9997,
+        30.0242
+      ],
+      "target": [
+        20.0,
+        50.0,
+        30.0
+      ],
+      "pass": true
+    },
+    {
+      "check": "fraud rates match 0.05/0.17/0.25%",
+      "achieved": [
+        0.0489,
+        0.1659,
+        0.2456
+      ],
+      "target": [
+        0.05,
+        0.16999999999999998,
+        0.25
+      ],
+      "pass": true
+    },
+    {
+      "check": "Amount median increases A < B < C",
+      "achieved": [
+        1.0,
+        17.0,
+        140.2
+      ],
+      "target": "increasing",
+      "pass": true
+    }
+  ]
+}

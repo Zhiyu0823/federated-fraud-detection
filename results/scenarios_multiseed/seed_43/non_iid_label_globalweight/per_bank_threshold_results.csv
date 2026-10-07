@@ -1,0 +1,4 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC,bank,threshold_source,threshold_spread_across_banks
+bank_a local threshold (non_iid_label),0.9994,0.878,0.7579,0.8136,0.0002,72,56641,10,23,0.95,0.9209,0.6877,bank_a,bank's own local holdout (never common_test),0.19
+bank_b local threshold (non_iid_label),0.9993,0.8222,0.7789,0.8,0.0003,74,56635,16,21,0.8,0.9209,0.6877,bank_b,bank's own local holdout (never common_test),0.19
+bank_c local threshold (non_iid_label),0.9994,0.8947,0.7158,0.7953,0.0001,68,56643,8,27,0.99,0.9209,0.6877,bank_c,bank's own local holdout (never common_test),0.19

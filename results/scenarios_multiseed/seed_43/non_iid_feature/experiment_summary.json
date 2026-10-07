@@ -1,0 +1,93 @@
+{
+  "partition_mode": "non_iid_feature",
+  "random_seed": 43,
+  "institutions": {
+    "bank_a": {
+      "records": 61473,
+      "fraud_records": 147,
+      "fraud_rate_percent": 0.2391,
+      "amount_statistics": {
+        "count": 61473,
+        "mean": 3.5749,
+        "median": 2.0,
+        "std": 3.0126,
+        "min": 0.0,
+        "max": 9.99
+      }
+    },
+    "bank_b": {
+      "records": 61473,
+      "fraud_records": 40,
+      "fraud_rate_percent": 0.0651,
+      "amount_statistics": {
+        "count": 61473,
+        "mean": 24.9533,
+        "median": 22.2,
+        "std": 11.8454,
+        "min": 9.99,
+        "max": 50.0
+      }
+    },
+    "bank_c": {
+      "records": 61475,
+      "fraud_records": 120,
+      "fraud_rate_percent": 0.1952,
+      "amount_statistics": {
+        "count": 61475,
+        "mean": 236.4615,
+        "median": 125.12,
+        "std": 383.7605,
+        "min": 50.0,
+        "max": 19656.53
+      }
+    }
+  },
+  "total_rows_used": 184421,
+  "training_configuration": {
+    "algorithm": "SGDClassifier",
+    "hyperparameters": {
+      "loss": "log_loss",
+      "penalty": "l2",
+      "alpha": 0.0001,
+      "learning_rate": "constant",
+      "eta0": 0.01,
+      "random_state": 43
+    },
+    "class_weight_method": "sqrt_dampened_balanced",
+    "clients": 3,
+    "federated_rounds": 20,
+    "aggregation": "FedAvg, sample-weighted, deterministic client order",
+    "monitor_threshold": 0.5,
+    "official_threshold_policy": "selected on validation, scored once on common test"
+  },
+  "rounds_completed": 20,
+  "final_metrics": {
+    "Model": "Federated SGD (non_iid_feature)",
+    "Accuracy": 0.9992,
+    "Precision": 0.7742,
+    "Recall": 0.7579,
+    "F1-score": 0.766,
+    "False Positive Rate": 0.0004,
+    "TP": 72.0,
+    "TN": 56630.0,
+    "FP": 21.0,
+    "FN": 23.0,
+    "Threshold": 0.999,
+    "ROC-AUC": 0.9407,
+    "PR-AUC": 0.6847
+  },
+  "model_version": "non_iid_feature-22988ea2b8e48f48",
+  "data_locality": "Raw records stayed in each institution; only model parameters and aggregate metrics were sent.",
+  "verification": [
+    {
+      "check": "Amount median increases A < B < C",
+      "achieved": [
+        2.0,
+        22.2,
+        125.12
+      ],
+      "target": "increasing",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "versions": [
+    {
+      "version": "v1",
+      "config_fingerprint": "80a7f7bfef60328f",
+      "algorithm": "SGDClassifier",
+      "hyperparameters": {
+        "loss": "log_loss",
+        "penalty": "l2",
+        "alpha": 0.0001,
+        "learning_rate": "constant",
+        "eta0": 0.01,
+        "random_state": 42
+      },
+      "class_weight_method": "sqrt_dampened_balanced",
+      "random_state": 42,
+      "num_clients": 3,
+      "num_rounds": 20,
+      "partition_mode": "iid",
+      "preprocessing_version": "v1",
+      "threshold": 0.993,
+      "f1_score": 0.8111,
+      "false_positive_rate": 0.0002,
+      "roc_auc": 0.9412,
+      "pr_auc": 0.7215,
+      "training_timestamp": "2026-10-06T10:10:40.290139+00:00",
+      "description": "Deterministic federated pipeline: sorted FedAvg client order, server-built seed, float32 client coercion; verified bit-identical across three replicate runs",
+      "model_path": "models\\federated_global_sgd_v1.joblib",
+      "rerun_history": [
+        {
+          "timestamp": "2026-10-06T10:10:40.290139+00:00",
+          "f1_score": 0.8111,
+          "false_positive_rate": 0.0002
+        },
+        {
+          "timestamp": "2026-10-06T10:15:45.013589+00:00",
+          "f1_score": 0.8111,
+          "false_positive_rate": 0.0002,
+          "within_tolerance": true
+        }
+      ]
+    }
+  ],
+  "selected_best_version": "v1"
+}

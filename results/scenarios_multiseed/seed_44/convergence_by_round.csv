@@ -1,0 +1,101 @@
+scenario,mode,round,F1-score,Precision,Recall,False Positive Rate,Loss
+Federated IID,iid,1,0.7556,0.6892,0.8361,0.0006,0.0156
+Federated IID,iid,2,0.7183,0.6296,0.8361,0.0008,0.0151
+Federated IID,iid,3,0.6939,0.593,0.8361,0.001,0.0154
+Federated IID,iid,4,0.6581,0.5426,0.8361,0.0012,0.0155
+Federated IID,iid,5,0.6375,0.5152,0.8361,0.0013,0.0158
+Federated IID,iid,6,0.6335,0.51,0.8361,0.0013,0.0159
+Federated IID,iid,7,0.6335,0.51,0.8361,0.0013,0.0161
+Federated IID,iid,8,0.6182,0.4904,0.8361,0.0014,0.0161
+Federated IID,iid,9,0.6182,0.4904,0.8361,0.0014,0.0162
+Federated IID,iid,10,0.6108,0.4811,0.8361,0.0015,0.0162
+Federated IID,iid,11,0.6108,0.4811,0.8361,0.0015,0.0163
+Federated IID,iid,12,0.6071,0.4766,0.8361,0.0015,0.0163
+Federated IID,iid,13,0.6108,0.4811,0.8361,0.0015,0.0164
+Federated IID,iid,14,0.6071,0.4766,0.8361,0.0015,0.0163
+Federated IID,iid,15,0.6071,0.4766,0.8361,0.0015,0.0164
+Federated IID,iid,16,0.6071,0.4766,0.8361,0.0015,0.0164
+Federated IID,iid,17,0.6071,0.4766,0.8361,0.0015,0.0164
+Federated IID,iid,18,0.6071,0.4766,0.8361,0.0015,0.0164
+Federated IID,iid,19,0.6071,0.4766,0.8361,0.0015,0.0164
+Federated IID,iid,20,0.6071,0.4766,0.8361,0.0015,0.0164
+Federated Quantity Skew,non_iid_quantity,1,0.7903,0.7778,0.8033,0.0004,0.0073
+Federated Quantity Skew,non_iid_quantity,2,0.784,0.7656,0.8033,0.0004,0.0097
+Federated Quantity Skew,non_iid_quantity,3,0.7778,0.7538,0.8033,0.0004,0.0115
+Federated Quantity Skew,non_iid_quantity,4,0.7717,0.7424,0.8033,0.0005,0.0124
+Federated Quantity Skew,non_iid_quantity,5,0.7597,0.7206,0.8033,0.0005,0.0089
+Federated Quantity Skew,non_iid_quantity,6,0.7717,0.7424,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,7,0.7597,0.7206,0.8033,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,8,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,9,0.7597,0.7206,0.8033,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,10,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,11,0.7692,0.7246,0.8197,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,12,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,13,0.7692,0.7246,0.8197,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,14,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,15,0.7692,0.7246,0.8197,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,16,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,17,0.7692,0.7246,0.8197,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,18,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Quantity Skew,non_iid_quantity,19,0.7692,0.7246,0.8197,0.0005,0.0091
+Federated Quantity Skew,non_iid_quantity,20,0.7656,0.7313,0.8033,0.0005,0.0123
+Federated Label Skew,non_iid_label,1,0.7563,0.7377,0.7759,0.0004,0.0123
+Federated Label Skew,non_iid_label,2,0.7667,0.7419,0.7931,0.0004,0.0101
+Federated Label Skew,non_iid_label,3,0.7667,0.7419,0.7931,0.0004,0.0126
+Federated Label Skew,non_iid_label,4,0.7603,0.7302,0.7931,0.0005,0.0137
+Federated Label Skew,non_iid_label,5,0.7603,0.7302,0.7931,0.0005,0.0141
+Federated Label Skew,non_iid_label,6,0.7603,0.7302,0.7931,0.0005,0.0141
+Federated Label Skew,non_iid_label,7,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,8,0.7603,0.7302,0.7931,0.0005,0.0141
+Federated Label Skew,non_iid_label,9,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,10,0.7603,0.7302,0.7931,0.0005,0.0141
+Federated Label Skew,non_iid_label,11,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,12,0.7603,0.7302,0.7931,0.0005,0.0141
+Federated Label Skew,non_iid_label,13,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,14,0.7603,0.7302,0.7931,0.0005,0.0141
+Federated Label Skew,non_iid_label,15,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,16,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,17,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,18,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,19,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Label Skew,non_iid_label,20,0.7603,0.7302,0.7931,0.0005,0.014
+Federated Feature Skew,non_iid_feature,1,0.3656,0.2339,0.8361,0.0045,0.0411
+Federated Feature Skew,non_iid_feature,2,0.5217,0.3902,0.7869,0.002,0.0199
+Federated Feature Skew,non_iid_feature,3,0.6076,0.4948,0.7869,0.0013,0.0155
+Federated Feature Skew,non_iid_feature,4,0.6443,0.5455,0.7869,0.0011,0.0171
+Federated Feature Skew,non_iid_feature,5,0.6761,0.5926,0.7869,0.0009,0.0138
+Federated Feature Skew,non_iid_feature,6,0.6761,0.5926,0.7869,0.0009,0.0156
+Federated Feature Skew,non_iid_feature,7,0.6809,0.6,0.7869,0.0009,0.0112
+Federated Feature Skew,non_iid_feature,8,0.7007,0.6316,0.7869,0.0008,0.0116
+Federated Feature Skew,non_iid_feature,9,0.6761,0.5926,0.7869,0.0009,0.0162
+Federated Feature Skew,non_iid_feature,10,0.6957,0.6234,0.7869,0.0008,0.0137
+Federated Feature Skew,non_iid_feature,11,0.6857,0.6076,0.7869,0.0008,0.0147
+Federated Feature Skew,non_iid_feature,12,0.6857,0.6076,0.7869,0.0008,0.0141
+Federated Feature Skew,non_iid_feature,13,0.6957,0.6234,0.7869,0.0008,0.014
+Federated Feature Skew,non_iid_feature,14,0.7059,0.64,0.7869,0.0007,0.0137
+Federated Feature Skew,non_iid_feature,15,0.7007,0.6316,0.7869,0.0008,0.0138
+Federated Feature Skew,non_iid_feature,16,0.7007,0.6316,0.7869,0.0008,0.0139
+Federated Feature Skew,non_iid_feature,17,0.7007,0.6316,0.7869,0.0008,0.0137
+Federated Feature Skew,non_iid_feature,18,0.7007,0.6316,0.7869,0.0008,0.0139
+Federated Feature Skew,non_iid_feature,19,0.7111,0.6486,0.7869,0.0007,0.0137
+Federated Feature Skew,non_iid_feature,20,0.7007,0.6316,0.7869,0.0008,0.0137
+Federated Combined Skew (stress test),non_iid_combined,1,0.3596,0.2341,0.7742,0.0043,0.0308
+Federated Combined Skew (stress test),non_iid_combined,2,0.5714,0.4646,0.7419,0.0014,0.0169
+Federated Combined Skew (stress test),non_iid_combined,3,0.6434,0.5679,0.7419,0.001,0.0142
+Federated Combined Skew (stress test),non_iid_combined,4,0.6013,0.5055,0.7419,0.0012,0.0143
+Federated Combined Skew (stress test),non_iid_combined,5,0.5767,0.4653,0.7581,0.0015,0.0146
+Federated Combined Skew (stress test),non_iid_combined,6,0.5595,0.4434,0.7581,0.0016,0.0147
+Federated Combined Skew (stress test),non_iid_combined,7,0.5949,0.4896,0.7581,0.0013,0.0136
+Federated Combined Skew (stress test),non_iid_combined,8,0.5595,0.4434,0.7581,0.0016,0.0145
+Federated Combined Skew (stress test),non_iid_combined,9,0.5371,0.4159,0.7581,0.0018,0.0151
+Federated Combined Skew (stress test),non_iid_combined,10,0.5222,0.3983,0.7581,0.0019,0.0142
+Federated Combined Skew (stress test),non_iid_combined,11,0.5081,0.3821,0.7581,0.0021,0.0156
+Federated Combined Skew (stress test),non_iid_combined,12,0.5371,0.4159,0.7581,0.0018,0.0148
+Federated Combined Skew (stress test),non_iid_combined,13,0.5281,0.4052,0.7581,0.0019,0.015
+Federated Combined Skew (stress test),non_iid_combined,14,0.5027,0.376,0.7581,0.0021,0.015
+Federated Combined Skew (stress test),non_iid_combined,15,0.5054,0.379,0.7581,0.0021,0.015
+Federated Combined Skew (stress test),non_iid_combined,16,0.5434,0.4234,0.7581,0.0017,0.0148
+Federated Combined Skew (stress test),non_iid_combined,17,0.5311,0.4087,0.7581,0.0018,0.0149
+Federated Combined Skew (stress test),non_iid_combined,18,0.5165,0.3917,0.7581,0.002,0.0149
+Federated Combined Skew (stress test),non_iid_combined,19,0.5137,0.3884,0.7581,0.002,0.015
+Federated Combined Skew (stress test),non_iid_combined,20,0.5081,0.3821,0.7581,0.0021,0.0151

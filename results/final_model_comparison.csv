@@ -1,0 +1,6 @@
+Model,Threshold,Accuracy,Precision,Recall,F1-score,ROC-AUC,False Positive Rate
+Bank A Local Model,0.1,0.9982,0.475,0.6129,0.5352,0.898,0.0011
+Bank B Local Model,0.1,0.9993,0.7714,0.8438,0.806,0.9819,0.0004
+Bank C Local Model,0.1,0.9992,0.7073,0.9062,0.7945,0.9668,0.0006
+Centralized Random Forest,0.2,0.9995,0.8652,0.8105,0.837,0.9391,0.0002
+Federated SGD Logistic Regression,0.5,0.9992,0.8801,0.6309,0.7327,0.9697,0.0001

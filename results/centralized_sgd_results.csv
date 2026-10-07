@@ -1,0 +1,2 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC
+Centralized SGD,0.9993,0.8353,0.7474,0.7889,0.0002,71,56637,14,24,0.97,0.9488,0.6795

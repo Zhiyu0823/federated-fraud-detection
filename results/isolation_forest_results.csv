@@ -1,0 +1,2 @@
+Model,Learning Type,Accuracy,Precision,Recall,F1-score,ROC-AUC,PR-AUC,Specificity,False Positive Rate,False Negative Rate,True Negative,False Positive,False Negative,True Positive,Actual Fraud Count,Predicted Anomaly Count
+Isolation Forest,Unsupervised Anomaly Detection,0.9641,0.0368,0.8105,0.0703,0.9391,0.0837,0.9644,0.0356,0.1895,54633,2018,18,77,95,2095

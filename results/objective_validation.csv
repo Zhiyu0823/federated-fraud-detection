@@ -1,0 +1,2 @@
+Local Baseline FPR (pooled Bank A/B/C),Federated F1,Federated FPR,Target F1,F1 Pass,FPR Reduction (%),Target FPR Reduction (%),FPR Reduction Pass,Objective 2 Overall,Objective 3 Data Locality Pass,Objective 3 Details
+0.0008,0.8111,0.0002,0.6,True,75.0,15.0,True,True,True,raw_records_shared ever True: False; unexpected payload types: none

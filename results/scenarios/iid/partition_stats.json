@@ -1,0 +1,52 @@
+{
+  "mode": "iid",
+  "random_seed": 42,
+  "per_bank": {
+    "bank_a": {
+      "records": 61473,
+      "share_of_used_rows_percent": 33.333,
+      "fraud_records": 102,
+      "legitimate_records": 61371,
+      "fraud_rate_percent": 0.1659,
+      "amount": {
+        "count": 61473,
+        "mean": 88.6964,
+        "median": 22.25,
+        "std": 254.5224,
+        "min": 0.0,
+        "max": 18910.0
+      }
+    },
+    "bank_b": {
+      "records": 61474,
+      "share_of_used_rows_percent": 33.3335,
+      "fraud_records": 103,
+      "legitimate_records": 61371,
+      "fraud_rate_percent": 0.1676,
+      "amount": {
+        "count": 61474,
+        "mean": 88.4069,
+        "median": 22.45,
+        "std": 245.7011,
+        "min": 0.0,
+        "max": 19656.53
+      }
+    },
+    "bank_c": {
+      "records": 61474,
+      "share_of_used_rows_percent": 33.3335,
+      "fraud_records": 102,
+      "legitimate_records": 61372,
+      "fraud_rate_percent": 0.1659,
+      "amount": {
+        "count": 61474,
+        "mean": 87.8912,
+        "median": 22.0,
+        "std": 235.4095,
+        "min": 0.0,
+        "max": 8360.0
+      }
+    }
+  },
+  "total_rows_used": 184421
+}

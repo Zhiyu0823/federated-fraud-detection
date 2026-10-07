@@ -1,0 +1,5 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC
+bank_a Local RF,0.9994,0.8947,0.7158,0.7953,0.0001,68,56643,8,27,0.45,0.9426,0.7777
+bank_b Local RF,0.9994,0.92,0.7263,0.8118,0.0001,69,56645,6,26,0.4,0.9327,0.7769
+bank_c Local RF,0.9995,0.9444,0.7158,0.8144,0.0001,68,56647,4,27,0.5,0.9231,0.7764
+Local RF (pooled baseline),0.9994,0.9193,0.7193,0.8071,0.0001,205,169935,18,80,N/A,,

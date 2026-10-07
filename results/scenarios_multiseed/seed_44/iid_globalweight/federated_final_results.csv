@@ -1,0 +1,2 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC
+Federated SGD (iid),0.9993,0.8111,0.7684,0.7892,0.0003,73,56634,17,22,0.999,0.9511,0.707

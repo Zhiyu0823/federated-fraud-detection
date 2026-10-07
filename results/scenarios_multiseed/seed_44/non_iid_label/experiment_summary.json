@@ -1,0 +1,97 @@
+{
+  "partition_mode": "non_iid_label",
+  "random_seed": 44,
+  "institutions": {
+    "bank_a": {
+      "records": 61467,
+      "fraud_records": 31,
+      "fraud_rate_percent": 0.0504,
+      "amount_statistics": {
+        "count": 61467,
+        "mean": 87.6084,
+        "median": 21.49,
+        "std": 243.0229,
+        "min": 0.0,
+        "max": 18910.0
+      }
+    },
+    "bank_b": {
+      "records": 61467,
+      "fraud_records": 104,
+      "fraud_rate_percent": 0.1692,
+      "amount_statistics": {
+        "count": 61467,
+        "mean": 87.5212,
+        "median": 22.43,
+        "std": 239.1446,
+        "min": 0.0,
+        "max": 12910.93
+      }
+    },
+    "bank_c": {
+      "records": 61467,
+      "fraud_records": 154,
+      "fraud_rate_percent": 0.2505,
+      "amount_statistics": {
+        "count": 61467,
+        "mean": 89.8345,
+        "median": 22.81,
+        "std": 253.56,
+        "min": 0.0,
+        "max": 19656.53
+      }
+    }
+  },
+  "total_rows_used": 184401,
+  "training_configuration": {
+    "algorithm": "SGDClassifier",
+    "hyperparameters": {
+      "loss": "log_loss",
+      "penalty": "l2",
+      "alpha": 0.0001,
+      "learning_rate": "constant",
+      "eta0": 0.01,
+      "random_state": 44
+    },
+    "class_weight_method": "sqrt_dampened_balanced",
+    "clients": 3,
+    "federated_rounds": 20,
+    "aggregation": "FedAvg, sample-weighted, deterministic client order",
+    "monitor_threshold": 0.5,
+    "official_threshold_policy": "selected on validation, scored once on common test"
+  },
+  "rounds_completed": 20,
+  "final_metrics": {
+    "Model": "Federated SGD (non_iid_label)",
+    "Accuracy": 0.9994,
+    "Precision": 0.869,
+    "Recall": 0.7684,
+    "F1-score": 0.8156,
+    "False Positive Rate": 0.0002,
+    "TP": 73.0,
+    "TN": 56640.0,
+    "FP": 11.0,
+    "FN": 22.0,
+    "Threshold": 0.998,
+    "ROC-AUC": 0.9328,
+    "PR-AUC": 0.7032
+  },
+  "model_version": "non_iid_label-4b933aee1fc48978",
+  "data_locality": "Raw records stayed in each institution; only model parameters and aggregate metrics were sent.",
+  "verification": [
+    {
+      "check": "fraud rates match 0.05/0.17/0.25%",
+      "achieved": [
+        0.0504,
+        0.1692,
+        0.2505
+      ],
+      "target": [
+        0.05,
+        0.16999999999999998,
+        0.25
+      ],
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+scenario,mode,Accuracy,Precision,Recall,F1-score,False Positive Rate,ROC-AUC,PR-AUC,TP,TN,FP,FN,delta_F1-score_vs_iid,delta_False Positive Rate_vs_iid,delta_ROC-AUC_vs_iid,delta_PR-AUC_vs_iid,delta_Precision_vs_iid,delta_Recall_vs_iid
+Federated IID,iid,0.9993,0.8111,0.7684,0.7892,0.0003,0.9511,0.707,73.0,56634.0,17.0,22.0,0.0,0.0,0.0,0.0,0.0,0.0
+Federated Quantity Skew,non_iid_quantity,0.9994,0.8588,0.7684,0.8111,0.0002,0.9406,0.7205,73.0,56639.0,12.0,22.0,0.0219,-0.0001,-0.0105,0.0135,0.0477,0.0
+Federated Label Skew,non_iid_label,0.9994,0.869,0.7684,0.8156,0.0002,0.9328,0.7032,73.0,56640.0,11.0,22.0,0.0264,-0.0001,-0.0183,-0.0038,0.0579,0.0
+Federated Feature Skew,non_iid_feature,0.9993,0.809,0.7579,0.7826,0.0003,0.9391,0.6935,72.0,56634.0,17.0,23.0,-0.0066,0.0,-0.012,-0.0135,-0.0021,-0.0105
+Federated Combined Skew (stress test),non_iid_combined,0.9994,0.8588,0.7684,0.8111,0.0002,0.9342,0.6757,73.0,56639.0,12.0,22.0,0.0219,-0.0001,-0.0169,-0.0313,0.0477,0.0
