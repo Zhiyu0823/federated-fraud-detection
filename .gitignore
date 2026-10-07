@@ -1,0 +1,28 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# Large datasets (too big for GitHub)
+data/
+
+# Logs
+logs/
+*.log
+
+# Secrets / certificates
+.env
+config/certs/*.key
+config/certs/*.pem
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+config/auth/*.json
