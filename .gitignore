@@ -11,6 +11,9 @@ frontend/dist/
 # Large datasets (too big for GitHub)
 data/
 
+# Local notebooks
+notebook/
+
 # Logs
 logs/
 *.log
