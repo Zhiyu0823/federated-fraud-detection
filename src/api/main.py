@@ -1,0 +1,200 @@
+"""
+FastAPI layer (steps 23-25) exposing the trained models and FL
+history behind a small, consistent API, so a future frontend (React
+or otherwise) talks to the backend through structured HTTP responses
+instead of reading pickles/CSVs directly (NFR-10).
+
+Run with:
+    venv/Scripts/python.exe -m uvicorn src.api.main:app --reload
+"""
+
+import os
+import sys
+
+import joblib
+import pandas as pd
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+sys.path.insert(
+    0,
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
+)
+
+from config.config import (
+    MODELS_DIR,
+    RESULTS_DIR,
+    SHARED_SCALER_PATH,
+    FEATURE_COLUMNS,
+)
+from src.preprocessing.preprocessing import load_scaler, engineer_features
+from src.api.schemas import TransactionInput
+
+app = FastAPI(title="Credit Card Fraud Detection API")
+
+from src.api.phase1_routes import router as phase1_router  # noqa: E402
+
+app.include_router(phase1_router)
+
+from src.api.scenario_routes import router as scenario_router  # noqa: E402
+
+app.include_router(scenario_router)
+
+FEDERATED_MODEL_PATH = os.path.join(MODELS_DIR, "federated_global_sgd.pkl")
+ISOLATION_FOREST_PATH = os.path.join(MODELS_DIR, "isolation_forest.pkl")
+FEDERATED_FINAL_RESULTS_PATH = os.path.join(
+    RESULTS_DIR, "federated_final_results.csv"
+)
+
+
+# ============================================================
+# Error handling (step 25) - every error comes back as
+# {"success": false, "error": "..."} instead of a raw traceback.
+# ============================================================
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    missing_or_invalid = [
+        f"{'.'.join(str(p) for p in err['loc'] if p != 'body')}: {err['msg']}"
+        for err in exc.errors()
+    ]
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "success": False,
+            "error": "Invalid request: " + "; ".join(missing_or_invalid),
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_error_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"success": False, "error": "Internal error: " + str(exc)},
+    )
+
+
+def _load_model_safely(path, label):
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{label} model file not found at {path}")
+
+    try:
+        return joblib.load(path)
+    except Exception as error:
+        raise RuntimeError(
+            f"{label} model file at {path} is corrupted or unreadable: {error}"
+        )
+
+
+def _get_federated_threshold():
+    if not os.path.exists(FEDERATED_FINAL_RESULTS_PATH):
+        return 0.5
+
+    results = pd.read_csv(FEDERATED_FINAL_RESULTS_PATH)
+    return float(results.iloc[0]["Threshold"])
+
+
+# ============================================================
+# Endpoints
+# ============================================================
+
+@app.get("/health")
+def health():
+    checks = {
+        "federated_model": os.path.exists(FEDERATED_MODEL_PATH),
+        "isolation_forest_model": os.path.exists(ISOLATION_FOREST_PATH),
+        "shared_scaler": os.path.exists(SHARED_SCALER_PATH),
+    }
+
+    all_ok = all(checks.values())
+
+    return {
+        "success": True,
+        "status": "ok" if all_ok else "degraded",
+        "components": checks,
+    }
+
+
+@app.get("/model/metrics")
+def model_metrics():
+    try:
+        federated = pd.read_csv(FEDERATED_FINAL_RESULTS_PATH).iloc[0].to_dict()
+    except FileNotFoundError:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "success": False,
+                "error": "Federated results not found - run evaluate_federated_final.py first.",
+            },
+        )
+
+    objective_path = os.path.join(RESULTS_DIR, "objective_validation.csv")
+    objective = None
+    if os.path.exists(objective_path):
+        objective = pd.read_csv(objective_path).iloc[0].to_dict()
+
+    return {
+        "success": True,
+        "federated": federated,
+        "objective_validation": objective,
+    }
+
+
+@app.get("/federated/history")
+def federated_history():
+    history_path = os.path.join(RESULTS_DIR, "federated_results.csv")
+
+    if not os.path.exists(history_path):
+        return JSONResponse(
+            status_code=503,
+            content={
+                "success": False,
+                "error": "No federated training history found yet.",
+            },
+        )
+
+    history = pd.read_csv(history_path)
+    return {"success": True, "rounds": history.to_dict(orient="records")}
+
+
+@app.post("/predict")
+def predict(transaction: TransactionInput):
+    model = _load_model_safely(FEDERATED_MODEL_PATH, "Federated")
+    scaler = load_scaler(SHARED_SCALER_PATH)
+
+    row = pd.DataFrame([transaction.dict()])[FEATURE_COLUMNS]
+    engineered = engineer_features(row)
+    X = scaler.transform(engineered[FEATURE_COLUMNS]).astype("float32")
+
+    fraud_probability = float(model.predict_proba(X)[:, 1][0])
+    threshold = _get_federated_threshold()
+    prediction = int(fraud_probability >= threshold)
+
+    return {
+        "success": True,
+        "prediction": prediction,
+        "fraud_probability": round(fraud_probability, 6),
+        "threshold_used": threshold,
+        "model_version": "federated_global_sgd",
+    }
+
+
+@app.post("/anomaly")
+def anomaly(transaction: TransactionInput):
+    model = _load_model_safely(ISOLATION_FOREST_PATH, "Isolation Forest")
+
+    row = pd.DataFrame([transaction.dict()])[FEATURE_COLUMNS]
+
+    raw_prediction = model.predict(row)[0]
+    normality_score = model.decision_function(row)[0]
+    anomaly_score = float(-normality_score)
+
+    return {
+        "success": True,
+        "is_anomaly": bool(raw_prediction == -1),
+        "anomaly_score": round(anomaly_score, 6),
+        "model_version": "isolation_forest",
+    }
