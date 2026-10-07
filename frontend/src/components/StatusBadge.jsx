@@ -1,0 +1,24 @@
+const TONE = {
+  PASS: "pass",
+  FAIL: "fail",
+  Final: "pass",
+  Candidate: "neutral",
+  Implemented: "pass",
+  "Not implemented": "warn",
+  Enabled: "pass",
+  Disabled: "warn",
+  Recorded: "pass",
+  Fraudulent: "fail",
+  Legitimate: "pass",
+  Normal: "neutral",
+  Anomaly: "warn",
+};
+
+export default function StatusBadge({ status }) {
+  if (status === null || status === undefined || status === "") {
+    return <span className="badge neutral">—</span>;
+  }
+  const label = typeof status === "boolean" ? (status ? "PASS" : "FAIL") : String(status);
+  const tone = TONE[label] ?? "neutral";
+  return <span className={`badge ${tone}`}>{label}</span>;
+}
