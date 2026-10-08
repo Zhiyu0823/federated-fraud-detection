@@ -11,25 +11,51 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}) {
-  let response;
-  try {
-    response = await fetch(`${BASE_URL}${path}`, options);
-  } catch {
-    throw new ApiError(
-      "Cannot reach the backend. Start it with: uvicorn src.api.main:app --port 8000",
-      0,
-    );
-  }
+const BACKEND_DOWN_MESSAGE =
+  "Cannot reach the backend. Start it with: python -m uvicorn src.api.main:app --reload --port 8000";
+const DEFAULT_TIMEOUT_MS = 30000;
 
+// Every request has a timeout, so a hung or crashed backend always ends
+// in an error message instead of an endless loading state. Pass `signal`
+// to let the caller cancel the request as well.
+async function request(path, { timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...options } = {}) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onCancel = () => controller.abort();
+  signal?.addEventListener("abort", onCancel);
+
+  let response;
   let body = null;
   try {
-    body = await response.json();
-  } catch {
-    body = null;
+    response = await fetch(`${BASE_URL}${path}`, { ...options, signal: controller.signal });
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+  } catch (error) {
+    if (timedOut) {
+      throw new ApiError(
+        `The backend did not respond within ${Math.round(timeoutMs / 1000)} seconds. ` +
+          "Check the backend terminal for errors, or try a smaller file.",
+        408,
+      );
+    }
+    if (signal?.aborted) throw new ApiError("Request cancelled.", 499);
+    throw new ApiError(BACKEND_DOWN_MESSAGE, 0);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCancel);
   }
 
   if (!response.ok || (body && body.success === false)) {
+    // No JSON body on a 5xx means the Vite proxy answered, not FastAPI:
+    // the backend is down or crashed mid-request.
+    if (!body && response.status >= 500) throw new ApiError(BACKEND_DOWN_MESSAGE, response.status);
     const message = (body && body.error) || `Request failed (${response.status})`;
     throw new ApiError(message, response.status);
   }
@@ -57,9 +83,10 @@ export const api = {
   scenarios: () => request("/scenarios"),
   scenarioConvergence: () => request("/scenarios/convergence"),
   scenarioDetail: (mode) => request(`/scenarios/${mode}`),
-  predictBatch: (file) => {
+  predictBatch: (file, signal) => {
     const form = new FormData();
     form.append("file", file);
-    return request("/predict/batch", { method: "POST", body: form });
+    // Scoring the full dataset takes ~10 s locally; allow generous headroom.
+    return request("/predict/batch", { method: "POST", body: form, timeoutMs: 180000, signal });
   },
 };

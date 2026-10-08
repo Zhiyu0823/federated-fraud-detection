@@ -62,6 +62,7 @@ ISOLATION_FOREST_PREDICTIONS = os.path.join(RESULTS_DIR, "isolation_forest_predi
 COMPARISON_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_v2.csv")
 TLS_EVIDENCE_PATH = os.path.join(LOGS_DIR, "tls_security_evidence.txt")
 MAX_RETURNED_ROWS = 1000
+MAX_UPLOAD_MB = 200
 
 router = APIRouter()
 
@@ -436,19 +437,25 @@ async def predict_batch(file: UploadFile = File(...)):
             content={"success": False, "error": f"Non-numeric or missing values in: {bad_columns}"},
         )
 
-    scaler = load_scaler(SHARED_SCALER_PATH)
-    X, _ = transform(features.assign(**{TARGET_COLUMN: 0}), scaler)
+    try:
+        scaler = load_scaler(SHARED_SCALER_PATH)
+        X, _ = transform(features.assign(**{TARGET_COLUMN: 0}), scaler)
 
-    federated = joblib.load(FEDERATED_MODEL_PATH)
-    probabilities = federated.predict_proba(X)[:, 1]
+        federated = joblib.load(FEDERATED_MODEL_PATH)
+        probabilities = federated.predict_proba(X)[:, 1]
 
-    threshold = 0.5
-    if os.path.exists(os.path.join(RESULTS_DIR, "federated_final_results.csv")):
-        threshold = float(pd.read_csv(os.path.join(RESULTS_DIR, "federated_final_results.csv")).iloc[0]["Threshold"])
+        threshold = 0.5
+        if os.path.exists(os.path.join(RESULTS_DIR, "federated_final_results.csv")):
+            threshold = float(pd.read_csv(os.path.join(RESULTS_DIR, "federated_final_results.csv")).iloc[0]["Threshold"])
 
-    isolation = joblib.load(ISOLATION_FOREST_PATH)
-    raw_predictions = isolation.predict(features)
-    anomaly_scores = -isolation.decision_function(features)
+        isolation = joblib.load(ISOLATION_FOREST_PATH)
+        raw_predictions = isolation.predict(features)
+        anomaly_scores = -isolation.decision_function(features)
+    except Exception as error:
+        return JSONResponse(
+            status_code=500,
+            content={"success": False, "error": f"Scoring failed: {error}"},
+        )
 
     is_fraud = probabilities >= threshold
     is_anomaly = raw_predictions == -1

@@ -46,6 +46,11 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button.button-outline {
+  background: transparent;
+  color: var(--navy);
+}
+
 .app {
   display: grid;
   grid-template-columns: var(--sidebar-width) 1fr;
