@@ -3,49 +3,74 @@ import PageHeader from "../components/PageHeader";
 import SortableTable from "../components/SortableTable";
 import StatusBadge from "../components/StatusBadge";
 import MetricCard from "../components/MetricCard";
+import TestTransactionDemo from "../components/TestTransactionDemo";
 import { api } from "../services/api";
+import { OUTCOME_TONE, PRIORITY_TONE, formatProbability } from "../formatters";
 
 const MAX_UPLOAD_MB = 200;
-const SAMPLE_CSV = "/sample_transactions.csv";
-const LABELLED_SAMPLE_CSV = "/sample_transactions_labelled.csv";
 
-const PRIORITY_TONE = { Critical: "fail", High: "warn", Medium: "neutral", Normal: "pass" };
+// Evaluation Mode checks the model against known labels; Prediction Mode
+// mirrors live use, where the outcome is unknown. The backend enforces the
+// difference: in Prediction Mode it ignores any Class column entirely.
+const MODES = {
+  evaluation: {
+    label: "Evaluation Mode",
+    description:
+      "Check the model against known outcomes. Use labelled transactions, such as the held-out test set: the actual class and the outcome of each prediction are shown.",
+    sampleUrl: "/sample_transactions_labelled.csv",
+    sampleName: "sample_transactions_labelled.csv",
+    sampleNote: "20 labelled transactions from the held-out test set.",
+    schemaNote: (
+      <>
+        Required for this mode: <code>Class</code> (0 = legitimate, 1 = fraud), used only to evaluate the predictions.
+        Optional: <code>transaction_id</code> (display and tracking only). Neither is a model feature; any other
+        columns are ignored.
+      </>
+    ),
+  },
+  prediction: {
+    label: "Prediction Mode",
+    description:
+      "Score transactions as in live use, where the fraud outcome is not yet known. Only the model outputs are shown.",
+    sampleUrl: "/sample_transactions.csv",
+    sampleName: "sample_transactions.csv",
+    sampleNote: "20 unlabelled transactions from the held-out test set.",
+    schemaNote: (
+      <>
+        Optional: <code>transaction_id</code> (display and tracking only). A <code>Class</code> column, if present, is
+        ignored in this mode. Any other columns are ignored.
+      </>
+    ),
+  },
+};
 
-// predict_proba can round to exactly 0 or 1; show the bounds instead so a
-// probability never reads as an absolute certainty.
-function formatProbability(value) {
-  if (value >= 0.9999) return "> 0.9999";
-  if (value < 0.0001) return "< 0.0001";
-  return value.toFixed(4);
-}
-
-const BASE_COLUMNS = [
+const PREDICTION_COLUMNS = [
   { key: "transaction_id", label: "Transaction" },
-  { key: "predicted_class", label: "Predicted class", render: (v) => <StatusBadge status={v} /> },
-  { key: "fraud_probability", label: "Predicted fraud probability", render: formatProbability },
-  { key: "anomaly_score", label: "Anomaly score", render: (v) => v.toFixed(4) },
+  { key: "predicted_class", label: "Predicted Class", render: (v) => <StatusBadge status={v} /> },
+  { key: "fraud_probability", label: "Fraud Probability", render: formatProbability },
   {
     key: "anomaly_flag",
-    label: "Anomaly flag",
+    label: "Anomaly Flag",
     render: (v) => <StatusBadge status={v ? "Anomaly" : "Normal"} />,
   },
   {
     key: "review_priority",
-    label: "Review priority",
+    label: "Review Priority",
     render: (v) => <span className={`badge ${PRIORITY_TONE[v] ?? "neutral"}`}>{v}</span>,
   },
 ];
 
 const EVALUATION_COLUMNS = [
-  { key: "actual_class", label: "Actual class", render: (v) => <StatusBadge status={v} /> },
+  ...PREDICTION_COLUMNS,
+  { key: "actual_class", label: "Actual Class", render: (v) => <StatusBadge status={v} /> },
   {
-    key: "prediction_correct",
-    label: "Prediction correct?",
-    render: (v) => <span className={`badge ${v ? "pass" : "fail"}`}>{v ? "✓ Correct" : "✗ Wrong"}</span>,
+    key: "outcome",
+    label: "Outcome",
+    render: (v) => <span className={`badge ${OUTCOME_TONE[v] ?? "neutral"}`}>{v}</span>,
   },
 ];
 
-const FILTERS = [
+const BASE_FILTERS = [
   { key: "all", label: "All", test: () => true },
   { key: "fraud", label: "Fraudulent", test: (r) => r.predicted_class === "Fraudulent" },
   { key: "anomaly", label: "Anomalies", test: (r) => r.anomaly_flag },
@@ -53,6 +78,15 @@ const FILTERS = [
     key: "both",
     label: "Fraudulent + Anomaly",
     test: (r) => r.predicted_class === "Fraudulent" && r.anomaly_flag,
+  },
+];
+
+const EVALUATION_FILTERS = [
+  ...BASE_FILTERS,
+  {
+    key: "errors",
+    label: "Errors (FP + FN)",
+    test: (r) => r.outcome === "False Positive" || r.outcome === "False Negative",
   },
 ];
 
@@ -70,11 +104,15 @@ function validateFile(file) {
 }
 
 export default function Prediction() {
+  const [mode, setMode] = useState("evaluation");
   const [file, setFile] = useState(null);
   const [state, setState] = useState({ loading: false, error: null, result: null });
   const [elapsed, setElapsed] = useState(0);
   const [filter, setFilter] = useState("all");
+  const [scoredFile, setScoredFile] = useState(null);
+  const [download, setDownload] = useState({ loading: false, error: null });
   const controllerRef = useRef(null);
+  const modeInfo = MODES[mode];
 
   useEffect(() => {
     if (!state.loading) return undefined;
@@ -86,6 +124,16 @@ export default function Prediction() {
   // Cancel an in-flight upload if the user leaves the page.
   useEffect(() => () => controllerRef.current?.abort(), []);
 
+  function switchMode(nextMode) {
+    if (nextMode === mode) return;
+    controllerRef.current?.abort();
+    setMode(nextMode);
+    setFilter("all");
+    setScoredFile(null);
+    setDownload({ loading: false, error: null });
+    setState({ loading: false, error: null, result: null });
+  }
+
   async function score(fileToScore) {
     const problem = validateFile(fileToScore);
     if (problem) {
@@ -96,9 +144,11 @@ export default function Prediction() {
     const controller = new AbortController();
     controllerRef.current = controller;
     setFilter("all");
+    setDownload({ loading: false, error: null });
     setState({ loading: true, error: null, result: null });
     try {
-      const result = await api.predictBatch(fileToScore, controller.signal);
+      const result = await api.predictBatch(fileToScore, mode, controller.signal);
+      setScoredFile(fileToScore);
       setState({ loading: false, error: null, result });
     } catch (error) {
       setState({ loading: false, error, result: null });
@@ -114,26 +164,46 @@ export default function Prediction() {
 
   async function scoreSample() {
     try {
-      const response = await fetch(LABELLED_SAMPLE_CSV);
+      const response = await fetch(modeInfo.sampleUrl);
       if (!response.ok) throw new Error(`Sample file not found (${response.status}).`);
       const blob = await response.blob();
-      score(new File([blob], "sample_transactions_labelled.csv", { type: "text/csv" }));
+      score(new File([blob], modeInfo.sampleName, { type: "text/csv" }));
     } catch (error) {
       setState({ loading: false, error, result: null });
     }
   }
 
+  // The on-screen table is capped for large files, so the CSV is produced
+  // by the backend from the same file and contains every scored row.
+  async function downloadResults() {
+    if (!scoredFile || !state.result) return;
+    setDownload({ loading: true, error: null });
+    try {
+      const blob = await api.predictBatchCsv(scoredFile, state.result.mode);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${state.result.mode}_results.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setDownload({ loading: false, error: null });
+    } catch (error) {
+      setDownload({ loading: false, error });
+    }
+  }
+
   const result = state.result;
-  const evaluationMode = Boolean(result?.evaluation);
-  const columns = evaluationMode ? [...BASE_COLUMNS, ...EVALUATION_COLUMNS] : BASE_COLUMNS;
+  const showLabels = result?.mode === "evaluation";
+  const columns = showLabels ? EVALUATION_COLUMNS : PREDICTION_COLUMNS;
+  const filters = showLabels ? EVALUATION_FILTERS : BASE_FILTERS;
 
   const filterCounts = useMemo(() => {
     const rows = result?.results ?? [];
-    return Object.fromEntries(FILTERS.map((f) => [f.key, rows.filter(f.test).length]));
+    return Object.fromEntries(EVALUATION_FILTERS.map((f) => [f.key, rows.filter(f.test).length]));
   }, [result]);
 
   const visibleRows = useMemo(() => {
-    const active = FILTERS.find((f) => f.key === filter) ?? FILTERS[0];
+    const active = EVALUATION_FILTERS.find((f) => f.key === filter) ?? BASE_FILTERS[0];
     return (result?.results ?? []).filter(active.test);
   }, [result, filter]);
 
@@ -141,25 +211,44 @@ export default function Prediction() {
     <div>
       <PageHeader
         title="Fraud Prediction"
-        description="Each uploaded transaction is scored by the final federated model and by the Isolation Forest anomaly detector."
+        description="Transactions are scored by the final federated model and by the Isolation Forest anomaly detector."
       />
 
+      <div className="mode-tabs" role="tablist" aria-label="Page mode">
+        {Object.entries(MODES).map(([key, info]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={mode === key}
+            className={`mode-tab${mode === key ? " active" : ""}`}
+            onClick={() => switchMode(key)}
+          >
+            {info.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted mode-description">{modeInfo.description}</p>
+
+      {mode === "evaluation" && <TestTransactionDemo />}
+
       <form className="panel" onSubmit={handleSubmit}>
-        <h3>Batch upload</h3>
+        <h3>Batch {mode === "evaluation" ? "evaluation" : "prediction"}</h3>
         <div className="callout-list callout-text">
           <strong>Supported input schema:</strong> Time, V1–V28 and Amount. V1–V28 are anonymised PCA components
           from Dataset 1, so ordinary bank transactions cannot be converted directly into this representation. This
           page demonstrates scoring for transactions already in the supported feature space.
+          <div className="schema-optional">{modeInfo.schemaNote}</div>
         </div>
 
         <div className="action-row">
           <button type="button" onClick={scoreSample} disabled={state.loading}>
             Use sample dataset
           </button>
-          <a className="button-link" href={SAMPLE_CSV} download>
+          <a className="button-link" href={modeInfo.sampleUrl} download>
             Download sample CSV
           </a>
-          <span className="muted">20 transactions from the held-out test set.</span>
+          <span className="muted">{modeInfo.sampleNote}</span>
         </div>
 
         <div className="upload-row">
@@ -178,15 +267,12 @@ export default function Prediction() {
         {state.loading && elapsed >= 5 && (
           <p className="muted">Large files can take up to a minute. The request stops automatically after 3 minutes.</p>
         )}
-        <p className="muted">
-          Schema errors (missing columns, non-numeric values, empty files) are reported below. If the file includes a
-          Class column (0/1), results are shown in evaluation mode with the actual labels.
-        </p>
+        <p className="muted">Schema errors (missing columns, non-numeric values, empty files) are reported below.</p>
       </form>
 
       {state.error && (
         <div className="panel state error">
-          <strong>{state.error.status === 499 ? "Upload cancelled." : "Prediction failed."}</strong>
+          <strong>{state.error.status === 499 ? "Upload cancelled." : "Scoring failed."}</strong>
           <div style={{ marginTop: 6 }}>{state.error.message}</div>
         </div>
       )}
@@ -195,8 +281,19 @@ export default function Prediction() {
         <div className="panel">
           <div className="panel-head">
             <h3>Results</h3>
-            {evaluationMode && <span className="badge neutral">Evaluation mode – actual labels shown</span>}
+            <span className="badge neutral">{MODES[result.mode].label}</span>
+            <div className="panel-head-actions action-row">
+              <button type="button" onClick={downloadResults} disabled={download.loading || !scoredFile}>
+                {download.loading ? "Preparing CSV..." : "Download results CSV"}
+              </button>
+            </div>
           </div>
+          {download.error && (
+            <div className="state error inline-error">
+              <strong>Download failed.</strong>
+              <div style={{ marginTop: 6 }}>{download.error.message}</div>
+            </div>
+          )}
 
           <dl className="result-meta">
             <div>
@@ -213,8 +310,8 @@ export default function Prediction() {
             </div>
           </dl>
           <p className="muted">
-            A transaction is classified as fraudulent when its predicted fraud probability is at least{" "}
-            {result.threshold}. The threshold was chosen on the validation set.
+            A transaction is classified as fraudulent when its fraud probability is at least {result.threshold}. The
+            threshold was chosen on the validation set.
           </p>
 
           <div className="grid cols-4">
@@ -228,21 +325,22 @@ export default function Prediction() {
             />
           </div>
 
-          {evaluationMode && (
+          {showLabels && result.evaluation && (
             <p className="muted">
               Against the actual labels: <strong>{result.evaluation.correct}</strong> of{" "}
-              {result.rows_scored.toLocaleString()} predictions correct · frauds caught{" "}
-              <strong>
-                {result.evaluation.fraud_caught} / {result.evaluation.actual_fraud}
-              </strong>{" "}
-              · false alarms <strong>{result.evaluation.false_alarms}</strong>
+              {result.rows_scored.toLocaleString()} predictions correct · True Positive{" "}
+              <strong>{result.evaluation.fraud_caught}</strong> · True Negative{" "}
+              <strong>{result.evaluation.correct - result.evaluation.fraud_caught}</strong> · False Positive{" "}
+              <strong>{result.evaluation.false_alarms}</strong> · False Negative{" "}
+              <strong>{result.evaluation.actual_fraud - result.evaluation.fraud_caught}</strong>
             </p>
           )}
 
           {result.truncated && (
             <p className="muted">
               Large upload: all {result.rows_scored.toLocaleString()} rows were scored, but only the{" "}
-              {result.rows_returned.toLocaleString()} highest-priority transactions are listed below.
+              {result.rows_returned.toLocaleString()} highest-priority transactions are listed below. The results
+              CSV contains every row.
             </p>
           )}
 
@@ -252,7 +350,7 @@ export default function Prediction() {
           </p>
 
           <div className="chip-row" role="group" aria-label="Filter results">
-            {FILTERS.map((f) => (
+            {filters.map((f) => (
               <button
                 key={f.key}
                 type="button"
@@ -268,7 +366,11 @@ export default function Prediction() {
           <SortableTable
             columns={columns}
             rows={visibleRows}
-            filterKeys={["transaction_id", "predicted_class", "review_priority"]}
+            filterKeys={
+              showLabels
+                ? ["transaction_id", "predicted_class", "review_priority", "outcome"]
+                : ["transaction_id", "predicted_class", "review_priority"]
+            }
             emptyText="No transactions match this filter."
           />
         </div>

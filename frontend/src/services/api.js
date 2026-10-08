@@ -18,7 +18,10 @@ const DEFAULT_TIMEOUT_MS = 30000;
 // Every request has a timeout, so a hung or crashed backend always ends
 // in an error message instead of an endless loading state. Pass `signal`
 // to let the caller cancel the request as well.
-async function request(path, { timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...options } = {}) {
+async function request(
+  path,
+  { timeoutMs = DEFAULT_TIMEOUT_MS, signal, responseType = "json", ...options } = {},
+) {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -32,10 +35,15 @@ async function request(path, { timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...option
   let body = null;
   try {
     response = await fetch(`${BASE_URL}${path}`, { ...options, signal: controller.signal });
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
+    if (response.ok && responseType === "blob") {
+      body = await response.blob();
+    } else {
+      // Errors always come back as JSON, even for file downloads.
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
     }
   } catch (error) {
     if (timedOut) {
@@ -83,10 +91,23 @@ export const api = {
   scenarios: () => request("/scenarios"),
   scenarioConvergence: () => request("/scenarios/convergence"),
   scenarioDetail: (mode) => request(`/scenarios/${mode}`),
-  predictBatch: (file, signal) => {
+  // mode: "prediction" (labels ignored) or "evaluation" (Class column required).
+  predictBatch: (file, mode, signal) => {
     const form = new FormData();
     form.append("file", file);
     // Scoring the full dataset takes ~10 s locally; allow generous headroom.
-    return request("/predict/batch", { method: "POST", body: form, timeoutMs: 180000, signal });
+    return request(`/predict/batch?mode=${mode}`, { method: "POST", body: form, timeoutMs: 180000, signal });
   },
+  // Same scoring, but every row as a CSV file (the JSON view is capped).
+  predictBatchCsv: (file, mode) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request(`/predict/batch?format=csv&mode=${mode}`, {
+      method: "POST",
+      body: form,
+      timeoutMs: 180000,
+      responseType: "blob",
+    });
+  },
+  testTransaction: (kind) => request(`/predict/test-transaction?kind=${kind}`),
 };
