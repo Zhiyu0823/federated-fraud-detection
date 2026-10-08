@@ -2,6 +2,7 @@ import PageHeader from "../components/PageHeader";
 import MetricCard from "../components/MetricCard";
 import FederatedRoundChart from "../components/FederatedRoundChart";
 import StateView from "../components/StateView";
+import StatusPill from "../components/StatusPill";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 
@@ -49,12 +50,20 @@ export default function Training() {
 
             {latest && (
               <div className="panel">
-                <h3>Latest round ({latest.Round}) – monitoring only</h3>
-                <p className="muted">
-                  Measured on each bank's local holdout at the fixed monitor threshold of{" "}
-                  {data.config.monitor_threshold}. For the official result (threshold chosen on the
-                  validation set, scored on the common test set), see the Model Comparison page.
-                </p>
+                <div className="panel-head">
+                  <h3>Latest round ({latest.Round}) – monitoring only</h3>
+                  <StatusPill tone="warn">Training monitor</StatusPill>
+                </div>
+                <ul className="callout-list">
+                  <li>
+                    <strong>Not used for final evaluation.</strong> Measured on each bank's local
+                    holdout at the fixed threshold of {data.config.monitor_threshold}.
+                  </li>
+                  <li>
+                    <strong>Official final result → Model Comparison page</strong> (threshold chosen
+                    on validation, scored on the common test set).
+                  </li>
+                </ul>
                 <div className="bank-stat"><span>F1-score</span><strong>{latest["F1-score"]}</strong></div>
                 <div className="bank-stat"><span>False-positive rate</span><strong>{latest["False Positive Rate"]}</strong></div>
                 <div className="bank-stat"><span>Loss</span><strong>{latest.Loss}</strong></div>

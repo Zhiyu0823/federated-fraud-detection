@@ -1,7 +1,18 @@
 import SortableTable from "./SortableTable";
 
+const isFinalModel = (row) => row.Model.startsWith("Federated") && row.Model.includes("(final)");
+
 const COLUMNS = [
-  { key: "Model", label: "Model" },
+  {
+    key: "Model",
+    label: "Model",
+    render: (value, row) => (
+      <span className="model-cell">
+        {value}
+        {isFinalModel(row) && <span className="badge pass">Final selected model</span>}
+      </span>
+    ),
+  },
   { key: "track", label: "Track" },
   { key: "Accuracy", label: "Accuracy" },
   { key: "Precision", label: "Precision" },

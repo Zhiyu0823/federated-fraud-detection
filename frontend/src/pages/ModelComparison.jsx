@@ -21,7 +21,7 @@ export default function ModelComparison() {
     <div>
       <PageHeader
         title="Model Comparison"
-        description="Local, centralised and federated models are compared on the same test set with the same classifier (SGD logistic regression). Random Forest is shown separately as an additional benchmark."
+        description="Local, centralized and federated models are evaluated on the same common test set using the same SGD classifier. Random Forest is shown separately as an additional benchmark."
       />
       <StateView loading={loading} error={error} empty={!data} emptyText="No comparison results yet.">
         {data && (
