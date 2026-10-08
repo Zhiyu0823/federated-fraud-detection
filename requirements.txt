@@ -1,8 +1,7 @@
-﻿pandas
+pandas
 numpy
 scikit-learn
 matplotlib
-streamlit
 flwr
 fastapi
 uvicorn
