@@ -36,11 +36,28 @@ export default function Prediction() {
     <div>
       <PageHeader
         title="Fraud Prediction"
-        description="Upload a transaction CSV that matches the Dataset 1 schema (Time, V1 to V28, Amount). Each row is scored by the final federated model and by the Isolation Forest anomaly detector."
+        description="Each uploaded transaction is scored by the final federated model and by the Isolation Forest anomaly detector."
       />
 
       <form className="panel" onSubmit={handleSubmit}>
         <h3>Batch upload</h3>
+        <ul className="callout-list">
+          <li>
+            <strong>Input must use the anonymised Dataset 1 format:</strong> Time, V1 to V28 and Amount.
+            V1 to V28 are PCA components released by the dataset publisher.
+          </li>
+          <li>
+            The PCA transformation is not public, so ordinary bank transactions cannot be converted into
+            this format. This page demonstrates the scoring pipeline on data in the same feature space.
+          </li>
+          <li>
+            Try it with the{" "}
+            <a href="/sample_transactions.csv" download>
+              sample file (20 transactions from the held-out test set)
+            </a>
+            .
+          </li>
+        </ul>
         <input type="file" accept=".csv" onChange={(e) => setFile(e.target.files[0] ?? null)} />
         <div style={{ marginTop: 12 }}>
           <button type="submit" disabled={!file || state.loading}>
