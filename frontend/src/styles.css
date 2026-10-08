@@ -642,6 +642,85 @@ tr.highlight td {
   color: var(--warn);
 }
 
+.callout-text {
+  padding: 10px 14px;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.action-row button,
+.action-row a.button-link {
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.upload-row {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, #e4e7ec);
+}
+
+a.button-link {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  text-decoration: none;
+}
+
+a.button-link:hover {
+  background: var(--navy-soft);
+}
+
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0 0 8px;
+}
+
+.result-meta dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.result-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.priority-legend {
+  margin: 14px 0 8px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+button.chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: transparent;
+  color: var(--navy);
+}
+
+button.chip.active {
+  background: var(--navy);
+  color: #fff;
+}
+
 .model-cell {
   display: inline-flex;
   align-items: center;

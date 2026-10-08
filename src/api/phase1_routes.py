@@ -63,6 +63,7 @@ COMPARISON_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_v2.csv")
 TLS_EVIDENCE_PATH = os.path.join(LOGS_DIR, "tls_security_evidence.txt")
 MAX_RETURNED_ROWS = 1000
 MAX_UPLOAD_MB = 200
+REVIEW_PRIORITIES = ["Critical", "High", "Medium", "Normal"]
 
 router = APIRouter()
 
@@ -460,31 +461,71 @@ async def predict_batch(file: UploadFile = File(...)):
     is_fraud = probabilities >= threshold
     is_anomaly = raw_predictions == -1
 
+    # Review priority combines the two independent signals for an analyst:
+    # the federated (supervised) decision outranks the anomaly flag.
+    priority_rank = np.select(
+        [is_fraud & is_anomaly, is_fraud, is_anomaly], [0, 1, 2], default=3,
+    )
+
+    # Evaluation mode: only when the upload carries a valid 0/1 label
+    # column (e.g. held-out test data). Real prediction inputs have no label.
+    actual = None
+    if TARGET_COLUMN in df.columns:
+        labels = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
+        if labels.isin([0, 1]).all():
+            actual = labels.astype(int).values
+
     # Every row is scored, but a large upload (e.g. the full 284k-row
     # dataset) would produce a ~40 MB response the browser cannot render.
-    # Return the summary over all rows plus only the highest-risk rows.
-    order = np.argsort(-probabilities, kind="stable")[:MAX_RETURNED_ROWS]
-    order = order if len(df) > MAX_RETURNED_ROWS else np.arange(len(df))
+    # Return the summary over all rows plus only the highest-priority rows.
+    if len(df) > MAX_RETURNED_ROWS:
+        order = np.lexsort((-probabilities, priority_rank))[:MAX_RETURNED_ROWS]
+    else:
+        order = np.arange(len(df))
 
-    results = [
-        {
+    results = []
+    for index in order:
+        row = {
             "transaction_id": f"TXN-{index + 1:06d}",
             "predicted_class": "Fraudulent" if is_fraud[index] else "Legitimate",
             "fraud_probability": round(float(probabilities[index]), 6),
             "anomaly_score": round(float(anomaly_scores[index]), 6),
             "anomaly_flag": bool(is_anomaly[index]),
+            "review_priority": REVIEW_PRIORITIES[priority_rank[index]],
         }
-        for index in order
-    ]
+        if actual is not None:
+            row["actual_class"] = "Fraudulent" if actual[index] else "Legitimate"
+            row["prediction_correct"] = bool(actual[index] == is_fraud[index])
+        results.append(row)
+
+    evaluation = None
+    if actual is not None:
+        evaluation = {
+            "correct": int((actual == is_fraud).sum()),
+            "actual_fraud": int(actual.sum()),
+            "fraud_caught": int((is_fraud & (actual == 1)).sum()),
+            "false_alarms": int((is_fraud & (actual == 0)).sum()),
+        }
 
     return {
         "success": True,
-        "model_version": "federated_global_sgd",
+        "model_version": f"Federated SGD {_selected_model_version()}",
+        "anomaly_detector": "Isolation Forest",
         "threshold": threshold,
         "rows_scored": len(df),
         "fraud_count": int(is_fraud.sum()),
         "anomaly_count": int(is_anomaly.sum()),
+        "fraud_and_anomaly_count": int((is_fraud & is_anomaly).sum()),
         "rows_returned": len(results),
         "truncated": len(df) > MAX_RETURNED_ROWS,
+        "evaluation": evaluation,
         "results": results,
     }
+
+
+def _selected_model_version():
+    try:
+        with open(VERSION_INDEX_PATH) as f:
+            return json.load(f).get("selected_best_version") or "(unversioned)"
+    except (OSError, ValueError):
+        return "(unversioned)"
