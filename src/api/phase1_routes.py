@@ -14,6 +14,7 @@ import sys
 from functools import lru_cache
 
 import joblib
+import numpy as np
 import pandas as pd
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import JSONResponse
@@ -60,6 +61,7 @@ ISOLATION_FOREST_PATH = os.path.join(MODELS_DIR, "isolation_forest.pkl")
 ISOLATION_FOREST_PREDICTIONS = os.path.join(RESULTS_DIR, "isolation_forest_predictions.csv")
 COMPARISON_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_v2.csv")
 TLS_EVIDENCE_PATH = os.path.join(LOGS_DIR, "tls_security_evidence.txt")
+MAX_RETURNED_ROWS = 1000
 
 router = APIRouter()
 
@@ -403,6 +405,12 @@ async def predict_batch(file: UploadFile = File(...)):
             content={"success": False, "error": "Model files are missing."},
         )
 
+    if file.size is not None and file.size > MAX_UPLOAD_MB * 1024 * 1024:
+        return JSONResponse(
+            status_code=413,
+            content={"success": False, "error": f"File is larger than the {MAX_UPLOAD_MB} MB upload limit."},
+        )
+
     try:
         df = pd.read_csv(file.file)
     except pd.errors.EmptyDataError:
@@ -442,20 +450,34 @@ async def predict_batch(file: UploadFile = File(...)):
     raw_predictions = isolation.predict(features)
     anomaly_scores = -isolation.decision_function(features)
 
-    results = []
-    for index in range(len(df)):
-        results.append({
+    is_fraud = probabilities >= threshold
+    is_anomaly = raw_predictions == -1
+
+    # Every row is scored, but a large upload (e.g. the full 284k-row
+    # dataset) would produce a ~40 MB response the browser cannot render.
+    # Return the summary over all rows plus only the highest-risk rows.
+    order = np.argsort(-probabilities, kind="stable")[:MAX_RETURNED_ROWS]
+    order = order if len(df) > MAX_RETURNED_ROWS else np.arange(len(df))
+
+    results = [
+        {
             "transaction_id": f"TXN-{index + 1:06d}",
-            "predicted_class": "Fraudulent" if probabilities[index] >= threshold else "Legitimate",
+            "predicted_class": "Fraudulent" if is_fraud[index] else "Legitimate",
             "fraud_probability": round(float(probabilities[index]), 6),
             "anomaly_score": round(float(anomaly_scores[index]), 6),
-            "anomaly_flag": bool(raw_predictions[index] == -1),
-        })
+            "anomaly_flag": bool(is_anomaly[index]),
+        }
+        for index in order
+    ]
 
     return {
         "success": True,
         "model_version": "federated_global_sgd",
         "threshold": threshold,
-        "rows_scored": len(results),
+        "rows_scored": len(df),
+        "fraud_count": int(is_fraud.sum()),
+        "anomaly_count": int(is_anomaly.sum()),
+        "rows_returned": len(results),
+        "truncated": len(df) > MAX_RETURNED_ROWS,
         "results": results,
     }
