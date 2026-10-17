@@ -1,0 +1,2 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC,Target Recall (validation),Score,Threshold (probability),Selected Epoch
+Centralized MLP,0.9993,0.8889,0.6737,0.7665,0.000141,64,56643,8,31,3.856263414291961,0.9547,0.7427,0.75,log-odds,0.9792910600744437,20

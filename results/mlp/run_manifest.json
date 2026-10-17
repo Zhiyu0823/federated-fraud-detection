@@ -1,0 +1,311 @@
+{
+  "run_id": "run_20261017T100424Z",
+  "status": "completed",
+  "error": null,
+  "started": "2026-10-17T10:04:24.494766+00:00",
+  "finished": "2026-10-17T10:15:19.989202+00:00",
+  "code": {
+    "git_commit": "cf5c3da07bd97a5fe3a0c70f8004f6c8d29c0077",
+    "uncommitted_changes": true
+  },
+  "python": "3.14.2",
+  "options": {
+    "output_root": null,
+    "rounds": null,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "description": "",
+    "skip_splits": false,
+    "skip_rf": false,
+    "skip_scenarios": false,
+    "skip_multiseed": false,
+    "with_anomaly": false,
+    "only_mlp": true
+  },
+  "data_sha256": {
+    "data/dataset1/processed/train.csv": "d12b5be908b810fd9d3c69ae66b5bf8558f857f158729290ef998d72f14a77e8",
+    "data/dataset1/processed/validation.csv": "b52f381f6f702f79013f83fd962840f6fc7f8ad77ed4a39f9614e919026ca59e",
+    "data/dataset1/processed/common_test.csv": "e39f0869d7e4ba5cdb30a300d1c7157b51cefb3d76b6c8a7324274b255375bb7",
+    "data/dataset1/processed/bank_a_train.csv": "cda489e136fca578cc765403190aa7ffd97246a0601a0d491c7f964519ecc394",
+    "data/dataset1/processed/bank_b_train.csv": "b18cab46a3757880c2c01980c1fca356d9e66d1d6ec8f7483b3f1b98e54aabbb",
+    "data/dataset1/processed/bank_c_train.csv": "e2606623ce8173c4640365bc08de05e0640107c1e5d3b1280919bcda1f63d094"
+  },
+  "configuration": {
+    "evaluation_protocol": "v2",
+    "preprocessing_version": "v1",
+    "model_family": "mlp",
+    "sgd_hyperparameters": {
+      "loss": "log_loss",
+      "penalty": "l2",
+      "alpha": 0.0001,
+      "learning_rate": "constant",
+      "eta0": 0.001,
+      "random_state": 42
+    },
+    "mlp_hyperparameters": {
+      "hidden_layer_sizes": [
+        16
+      ],
+      "activation": "relu",
+      "solver": "adam",
+      "alpha": 0.0001,
+      "learning_rate_init": 0.001,
+      "random_state": 42
+    },
+    "class_weight_method": "sqrt_dampened_balanced",
+    "federated_rounds": 20,
+    "max_epochs": 20,
+    "round_and_epoch_selection": "best validation PR-AUC",
+    "threshold_policy": "validation F1-optimal on the precision-recall curve",
+    "matched_recall_target": 0.75,
+    "bootstrap_iterations": 2000,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "tls": true
+  },
+  "official_results": {
+    "federated": {
+      "Model": "Federated MLP (official)",
+      "Accuracy": 0.9993,
+      "Precision": 0.8784,
+      "Recall": 0.6842,
+      "F1-score": 0.7692,
+      "False Positive Rate": 0.000159,
+      "TP": 65,
+      "TN": 56642,
+      "FP": 9,
+      "FN": 30,
+      "Threshold": 3.2995559447074605,
+      "ROC-AUC": 0.9478,
+      "PR-AUC": 0.7148,
+      "Score": "log-odds",
+      "Threshold (probability)": 0.9644135738778118,
+      "Selected Round": 14,
+      "Selection Metric": "validation PR-AUC"
+    },
+    "federated_matched_recall": {
+      "Model": "Federated MLP (official)",
+      "Accuracy": 0.9993,
+      "Precision": 0.8889,
+      "Recall": 0.6737,
+      "F1-score": 0.7665,
+      "False Positive Rate": 0.000141,
+      "TP": 64,
+      "TN": 56643,
+      "FP": 8,
+      "FN": 31,
+      "Threshold": 4.029647566769175,
+      "ROC-AUC": 0.9478,
+      "PR-AUC": 0.7148,
+      "Target Recall (validation)": 0.75,
+      "Score": "log-odds",
+      "Threshold (probability)": 0.9825300311246756,
+      "Selected Round": 14,
+      "Selection Metric": "validation PR-AUC"
+    },
+    "centralized": {
+      "Model": "Centralized MLP",
+      "Accuracy": 0.9994,
+      "Precision": 0.9041,
+      "Recall": 0.6947,
+      "F1-score": 0.7857,
+      "False Positive Rate": 0.000124,
+      "TP": 66,
+      "TN": 56644,
+      "FP": 7,
+      "FN": 29,
+      "Threshold": 2.619146187834561,
+      "ROC-AUC": 0.9488,
+      "PR-AUC": 0.7913,
+      "Score": "log-odds",
+      "Threshold (probability)": 0.9320836768928692,
+      "Selected Epoch": 19
+    },
+    "local_pooled": {
+      "Model": "Local MLP (pooled baseline)",
+      "Accuracy": 0.9993,
+      "Precision": 0.8717,
+      "Recall": 0.6912,
+      "F1-score": 0.771,
+      "False Positive Rate": 0.000171,
+      "TP": 197,
+      "TN": 169924,
+      "FP": 29,
+      "FN": 88,
+      "Threshold": NaN,
+      "ROC-AUC": NaN,
+      "PR-AUC": NaN,
+      "Score": NaN,
+      "Threshold (probability)": NaN,
+      "Selected Epoch": NaN
+    },
+    "objective_validation": {
+      "Run ID": "run_20261017T100424Z",
+      "Local Baseline FP (pooled Bank A/B/C)": 29,
+      "Local Baseline TN (pooled Bank A/B/C)": 169924,
+      "Local Baseline FPR (pooled Bank A/B/C)": 0.000171,
+      "Federated FP": 9,
+      "Federated TN": 56642,
+      "Federated F1": 0.7692,
+      "Federated FPR": 0.000159,
+      "Target F1": 0.6,
+      "F1 Pass": true,
+      "FPR Reduction (%)": 6.9,
+      "Target FPR Reduction (%)": 15.0,
+      "FPR Reduction Pass": false,
+      "Objective 2 Overall": false,
+      "Matched Recall Target (validation)": 0.75,
+      "Matched Recall: Local Test Recall": 0.6561,
+      "Matched Recall: Federated Test Recall": 0.6737,
+      "Matched Recall: FPR Reduction (%)": 7.7,
+      "Objective 3 Data Locality Pass": true,
+      "Objective 3 Details": "raw_records_shared ever True: False; unexpected payload types: none"
+    },
+    "registered_model_version": "v2"
+  },
+  "artifacts": {
+    "results": "results\\mlp",
+    "selected_model": "models\\mlp\\federated_global_mlp.pkl",
+    "round_checkpoints": "models\\mlp\\checkpoints",
+    "multi_seed_summary": "results\\mlp\\scenarios_multiseed",
+    "step_output": "logs\\run_output\\run_20261017T100424Z"
+  },
+  "steps": [
+    {
+      "step": "keys",
+      "status": "ok",
+      "seconds": 0.2
+    },
+    {
+      "step": "mlp official local",
+      "status": "ok",
+      "seconds": 10.2
+    },
+    {
+      "step": "mlp official centralized",
+      "status": "ok",
+      "seconds": 8.8
+    },
+    {
+      "step": "mlp official federated",
+      "status": "ok",
+      "seconds": 15.8
+    },
+    {
+      "step": "mlp official evaluation",
+      "status": "ok",
+      "seconds": 4.2
+    },
+    {
+      "step": "mlp official objectives",
+      "status": "ok",
+      "seconds": 2.0
+    },
+    {
+      "step": "mlp official bootstrap",
+      "status": "ok",
+      "seconds": 68.0
+    },
+    {
+      "step": "mlp seed 42 iid local",
+      "status": "ok",
+      "seconds": 9.8
+    },
+    {
+      "step": "mlp seed 42 iid centralized",
+      "status": "ok",
+      "seconds": 8.9
+    },
+    {
+      "step": "mlp seed 42 iid federated",
+      "status": "ok",
+      "seconds": 16.0
+    },
+    {
+      "step": "mlp seed 42 iid evaluation",
+      "status": "ok",
+      "seconds": 4.2
+    },
+    {
+      "step": "mlp seed 42 iid objectives",
+      "status": "ok",
+      "seconds": 2.0
+    },
+    {
+      "step": "mlp seed 42 iid bootstrap",
+      "status": "ok",
+      "seconds": 68.0
+    },
+    {
+      "step": "mlp seed 43 iid local",
+      "status": "ok",
+      "seconds": 10.9
+    },
+    {
+      "step": "mlp seed 43 iid centralized",
+      "status": "ok",
+      "seconds": 9.1
+    },
+    {
+      "step": "mlp seed 43 iid federated",
+      "status": "ok",
+      "seconds": 18.5
+    },
+    {
+      "step": "mlp seed 43 iid evaluation",
+      "status": "ok",
+      "seconds": 5.3
+    },
+    {
+      "step": "mlp seed 43 iid objectives",
+      "status": "ok",
+      "seconds": 2.5
+    },
+    {
+      "step": "mlp seed 43 iid bootstrap",
+      "status": "ok",
+      "seconds": 274.6
+    },
+    {
+      "step": "mlp seed 44 iid local",
+      "status": "ok",
+      "seconds": 14.3
+    },
+    {
+      "step": "mlp seed 44 iid centralized",
+      "status": "ok",
+      "seconds": 9.2
+    },
+    {
+      "step": "mlp seed 44 iid federated",
+      "status": "ok",
+      "seconds": 15.7
+    },
+    {
+      "step": "mlp seed 44 iid evaluation",
+      "status": "ok",
+      "seconds": 4.4
+    },
+    {
+      "step": "mlp seed 44 iid objectives",
+      "status": "ok",
+      "seconds": 2.2
+    },
+    {
+      "step": "mlp seed 44 iid bootstrap",
+      "status": "ok",
+      "seconds": 68.5
+    },
+    {
+      "step": "mlp multi-seed report",
+      "status": "ok",
+      "seconds": 2.3
+    }
+  ]
+}

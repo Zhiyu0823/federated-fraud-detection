@@ -1,0 +1,25 @@
+{
+  "run_id": "run_20261017T085942Z",
+  "received_counts": {
+    "bank_a": {
+      "legitimate": 61371,
+      "fraud": 102
+    },
+    "bank_b": {
+      "legitimate": 61371,
+      "fraud": 103
+    },
+    "bank_c": {
+      "legitimate": 61372,
+      "fraud": 102
+    }
+  },
+  "total": {
+    "legitimate": 184114,
+    "fraud": 307
+  },
+  "class_weight": {
+    "0": 1.0,
+    "1": 24.489178624585197
+  }
+}

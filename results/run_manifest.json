@@ -1,0 +1,774 @@
+{
+  "run_id": "run_20261017T085942Z",
+  "status": "completed",
+  "error": null,
+  "started": "2026-10-17T08:59:42.840793+00:00",
+  "finished": "2026-10-17T09:23:10.730855+00:00",
+  "code": {
+    "git_commit": "cf5c3da07bd97a5fe3a0c70f8004f6c8d29c0077",
+    "uncommitted_changes": true
+  },
+  "python": "3.14.2",
+  "options": {
+    "output_root": null,
+    "rounds": null,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "description": "Protocol v2: PR-curve log-odds thresholds, equal SGD training, validation-selected round, eta0 0.001",
+    "skip_splits": false,
+    "skip_rf": false,
+    "skip_scenarios": false,
+    "skip_multiseed": false,
+    "with_anomaly": false
+  },
+  "data_sha256": {
+    "data/dataset1/processed/train.csv": "d12b5be908b810fd9d3c69ae66b5bf8558f857f158729290ef998d72f14a77e8",
+    "data/dataset1/processed/validation.csv": "b52f381f6f702f79013f83fd962840f6fc7f8ad77ed4a39f9614e919026ca59e",
+    "data/dataset1/processed/common_test.csv": "e39f0869d7e4ba5cdb30a300d1c7157b51cefb3d76b6c8a7324274b255375bb7",
+    "data/dataset1/processed/bank_a_train.csv": "cda489e136fca578cc765403190aa7ffd97246a0601a0d491c7f964519ecc394",
+    "data/dataset1/processed/bank_b_train.csv": "b18cab46a3757880c2c01980c1fca356d9e66d1d6ec8f7483b3f1b98e54aabbb",
+    "data/dataset1/processed/bank_c_train.csv": "e2606623ce8173c4640365bc08de05e0640107c1e5d3b1280919bcda1f63d094"
+  },
+  "configuration": {
+    "evaluation_protocol": "v2",
+    "preprocessing_version": "v1",
+    "sgd_hyperparameters": {
+      "loss": "log_loss",
+      "penalty": "l2",
+      "alpha": 0.0001,
+      "learning_rate": "constant",
+      "eta0": 0.001,
+      "random_state": 42
+    },
+    "class_weight_method": "sqrt_dampened_balanced",
+    "federated_rounds": 20,
+    "max_epochs": 20,
+    "round_and_epoch_selection": "best validation PR-AUC",
+    "threshold_policy": "validation F1-optimal on the precision-recall curve",
+    "matched_recall_target": 0.75,
+    "bootstrap_iterations": 2000,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "tls": true
+  },
+  "official_results": {
+    "federated": {
+      "Model": "Federated SGD Logistic Regression (final)",
+      "Accuracy": 0.9993,
+      "Precision": 0.8202,
+      "Recall": 0.7684,
+      "F1-score": 0.7935,
+      "False Positive Rate": 0.000282,
+      "TP": 73,
+      "TN": 56635,
+      "FP": 16,
+      "FN": 22,
+      "Threshold": 1.6903882669133503,
+      "ROC-AUC": 0.9569,
+      "PR-AUC": 0.698,
+      "Score": "log-odds",
+      "Threshold (probability)": 0.8442752139282657,
+      "Selected Round": 14,
+      "Selection Metric": "validation PR-AUC"
+    },
+    "federated_matched_recall": {
+      "Model": "Federated SGD Logistic Regression (final)",
+      "Accuracy": 0.9993,
+      "Precision": 0.8553,
+      "Recall": 0.6842,
+      "F1-score": 0.7602,
+      "False Positive Rate": 0.000194,
+      "TP": 65,
+      "TN": 56640,
+      "FP": 11,
+      "FN": 30,
+      "Threshold": 3.881909102233504,
+      "ROC-AUC": 0.9569,
+      "PR-AUC": 0.698,
+      "Target Recall (validation)": 0.75,
+      "Score": "log-odds",
+      "Threshold (probability)": 0.9798048135838128,
+      "Selected Round": 14,
+      "Selection Metric": "validation PR-AUC"
+    },
+    "centralized_sgd": {
+      "Model": "Centralized SGD",
+      "Accuracy": 0.9993,
+      "Precision": 0.8235,
+      "Recall": 0.7368,
+      "F1-score": 0.7778,
+      "False Positive Rate": 0.000265,
+      "TP": 70,
+      "TN": 56636,
+      "FP": 15,
+      "FN": 25,
+      "Threshold": 2.950923931536914,
+      "ROC-AUC": 0.9526,
+      "PR-AUC": 0.6811,
+      "Score": "log-odds",
+      "Threshold (probability)": 0.950307137862733,
+      "Selected Epoch": 9
+    },
+    "local_sgd_pooled": {
+      "Model": "Local SGD (pooled baseline)",
+      "Accuracy": 0.9993,
+      "Precision": 0.8381,
+      "Recall": 0.7263,
+      "F1-score": 0.7782,
+      "False Positive Rate": 0.000235,
+      "TP": 207,
+      "TN": 169913,
+      "FP": 40,
+      "FN": 78,
+      "Threshold": NaN,
+      "ROC-AUC": NaN,
+      "PR-AUC": NaN,
+      "Score": NaN,
+      "Threshold (probability)": NaN,
+      "Selected Epoch": NaN
+    },
+    "objective_validation": {
+      "Run ID": "run_20261017T085942Z",
+      "Local Baseline FP (pooled Bank A/B/C)": 40,
+      "Local Baseline TN (pooled Bank A/B/C)": 169913,
+      "Local Baseline FPR (pooled Bank A/B/C)": 0.000235,
+      "Federated FP": 16,
+      "Federated TN": 56635,
+      "Federated F1": 0.7935,
+      "Federated FPR": 0.000282,
+      "Target F1": 0.6,
+      "F1 Pass": true,
+      "FPR Reduction (%)": -20.0,
+      "Target FPR Reduction (%)": 15.0,
+      "FPR Reduction Pass": false,
+      "Objective 2 Overall": false,
+      "Matched Recall Target (validation)": 0.75,
+      "Matched Recall: Local Test Recall": 0.6912,
+      "Matched Recall: Federated Test Recall": 0.6842,
+      "Matched Recall: FPR Reduction (%)": -3.1,
+      "Objective 3 Data Locality Pass": true,
+      "Objective 3 Details": "raw_records_shared ever True: False; unexpected payload types: none"
+    },
+    "registered_model_version": "v2"
+  },
+  "artifacts": {
+    "results": "results",
+    "selected_model": "models\\federated_global_sgd.pkl",
+    "round_checkpoints": "models\\checkpoints",
+    "multi_seed_summary": "results\\scenarios_multiseed",
+    "step_output": "logs\\run_output\\run_20261017T085942Z"
+  },
+  "steps": [
+    {
+      "step": "keys",
+      "status": "ok",
+      "seconds": 0.3
+    },
+    {
+      "step": "splits",
+      "status": "ok",
+      "seconds": 24.0
+    },
+    {
+      "step": "official scaler",
+      "status": "ok",
+      "seconds": 4.2
+    },
+    {
+      "step": "official tuning record",
+      "status": "ok",
+      "seconds": 18.2
+    },
+    {
+      "step": "official local sgd",
+      "status": "ok",
+      "seconds": 6.3
+    },
+    {
+      "step": "official centralized sgd",
+      "status": "ok",
+      "seconds": 5.9
+    },
+    {
+      "step": "official local rf",
+      "status": "ok",
+      "seconds": 9.7
+    },
+    {
+      "step": "official centralized rf",
+      "status": "ok",
+      "seconds": 14.2
+    },
+    {
+      "step": "official federated",
+      "status": "ok",
+      "seconds": 17.0
+    },
+    {
+      "step": "official evaluation",
+      "status": "ok",
+      "seconds": 4.3
+    },
+    {
+      "step": "official objectives",
+      "status": "ok",
+      "seconds": 2.1
+    },
+    {
+      "step": "official comparison",
+      "status": "ok",
+      "seconds": 0.9
+    },
+    {
+      "step": "official bootstrap",
+      "status": "ok",
+      "seconds": 79.1
+    },
+    {
+      "step": "scenario partitions",
+      "status": "ok",
+      "seconds": 20.3
+    },
+    {
+      "step": "scenario iid scaler",
+      "status": "ok",
+      "seconds": 2.9
+    },
+    {
+      "step": "scenario iid federated",
+      "status": "ok",
+      "seconds": 14.6
+    },
+    {
+      "step": "scenario iid evaluation",
+      "status": "ok",
+      "seconds": 3.8
+    },
+    {
+      "step": "scenario non_iid_quantity scaler",
+      "status": "ok",
+      "seconds": 2.7
+    },
+    {
+      "step": "scenario non_iid_quantity federated",
+      "status": "ok",
+      "seconds": 14.4
+    },
+    {
+      "step": "scenario non_iid_quantity evaluation",
+      "status": "ok",
+      "seconds": 4.1
+    },
+    {
+      "step": "scenario non_iid_label scaler",
+      "status": "ok",
+      "seconds": 2.7
+    },
+    {
+      "step": "scenario non_iid_label federated",
+      "status": "ok",
+      "seconds": 14.1
+    },
+    {
+      "step": "scenario non_iid_label evaluation",
+      "status": "ok",
+      "seconds": 4.0
+    },
+    {
+      "step": "scenario non_iid_feature scaler",
+      "status": "ok",
+      "seconds": 2.8
+    },
+    {
+      "step": "scenario non_iid_feature federated",
+      "status": "ok",
+      "seconds": 14.8
+    },
+    {
+      "step": "scenario non_iid_feature evaluation",
+      "status": "ok",
+      "seconds": 4.7
+    },
+    {
+      "step": "scenario non_iid_combined scaler",
+      "status": "ok",
+      "seconds": 3.1
+    },
+    {
+      "step": "scenario non_iid_combined federated",
+      "status": "ok",
+      "seconds": 14.4
+    },
+    {
+      "step": "scenario non_iid_combined evaluation",
+      "status": "ok",
+      "seconds": 4.0
+    },
+    {
+      "step": "scenario report",
+      "status": "ok",
+      "seconds": 1.2
+    },
+    {
+      "step": "seed 42 partitions",
+      "status": "ok",
+      "seconds": 22.0
+    },
+    {
+      "step": "seed 42 iid scaler",
+      "status": "ok",
+      "seconds": 2.8
+    },
+    {
+      "step": "seed 42 iid local sgd",
+      "status": "ok",
+      "seconds": 5.8
+    },
+    {
+      "step": "seed 42 iid centralized sgd",
+      "status": "ok",
+      "seconds": 5.4
+    },
+    {
+      "step": "seed 42 iid federated",
+      "status": "ok",
+      "seconds": 14.1
+    },
+    {
+      "step": "seed 42 iid evaluation",
+      "status": "ok",
+      "seconds": 3.7
+    },
+    {
+      "step": "seed 42 iid objectives",
+      "status": "ok",
+      "seconds": 1.9
+    },
+    {
+      "step": "seed 42 iid bootstrap",
+      "status": "ok",
+      "seconds": 69.9
+    },
+    {
+      "step": "seed 42 non_iid_quantity scaler",
+      "status": "ok",
+      "seconds": 2.9
+    },
+    {
+      "step": "seed 42 non_iid_quantity federated",
+      "status": "ok",
+      "seconds": 14.8
+    },
+    {
+      "step": "seed 42 non_iid_quantity evaluation",
+      "status": "ok",
+      "seconds": 3.6
+    },
+    {
+      "step": "seed 42 non_iid_label scaler",
+      "status": "ok",
+      "seconds": 2.6
+    },
+    {
+      "step": "seed 42 non_iid_label federated",
+      "status": "ok",
+      "seconds": 14.1
+    },
+    {
+      "step": "seed 42 non_iid_label evaluation",
+      "status": "ok",
+      "seconds": 3.7
+    },
+    {
+      "step": "seed 42 non_iid_feature scaler",
+      "status": "ok",
+      "seconds": 2.6
+    },
+    {
+      "step": "seed 42 non_iid_feature federated",
+      "status": "ok",
+      "seconds": 14.1
+    },
+    {
+      "step": "seed 42 non_iid_feature evaluation",
+      "status": "ok",
+      "seconds": 3.6
+    },
+    {
+      "step": "seed 42 non_iid_combined scaler",
+      "status": "ok",
+      "seconds": 2.6
+    },
+    {
+      "step": "seed 42 non_iid_combined federated",
+      "status": "ok",
+      "seconds": 14.5
+    },
+    {
+      "step": "seed 42 non_iid_combined evaluation",
+      "status": "ok",
+      "seconds": 3.7
+    },
+    {
+      "step": "seed 42 iid globalweight coordination",
+      "status": "ok",
+      "seconds": 2.1
+    },
+    {
+      "step": "seed 42 iid globalweight federated",
+      "status": "ok",
+      "seconds": 13.1
+    },
+    {
+      "step": "seed 42 iid globalweight evaluation",
+      "status": "ok",
+      "seconds": 4.9
+    },
+    {
+      "step": "seed 42 non_iid_label globalweight coordination",
+      "status": "ok",
+      "seconds": 3.5
+    },
+    {
+      "step": "seed 42 non_iid_label globalweight federated",
+      "status": "ok",
+      "seconds": 17.8
+    },
+    {
+      "step": "seed 42 non_iid_label globalweight evaluation",
+      "status": "ok",
+      "seconds": 6.2
+    },
+    {
+      "step": "seed 42 non_iid_combined globalweight coordination",
+      "status": "ok",
+      "seconds": 3.7
+    },
+    {
+      "step": "seed 42 non_iid_combined globalweight federated",
+      "status": "ok",
+      "seconds": 17.8
+    },
+    {
+      "step": "seed 42 non_iid_combined globalweight evaluation",
+      "status": "ok",
+      "seconds": 6.9
+    },
+    {
+      "step": "seed 42 scenario report",
+      "status": "ok",
+      "seconds": 1.4
+    },
+    {
+      "step": "seed 43 partitions",
+      "status": "ok",
+      "seconds": 41.2
+    },
+    {
+      "step": "seed 43 iid scaler",
+      "status": "ok",
+      "seconds": 4.4
+    },
+    {
+      "step": "seed 43 iid local sgd",
+      "status": "ok",
+      "seconds": 9.7
+    },
+    {
+      "step": "seed 43 iid centralized sgd",
+      "status": "ok",
+      "seconds": 9.3
+    },
+    {
+      "step": "seed 43 iid federated",
+      "status": "ok",
+      "seconds": 17.8
+    },
+    {
+      "step": "seed 43 iid evaluation",
+      "status": "ok",
+      "seconds": 6.4
+    },
+    {
+      "step": "seed 43 iid objectives",
+      "status": "ok",
+      "seconds": 3.2
+    },
+    {
+      "step": "seed 43 iid bootstrap",
+      "status": "ok",
+      "seconds": 140.8
+    },
+    {
+      "step": "seed 43 non_iid_quantity scaler",
+      "status": "ok",
+      "seconds": 5.3
+    },
+    {
+      "step": "seed 43 non_iid_quantity federated",
+      "status": "ok",
+      "seconds": 20.6
+    },
+    {
+      "step": "seed 43 non_iid_quantity evaluation",
+      "status": "ok",
+      "seconds": 7.4
+    },
+    {
+      "step": "seed 43 non_iid_label scaler",
+      "status": "ok",
+      "seconds": 5.1
+    },
+    {
+      "step": "seed 43 non_iid_label federated",
+      "status": "ok",
+      "seconds": 19.9
+    },
+    {
+      "step": "seed 43 non_iid_label evaluation",
+      "status": "ok",
+      "seconds": 5.1
+    },
+    {
+      "step": "seed 43 non_iid_feature scaler",
+      "status": "ok",
+      "seconds": 3.0
+    },
+    {
+      "step": "seed 43 non_iid_feature federated",
+      "status": "ok",
+      "seconds": 15.2
+    },
+    {
+      "step": "seed 43 non_iid_feature evaluation",
+      "status": "ok",
+      "seconds": 5.3
+    },
+    {
+      "step": "seed 43 non_iid_combined scaler",
+      "status": "ok",
+      "seconds": 4.4
+    },
+    {
+      "step": "seed 43 non_iid_combined federated",
+      "status": "ok",
+      "seconds": 17.4
+    },
+    {
+      "step": "seed 43 non_iid_combined evaluation",
+      "status": "ok",
+      "seconds": 5.2
+    },
+    {
+      "step": "seed 43 iid globalweight coordination",
+      "status": "ok",
+      "seconds": 2.4
+    },
+    {
+      "step": "seed 43 iid globalweight federated",
+      "status": "ok",
+      "seconds": 15.3
+    },
+    {
+      "step": "seed 43 iid globalweight evaluation",
+      "status": "ok",
+      "seconds": 4.9
+    },
+    {
+      "step": "seed 43 non_iid_label globalweight coordination",
+      "status": "ok",
+      "seconds": 2.6
+    },
+    {
+      "step": "seed 43 non_iid_label globalweight federated",
+      "status": "ok",
+      "seconds": 15.8
+    },
+    {
+      "step": "seed 43 non_iid_label globalweight evaluation",
+      "status": "ok",
+      "seconds": 5.1
+    },
+    {
+      "step": "seed 43 non_iid_combined globalweight coordination",
+      "status": "ok",
+      "seconds": 2.5
+    },
+    {
+      "step": "seed 43 non_iid_combined globalweight federated",
+      "status": "ok",
+      "seconds": 17.5
+    },
+    {
+      "step": "seed 43 non_iid_combined globalweight evaluation",
+      "status": "ok",
+      "seconds": 5.4
+    },
+    {
+      "step": "seed 43 scenario report",
+      "status": "ok",
+      "seconds": 1.4
+    },
+    {
+      "step": "seed 44 partitions",
+      "status": "ok",
+      "seconds": 36.7
+    },
+    {
+      "step": "seed 44 iid scaler",
+      "status": "ok",
+      "seconds": 3.2
+    },
+    {
+      "step": "seed 44 iid local sgd",
+      "status": "ok",
+      "seconds": 8.4
+    },
+    {
+      "step": "seed 44 iid centralized sgd",
+      "status": "ok",
+      "seconds": 7.7
+    },
+    {
+      "step": "seed 44 iid federated",
+      "status": "ok",
+      "seconds": 17.2
+    },
+    {
+      "step": "seed 44 iid evaluation",
+      "status": "ok",
+      "seconds": 5.3
+    },
+    {
+      "step": "seed 44 iid objectives",
+      "status": "ok",
+      "seconds": 2.7
+    },
+    {
+      "step": "seed 44 iid bootstrap",
+      "status": "ok",
+      "seconds": 114.9
+    },
+    {
+      "step": "seed 44 non_iid_quantity scaler",
+      "status": "ok",
+      "seconds": 3.5
+    },
+    {
+      "step": "seed 44 non_iid_quantity federated",
+      "status": "ok",
+      "seconds": 16.6
+    },
+    {
+      "step": "seed 44 non_iid_quantity evaluation",
+      "status": "ok",
+      "seconds": 4.9
+    },
+    {
+      "step": "seed 44 non_iid_label scaler",
+      "status": "ok",
+      "seconds": 3.0
+    },
+    {
+      "step": "seed 44 non_iid_label federated",
+      "status": "ok",
+      "seconds": 15.3
+    },
+    {
+      "step": "seed 44 non_iid_label evaluation",
+      "status": "ok",
+      "seconds": 5.2
+    },
+    {
+      "step": "seed 44 non_iid_feature scaler",
+      "status": "ok",
+      "seconds": 3.4
+    },
+    {
+      "step": "seed 44 non_iid_feature federated",
+      "status": "ok",
+      "seconds": 17.3
+    },
+    {
+      "step": "seed 44 non_iid_feature evaluation",
+      "status": "ok",
+      "seconds": 4.8
+    },
+    {
+      "step": "seed 44 non_iid_combined scaler",
+      "status": "ok",
+      "seconds": 3.2
+    },
+    {
+      "step": "seed 44 non_iid_combined federated",
+      "status": "ok",
+      "seconds": 17.6
+    },
+    {
+      "step": "seed 44 non_iid_combined evaluation",
+      "status": "ok",
+      "seconds": 5.7
+    },
+    {
+      "step": "seed 44 iid globalweight coordination",
+      "status": "ok",
+      "seconds": 3.0
+    },
+    {
+      "step": "seed 44 iid globalweight federated",
+      "status": "ok",
+      "seconds": 19.7
+    },
+    {
+      "step": "seed 44 iid globalweight evaluation",
+      "status": "ok",
+      "seconds": 7.7
+    },
+    {
+      "step": "seed 44 non_iid_label globalweight coordination",
+      "status": "ok",
+      "seconds": 4.0
+    },
+    {
+      "step": "seed 44 non_iid_label globalweight federated",
+      "status": "ok",
+      "seconds": 19.0
+    },
+    {
+      "step": "seed 44 non_iid_label globalweight evaluation",
+      "status": "ok",
+      "seconds": 5.9
+    },
+    {
+      "step": "seed 44 non_iid_combined globalweight coordination",
+      "status": "ok",
+      "seconds": 2.7
+    },
+    {
+      "step": "seed 44 non_iid_combined globalweight federated",
+      "status": "ok",
+      "seconds": 18.9
+    },
+    {
+      "step": "seed 44 non_iid_combined globalweight evaluation",
+      "status": "ok",
+      "seconds": 5.5
+    },
+    {
+      "step": "seed 44 scenario report",
+      "status": "ok",
+      "seconds": 1.3
+    },
+    {
+      "step": "multi-seed report",
+      "status": "ok",
+      "seconds": 2.8
+    }
+  ]
+}

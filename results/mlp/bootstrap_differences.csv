@@ -1,0 +1,25 @@
+Comparison,Operating point,Metric,Observed difference,CI 2.5%,CI 97.5%,Share of resamples > 0,CI excludes 0
+Federated MLP - Centralized MLP,official,F1-score,-0.016484,-0.058063,0.024815,0.1965,False
+Federated MLP - Centralized MLP,official,False Positive Rate,3.5e-05,-3.5e-05,0.000106,0.778,False
+Federated MLP - Centralized MLP,official,PR-AUC,-0.076433,-0.123246,-0.037538,0.0,True
+Federated MLP - Centralized MLP,matched recall,F1-score,0.03229,-0.023578,0.088895,0.87,False
+Federated MLP - Centralized MLP,matched recall,False Positive Rate,5.3e-05,0.0,0.000124,0.954,False
+Federated MLP - Local MLP (pooled),official,F1-score,-0.001806,-0.021464,0.016278,0.427,False
+Federated MLP - Local MLP (pooled),official,False Positive Rate,-1.2e-05,-3.5e-05,6e-06,0.09,False
+Federated MLP - Local MLP (pooled),matched recall,F1-score,0.015463,-0.010047,0.037411,0.8995,False
+Federated MLP - Local MLP (pooled),matched recall,False Positive Rate,-1.2e-05,-2.9e-05,0.0,0.0,False
+Federated MLP - Local MLP bank_a,official,F1-score,-0.011834,-0.044386,0.021474,0.213,False
+Federated MLP - Local MLP bank_a,official,False Positive Rate,1.8e-05,0.0,5.3e-05,0.62,False
+Federated MLP - Local MLP bank_a,official,PR-AUC,-0.010603,-0.04118,0.018888,0.2345,False
+Federated MLP - Local MLP bank_a,matched recall,F1-score,0.030271,-0.008319,0.073762,0.9025,False
+Federated MLP - Local MLP bank_a,matched recall,False Positive Rate,0.0,0.0,0.0,0.0,False
+Federated MLP - Local MLP bank_b,official,F1-score,-0.005336,-0.03158,0.016883,0.3455,False
+Federated MLP - Local MLP bank_b,official,False Positive Rate,-3.5e-05,-8.8e-05,0.0,0.0,False
+Federated MLP - Local MLP bank_b,official,PR-AUC,-0.017198,-0.047459,0.009696,0.1205,False
+Federated MLP - Local MLP bank_b,matched recall,F1-score,0.007431,-0.027387,0.039553,0.5735,False
+Federated MLP - Local MLP bank_b,matched recall,False Positive Rate,0.0,0.0,0.0,0.0,False
+Federated MLP - Local MLP bank_c,official,F1-score,0.011834,0.0,0.031621,0.8685,False
+Federated MLP - Local MLP bank_c,official,False Positive Rate,-1.8e-05,-5.3e-05,0.0,0.0,False
+Federated MLP - Local MLP bank_c,official,PR-AUC,0.01606,-0.001732,0.036208,0.963,False
+Federated MLP - Local MLP bank_c,matched recall,F1-score,0.009071,-0.014655,0.035541,0.746,False
+Federated MLP - Local MLP bank_c,matched recall,False Positive Rate,-3.5e-05,-8.8e-05,0.0,0.0,False

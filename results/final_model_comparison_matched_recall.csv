@@ -1,0 +1,6 @@
+Model,Threshold,Accuracy,Precision,Recall,F1-score,ROC-AUC,PR-AUC,False Positive Rate
+Local SGD (pooled baseline),N/A,0.9993,0.8603,0.6912,0.7665,N/A,N/A,0.000188
+Centralized SGD,4.017323505816699,0.9992,0.8333,0.6842,0.7514,0.9526,0.6811,0.000229
+Federated SGD Logistic Regression (final),3.881909102233504,0.9993,0.8553,0.6842,0.7602,0.9569,0.698,0.000194
+Local RF (pooled baseline),N/A,0.9993,0.9531,0.6421,0.7673,N/A,N/A,5.3e-05
+Centralized RF,0.75,0.9994,0.9697,0.6737,0.795,0.9392,0.8081,3.5e-05

@@ -1,0 +1,30 @@
+System,Operating point,Metric,Observed,CI 2.5%,CI 97.5%
+Federated MLP,official,F1-score,0.795322,0.723669,0.857143
+Federated MLP,official,False Positive Rate,0.000141,5.3e-05,0.000247
+Federated MLP,official,PR-AUC,0.726013,0.633868,0.818941
+Federated MLP,matched recall,F1-score,0.751515,0.670968,0.822086
+Federated MLP,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247
+Centralized MLP,official,F1-score,0.8,0.733801,0.86126
+Centralized MLP,official,False Positive Rate,0.000229,0.000124,0.000353
+Centralized MLP,official,PR-AUC,0.742719,0.655412,0.831014
+Centralized MLP,matched recall,F1-score,0.766467,0.690444,0.835988
+Centralized MLP,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247
+Local MLP (pooled),official,F1-score,0.796226,0.730592,0.855539
+Local MLP (pooled),official,False Positive Rate,0.0002,0.0001,0.000318
+Local MLP (pooled),matched recall,F1-score,0.774704,0.704334,0.839107
+Local MLP (pooled),matched recall,False Positive Rate,0.000147,5.9e-05,0.000253
+Local MLP bank_a,official,F1-score,0.79096,0.72,0.853936
+Local MLP bank_a,official,False Positive Rate,0.000212,0.000106,0.000335
+Local MLP bank_a,official,PR-AUC,0.699578,0.606449,0.798554
+Local MLP bank_a,matched recall,F1-score,0.781065,0.704206,0.848849
+Local MLP bank_a,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247
+Local MLP bank_b,official,F1-score,0.79096,0.721514,0.85281
+Local MLP bank_b,official,False Positive Rate,0.000212,0.000106,0.000335
+Local MLP bank_b,official,PR-AUC,0.707081,0.613386,0.802643
+Local MLP bank_b,matched recall,F1-score,0.761905,0.685714,0.829287
+Local MLP bank_b,matched recall,False Positive Rate,0.000159,7.1e-05,0.000282
+Local MLP bank_c,official,F1-score,0.806818,0.739884,0.867347
+Local MLP bank_c,official,False Positive Rate,0.000177,7.1e-05,0.000283
+Local MLP bank_c,official,PR-AUC,0.700721,0.60608,0.799268
+Local MLP bank_c,matched recall,F1-score,0.781065,0.708861,0.844928
+Local MLP bank_c,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247

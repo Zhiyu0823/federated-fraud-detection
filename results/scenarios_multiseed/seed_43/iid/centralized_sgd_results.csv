@@ -1,0 +1,2 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC,Score,Threshold (probability),Selected Epoch
+Centralized SGD,0.9993,0.8202,0.7684,0.7935,0.000282,73,56635,16,22,1.8343431368182106,0.9594,0.7011,log-odds,0.8622783055473255,15

@@ -1,0 +1,30 @@
+System,Operating point,Metric,Observed,CI 2.5%,CI 97.5%
+Federated SGD,official,F1-score,0.791209,0.72432,0.851685
+Federated SGD,official,False Positive Rate,0.000265,0.000141,0.000406
+Federated SGD,official,PR-AUC,0.698066,0.601636,0.798853
+Federated SGD,matched recall,F1-score,0.764706,0.688731,0.833333
+Federated SGD,matched recall,False Positive Rate,0.000177,8.8e-05,0.0003
+Centralized SGD,official,F1-score,0.793478,0.728324,0.854054
+Centralized SGD,official,False Positive Rate,0.000282,0.000159,0.000424
+Centralized SGD,official,PR-AUC,0.70107,0.604087,0.801913
+Centralized SGD,matched recall,F1-score,0.741176,0.662494,0.809114
+Centralized SGD,matched recall,False Positive Rate,0.000212,0.000106,0.000335
+Local SGD (pooled),official,F1-score,0.783088,0.716037,0.845362
+Local SGD (pooled),official,False Positive Rate,0.000271,0.000159,0.000406
+Local SGD (pooled),matched recall,F1-score,0.762279,0.688733,0.82825
+Local SGD (pooled),matched recall,False Positive Rate,0.000177,8.8e-05,0.000288
+Local SGD bank_a,official,F1-score,0.777778,0.708075,0.844227
+Local SGD bank_a,official,False Positive Rate,0.000265,0.000141,0.000406
+Local SGD bank_a,official,PR-AUC,0.680952,0.581181,0.788601
+Local SGD bank_a,matched recall,F1-score,0.77193,0.697354,0.839091
+Local SGD bank_a,matched recall,False Positive Rate,0.000177,7.1e-05,0.0003
+Local SGD bank_b,official,F1-score,0.777778,0.709214,0.841559
+Local SGD bank_b,official,False Positive Rate,0.000265,0.000141,0.000406
+Local SGD bank_b,official,PR-AUC,0.690305,0.59062,0.789257
+Local SGD bank_b,matched recall,F1-score,0.742515,0.662418,0.812121
+Local SGD bank_b,matched recall,False Positive Rate,0.000177,8.8e-05,0.0003
+Local SGD bank_c,official,F1-score,0.793478,0.727273,0.854059
+Local SGD bank_c,official,False Positive Rate,0.000282,0.000159,0.000441
+Local SGD bank_c,official,PR-AUC,0.675543,0.571077,0.783867
+Local SGD bank_c,matched recall,F1-score,0.77193,0.697363,0.842105
+Local SGD bank_c,matched recall,False Positive Rate,0.000177,8.8e-05,0.0003

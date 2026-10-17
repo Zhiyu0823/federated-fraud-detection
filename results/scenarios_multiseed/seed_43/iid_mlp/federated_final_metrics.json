@@ -1,0 +1,19 @@
+{
+  "Model": "Federated MLP (iid)",
+  "Accuracy": 0.9994,
+  "Precision": 0.8947,
+  "Recall": 0.7158,
+  "F1-score": 0.7953,
+  "False Positive Rate": 0.000141,
+  "TP": 68.0,
+  "TN": 56643.0,
+  "FP": 8.0,
+  "FN": 27.0,
+  "Threshold": 2.9290409707793903,
+  "ROC-AUC": 0.9533,
+  "PR-AUC": 0.726,
+  "Score": "log-odds",
+  "Threshold (probability)": 0.9492635059093883,
+  "Selected Round": 20.0,
+  "Selection Metric": "validation PR-AUC"
+}

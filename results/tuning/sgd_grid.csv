@@ -1,0 +1,7 @@
+learning_rate,eta0,alpha,best_epoch,validation PR-AUC,validation ROC-AUC,validation loss
+constant,0.001,0.0001,9,0.836358,0.972695,0.008656
+constant,0.01,0.0001,6,0.836151,0.959864,0.009326
+constant,0.001,0.001,9,0.834788,0.973253,0.008627
+constant,0.01,0.001,2,0.833389,0.980001,0.007906
+optimal,n/a,0.0001,8,0.804202,0.973935,0.04485
+optimal,n/a,0.001,5,0.802554,0.976744,0.023126

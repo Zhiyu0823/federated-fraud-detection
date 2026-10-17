@@ -1,0 +1,2 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC,Target Recall (validation),Score,Threshold (probability),Selected Round,Selection Metric
+Federated MLP (iid),0.9993,0.8889,0.6737,0.7665,0.000141,64,56643,8,31,4.029647566769175,0.9478,0.7148,0.75,log-odds,0.9825300311246755,14,validation PR-AUC

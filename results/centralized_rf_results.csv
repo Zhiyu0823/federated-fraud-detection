@@ -1,2 +1,2 @@
-Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC
-Centralized RF,0.9995,0.9452,0.7263,0.8214,0.0001,69,56647,4,26,0.45,0.9392,0.8081
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC,Score,Threshold (probability)
+Centralized RF,0.9995,0.9577,0.7158,0.8193,5.3e-05,68,56648,3,27,0.59,0.9392,0.8081,probability,0.59

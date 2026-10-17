@@ -1,15 +1,19 @@
 {
   "Model": "Federated SGD (non_iid_quantity)",
-  "Accuracy": 0.9994,
-  "Precision": 0.8588,
+  "Accuracy": 0.9993,
+  "Precision": 0.8202,
   "Recall": 0.7684,
-  "F1-score": 0.8111,
-  "False Positive Rate": 0.0002,
+  "F1-score": 0.7935,
+  "False Positive Rate": 0.000282,
   "TP": 73.0,
-  "TN": 56639.0,
-  "FP": 12.0,
+  "TN": 56635.0,
+  "FP": 16.0,
   "FN": 22.0,
-  "Threshold": 0.999,
-  "ROC-AUC": 0.9302,
-  "PR-AUC": 0.7071
+  "Threshold": 2.0329424554255215,
+  "ROC-AUC": 0.9566,
+  "PR-AUC": 0.6932,
+  "Score": "log-odds",
+  "Threshold (probability)": 0.8842126690960828,
+  "Selected Round": 13.0,
+  "Selection Metric": "validation PR-AUC"
 }

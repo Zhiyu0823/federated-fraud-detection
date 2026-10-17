@@ -1,0 +1,30 @@
+System,Operating point,Metric,Observed,CI 2.5%,CI 97.5%
+Federated MLP,official,F1-score,0.769231,0.692727,0.834248
+Federated MLP,official,False Positive Rate,0.000159,7.1e-05,0.000265
+Federated MLP,official,PR-AUC,0.714825,0.615448,0.810817
+Federated MLP,matched recall,F1-score,0.766467,0.690909,0.83237
+Federated MLP,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247
+Centralized MLP,official,F1-score,0.785714,0.713354,0.85
+Centralized MLP,official,False Positive Rate,0.000124,3.5e-05,0.000229
+Centralized MLP,official,PR-AUC,0.791258,0.707726,0.870764
+Centralized MLP,matched recall,F1-score,0.734177,0.656699,0.810459
+Centralized MLP,matched recall,False Positive Rate,8.8e-05,1.8e-05,0.000176
+Local MLP (pooled),official,F1-score,0.771037,0.697759,0.832782
+Local MLP (pooled),official,False Positive Rate,0.000171,8.2e-05,0.000282
+Local MLP (pooled),matched recall,F1-score,0.751004,0.67578,0.814375
+Local MLP (pooled),matched recall,False Positive Rate,0.000153,7e-05,0.000259
+Local MLP bank_a,official,F1-score,0.781065,0.707317,0.842697
+Local MLP bank_a,official,False Positive Rate,0.000141,5.3e-05,0.000247
+Local MLP bank_a,official,PR-AUC,0.725428,0.624459,0.821049
+Local MLP bank_a,matched recall,F1-score,0.736196,0.65789,0.804605
+Local MLP bank_a,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247
+Local MLP bank_b,official,F1-score,0.774566,0.699986,0.838323
+Local MLP bank_b,official,False Positive Rate,0.000194,8.8e-05,0.000318
+Local MLP bank_b,official,PR-AUC,0.732023,0.6394,0.817914
+Local MLP bank_b,matched recall,F1-score,0.759036,0.683847,0.826538
+Local MLP bank_b,matched recall,False Positive Rate,0.000141,5.3e-05,0.000247
+Local MLP bank_c,official,F1-score,0.757396,0.677946,0.822859
+Local MLP bank_c,official,False Positive Rate,0.000177,8.8e-05,0.0003
+Local MLP bank_c,official,PR-AUC,0.698765,0.597946,0.794576
+Local MLP bank_c,matched recall,F1-score,0.757396,0.677946,0.822859
+Local MLP bank_c,matched recall,False Positive Rate,0.000177,8.8e-05,0.0003

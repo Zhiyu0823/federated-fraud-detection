@@ -1,0 +1,25 @@
+Comparison,Operating point,Metric,Observed difference,CI 2.5%,CI 97.5%,Share of resamples > 0,CI excludes 0
+Federated SGD - Centralized SGD,official,F1-score,-0.018744,-0.05912,0.017971,0.1555,False
+Federated SGD - Centralized SGD,official,False Positive Rate,-8.8e-05,-0.000159,-1.8e-05,0.0,True
+Federated SGD - Centralized SGD,official,PR-AUC,0.000983,-0.005528,0.007613,0.593,False
+Federated SGD - Centralized SGD,matched recall,F1-score,-0.011905,-0.039289,0.012707,0.1455,False
+Federated SGD - Centralized SGD,matched recall,False Positive Rate,1.8e-05,0.0,5.3e-05,0.6415,False
+Federated SGD - Local SGD (pooled),official,F1-score,0.000874,-0.022717,0.022143,0.523,False
+Federated SGD - Local SGD (pooled),official,False Positive Rate,-5.9e-05,-0.000112,-1.8e-05,0.001,True
+Federated SGD - Local SGD (pooled),matched recall,F1-score,-0.012089,-0.040148,0.013152,0.1805,False
+Federated SGD - Local SGD (pooled),matched recall,False Positive Rate,-2.9e-05,-6.5e-05,6e-06,0.0255,False
+Federated SGD - Local SGD bank_a,official,F1-score,0.037497,0.003228,0.072512,0.9805,True
+Federated SGD - Local SGD bank_a,official,False Positive Rate,-0.000124,-0.000229,-3.5e-05,0.0025,True
+Federated SGD - Local SGD bank_a,official,PR-AUC,0.035474,0.011114,0.060374,1.0,True
+Federated SGD - Local SGD bank_a,matched recall,F1-score,0.011364,-0.027874,0.048274,0.713,False
+Federated SGD - Local SGD bank_a,matched recall,False Positive Rate,-0.000106,-0.000212,-1.8e-05,0.005,True
+Federated SGD - Local SGD bank_b,official,F1-score,-0.014034,-0.037029,0.0,0.0,False
+Federated SGD - Local SGD bank_b,official,False Positive Rate,0.0,0.0,0.0,0.0,False
+Federated SGD - Local SGD bank_b,official,PR-AUC,0.013652,-0.002431,0.035396,0.9425,False
+Federated SGD - Local SGD bank_b,matched recall,F1-score,-0.007396,-0.03255,0.016111,0.174,False
+Federated SGD - Local SGD bank_b,matched recall,False Positive Rate,0.0,0.0,0.0,0.0,False
+Federated SGD - Local SGD bank_c,official,F1-score,-0.02093,-0.057196,0.010732,0.1035,False
+Federated SGD - Local SGD bank_c,official,False Positive Rate,-5.3e-05,-0.000124,0.0,0.0,False
+Federated SGD - Local SGD bank_c,official,PR-AUC,0.000611,-0.009112,0.010465,0.527,False
+Federated SGD - Local SGD bank_c,matched recall,F1-score,-0.040698,-0.086235,0.0,0.0205,False
+Federated SGD - Local SGD bank_c,matched recall,False Positive Rate,1.8e-05,0.0,5.3e-05,0.6415,False

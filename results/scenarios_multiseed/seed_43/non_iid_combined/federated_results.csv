@@ -1,21 +1,21 @@
-Round,Model,Threshold,Accuracy,Precision,Recall,F1-score,False Positive Rate,Loss,TP,TN,FP,FN
-1,Federated SGD Logistic Regression,monitor-only,0.997,0.3419,0.8548,0.4885,0.0028,0.0293,53,36721,102,9
-2,Federated SGD Logistic Regression,monitor-only,0.9987,0.5761,0.8548,0.6883,0.0011,0.0163,53,36784,39,9
-3,Federated SGD Logistic Regression,monitor-only,0.999,0.6625,0.8548,0.7465,0.0007,0.0138,53,36796,27,9
-4,Federated SGD Logistic Regression,monitor-only,0.999,0.6625,0.8548,0.7465,0.0007,0.0137,53,36796,27,9
-5,Federated SGD Logistic Regression,monitor-only,0.999,0.6625,0.8548,0.7465,0.0007,0.0136,53,36796,27,9
-6,Federated SGD Logistic Regression,monitor-only,0.9991,0.6709,0.8548,0.7518,0.0007,0.0133,53,36797,26,9
-7,Federated SGD Logistic Regression,monitor-only,0.999,0.6625,0.8548,0.7465,0.0007,0.0133,53,36796,27,9
-8,Federated SGD Logistic Regression,monitor-only,0.999,0.6463,0.8548,0.7361,0.0008,0.0136,53,36794,29,9
-9,Federated SGD Logistic Regression,monitor-only,0.999,0.6463,0.8548,0.7361,0.0008,0.0135,53,36794,29,9
-10,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0139,53,36793,30,9
-11,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-12,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-13,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-14,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-15,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-16,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-17,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-18,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-19,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
-20,Federated SGD Logistic Regression,monitor-only,0.9989,0.6386,0.8548,0.731,0.0008,0.0137,53,36793,30,9
+Round,Model,Threshold,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,PR-AUC,ROC-AUC,Loss,Data,Selected
+1,Federated SGD (non_iid_combined),4.679385417586438,0.999,0.6588,0.7887,0.7179,0.000683,56,42459,29,15,0.684176,0.975564,0.073225,validation,False
+2,Federated SGD (non_iid_combined),4.145210550453931,0.999,0.6829,0.7887,0.732,0.000612,56,42462,26,15,0.697623,0.97683,0.037254,validation,False
+3,Federated SGD (non_iid_combined),4.282598236726739,0.9992,0.7403,0.8028,0.7703,0.000471,57,42468,20,14,0.767052,0.973509,0.025086,validation,False
+4,Federated SGD (non_iid_combined),1.7927092647365548,0.9992,0.6966,0.8732,0.775,0.000635,62,42461,27,9,0.794247,0.972886,0.017568,validation,False
+5,Federated SGD (non_iid_combined),4.3975521146707095,0.9993,0.8,0.7887,0.7943,0.00033,56,42474,14,15,0.805761,0.969969,0.016702,validation,False
+6,Federated SGD (non_iid_combined),5.168473274205328,0.9994,0.9107,0.7183,0.8031,0.000118,51,42483,5,20,0.818688,0.967847,0.013891,validation,False
+7,Federated SGD (non_iid_combined),2.136688054504031,0.9993,0.7662,0.831,0.7973,0.000424,59,42470,18,12,0.816945,0.964258,0.013374,validation,False
+8,Federated SGD (non_iid_combined),2.715367568573572,0.9993,0.7945,0.8169,0.8056,0.000353,58,42473,15,13,0.819608,0.964565,0.013529,validation,False
+9,Federated SGD (non_iid_combined),2.6729880934765973,0.9994,0.7973,0.831,0.8138,0.000353,59,42473,15,12,0.823849,0.964342,0.012436,validation,False
+10,Federated SGD (non_iid_combined),2.3353122254968177,0.9994,0.7895,0.8451,0.8163,0.000377,60,42472,16,11,0.827647,0.963026,0.01154,validation,False
+11,Federated SGD (non_iid_combined),2.8206684122862313,0.9994,0.8108,0.8451,0.8276,0.00033,60,42474,14,11,0.82363,0.963534,0.013403,validation,False
+12,Federated SGD (non_iid_combined),2.985583850097793,0.9994,0.8056,0.8169,0.8112,0.00033,58,42474,14,13,0.818671,0.96251,0.013075,validation,False
+13,Federated SGD (non_iid_combined),2.5135458801531776,0.9994,0.8082,0.831,0.8194,0.00033,59,42474,14,12,0.829198,0.963242,0.010627,validation,False
+14,Federated SGD (non_iid_combined),2.7025615242066348,0.9994,0.8194,0.831,0.8252,0.000306,59,42475,13,12,0.832877,0.961881,0.010064,validation,True
+15,Federated SGD (non_iid_combined),3.2813797362678985,0.9994,0.8056,0.8169,0.8112,0.00033,58,42474,14,13,0.822773,0.962337,0.012268,validation,False
+16,Federated SGD (non_iid_combined),3.2589718133236563,0.9994,0.8056,0.8169,0.8112,0.00033,58,42474,14,13,0.818587,0.961999,0.01315,validation,False
+17,Federated SGD (non_iid_combined),2.9935955907593117,0.9994,0.8082,0.831,0.8194,0.00033,59,42474,14,12,0.827724,0.963042,0.011611,validation,False
+18,Federated SGD (non_iid_combined),2.5748894060465517,0.9994,0.7922,0.8592,0.8243,0.000377,61,42472,16,10,0.830765,0.962486,0.011588,validation,False
+19,Federated SGD (non_iid_combined),2.298436117420472,0.9994,0.7949,0.8732,0.8322,0.000377,62,42472,16,9,0.829711,0.961478,0.010996,validation,False
+20,Federated SGD (non_iid_combined),2.7976543835695766,0.9994,0.8082,0.831,0.8194,0.00033,59,42474,14,12,0.825491,0.96178,0.011485,validation,False

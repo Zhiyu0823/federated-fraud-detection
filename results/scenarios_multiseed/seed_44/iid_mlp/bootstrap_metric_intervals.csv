@@ -1,0 +1,30 @@
+System,Operating point,Metric,Observed,CI 2.5%,CI 97.5%
+Federated MLP,official,F1-score,0.786885,0.723157,0.849476
+Federated MLP,official,False Positive Rate,0.000282,0.000159,0.000424
+Federated MLP,official,PR-AUC,0.71057,0.617085,0.805747
+Federated MLP,matched recall,F1-score,0.752941,0.677946,0.821433
+Federated MLP,matched recall,False Positive Rate,0.000194,8.8e-05,0.000318
+Centralized MLP,official,F1-score,0.78022,0.711402,0.842595
+Centralized MLP,official,False Positive Rate,0.000282,0.000159,0.000424
+Centralized MLP,official,PR-AUC,0.732019,0.638191,0.822239
+Centralized MLP,matched recall,F1-score,0.786127,0.716212,0.850581
+Centralized MLP,matched recall,False Positive Rate,0.000177,7.1e-05,0.0003
+Local MLP (pooled),official,F1-score,0.771218,0.7037,0.83251
+Local MLP (pooled),official,False Positive Rate,0.000282,0.000171,0.000412
+Local MLP (pooled),matched recall,F1-score,0.7393,0.669565,0.803156
+Local MLP (pooled),matched recall,False Positive Rate,0.000229,0.000124,0.000353
+Local MLP bank_a,official,F1-score,0.777778,0.708861,0.842105
+Local MLP bank_a,official,False Positive Rate,0.000265,0.000141,0.000406
+Local MLP bank_a,official,PR-AUC,0.676869,0.575384,0.776898
+Local MLP bank_a,matched recall,F1-score,0.75,0.679012,0.817229
+Local MLP bank_a,matched recall,False Positive Rate,0.000265,0.000141,0.000406
+Local MLP bank_b,official,F1-score,0.772727,0.700565,0.836364
+Local MLP bank_b,official,False Positive Rate,0.000229,0.000123,0.000353
+Local MLP bank_b,official,PR-AUC,0.672839,0.571295,0.77427
+Local MLP bank_b,matched recall,F1-score,0.711656,0.626857,0.787509
+Local MLP bank_b,matched recall,False Positive Rate,0.000177,7.1e-05,0.0003
+Local MLP bank_c,official,F1-score,0.763441,0.696203,0.827968
+Local MLP bank_c,official,False Positive Rate,0.000353,0.000212,0.000512
+Local MLP bank_c,official,PR-AUC,0.702344,0.606243,0.795791
+Local MLP bank_c,matched recall,F1-score,0.754286,0.679228,0.822222
+Local MLP bank_c,matched recall,False Positive Rate,0.000247,0.000124,0.000371

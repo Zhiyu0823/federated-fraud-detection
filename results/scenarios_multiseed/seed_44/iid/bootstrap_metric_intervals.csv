@@ -1,0 +1,30 @@
+System,Operating point,Metric,Observed,CI 2.5%,CI 97.5%
+Federated SGD,official,F1-score,0.77907,0.708327,0.84212
+Federated SGD,official,False Positive Rate,0.000177,7.1e-05,0.0003
+Federated SGD,official,PR-AUC,0.70462,0.606695,0.800809
+Federated SGD,matched recall,F1-score,0.75,0.674349,0.81761
+Federated SGD,matched recall,False Positive Rate,0.000177,7.1e-05,0.0003
+Centralized SGD,official,F1-score,0.797814,0.734456,0.858639
+Centralized SGD,official,False Positive Rate,0.000265,0.000141,0.000406
+Centralized SGD,official,PR-AUC,0.703637,0.606319,0.799353
+Centralized SGD,matched recall,F1-score,0.761905,0.685355,0.829551
+Centralized SGD,matched recall,False Positive Rate,0.000159,7.1e-05,0.000265
+Local SGD (pooled),official,F1-score,0.778195,0.714542,0.83911
+Local SGD (pooled),official,False Positive Rate,0.000235,0.000129,0.000359
+Local SGD (pooled),matched recall,F1-score,0.762089,0.69443,0.825463
+Local SGD (pooled),matched recall,False Positive Rate,0.000206,0.000106,0.000318
+Local SGD bank_a,official,F1-score,0.741573,0.670265,0.80953
+Local SGD bank_a,official,False Positive Rate,0.0003,0.000176,0.000441
+Local SGD bank_a,official,PR-AUC,0.669146,0.566755,0.770567
+Local SGD bank_a,matched recall,F1-score,0.738636,0.666667,0.808997
+Local SGD bank_a,matched recall,False Positive Rate,0.000282,0.000159,0.000424
+Local SGD bank_b,official,F1-score,0.793103,0.727273,0.854064
+Local SGD bank_b,official,False Positive Rate,0.000177,7.1e-05,0.0003
+Local SGD bank_b,official,PR-AUC,0.690968,0.590622,0.789632
+Local SGD bank_b,matched recall,F1-score,0.757396,0.682906,0.823529
+Local SGD bank_b,matched recall,False Positive Rate,0.000177,7.1e-05,0.0003
+Local SGD bank_c,official,F1-score,0.8,0.737586,0.860779
+Local SGD bank_c,official,False Positive Rate,0.000229,0.000106,0.000353
+Local SGD bank_c,official,PR-AUC,0.704009,0.605461,0.80142
+Local SGD bank_c,matched recall,F1-score,0.790698,0.718225,0.852632
+Local SGD bank_c,matched recall,False Positive Rate,0.000159,7.1e-05,0.000265
