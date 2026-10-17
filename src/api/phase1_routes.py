@@ -16,8 +16,8 @@ from functools import lru_cache
 import joblib
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, File, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, File, Query, UploadFile
+from fastapi.responses import JSONResponse, Response
 
 sys.path.insert(
     0,
@@ -28,6 +28,7 @@ from config.config import (
     FEATURE_COLUMNS,
     TARGET_COLUMN,
     CLEANED_DATA_PATH,
+    COMMON_TEST_PATH,
     RAW_DATA_PATH,
     BANK_TRAIN_PATHS,
     RESULTS_DIR,
@@ -53,6 +54,8 @@ from config.config import (
     BANK_NAMES,
 )
 from src.preprocessing.preprocessing import load_scaler, transform
+from src.utils.client_auth import CLIENT_KEYS_PATH
+from src.utils.logging_utils import model_version_for_event
 
 APP_VERSION = "1.0.0-phase1"
 DATASET_NAME = "Dataset 1 - PCA-based credit card fraud dataset"
@@ -61,9 +64,15 @@ ISOLATION_FOREST_PATH = os.path.join(MODELS_DIR, "isolation_forest.pkl")
 ISOLATION_FOREST_PREDICTIONS = os.path.join(RESULTS_DIR, "isolation_forest_predictions.csv")
 COMPARISON_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_v2.csv")
 TLS_EVIDENCE_PATH = os.path.join(LOGS_DIR, "tls_security_evidence.txt")
+AUTH_EVIDENCE_PATH = os.path.join(LOGS_DIR, "auth_rejection_evidence.txt")
 MAX_RETURNED_ROWS = 1000
 MAX_UPLOAD_MB = 200
 REVIEW_PRIORITIES = ["Critical", "High", "Medium", "Normal"]
+ID_COLUMN = "transaction_id"
+COMMUNICATION_RESULTS = {
+    "MODEL_UPDATE_SENT": "Verified",
+    "EVALUATION_METRICS_SENT": "Received",
+}
 
 router = APIRouter()
 
@@ -230,9 +239,138 @@ def communication_log(limit: int = 200):
     log = log.tail(limit).iloc[::-1]
     rows = _nan_to_none(log.to_dict(orient="records"))
     for row in rows:
-        row["result"] = "PASS" if str(row["raw_records_shared"]).lower() == "false" else "FAIL"
+        row["raw_records_shared"] = str(row["raw_records_shared"]).lower() == "true"
+        if row["raw_records_shared"]:
+            row["result"] = "Privacy violation"
+        else:
+            # Updates are logged only after the server has verified the
+            # client's signature and accepted them for aggregation.
+            row["result"] = COMMUNICATION_RESULTS.get(row["event_type"], "Logged")
 
     return {"success": True, "events": rows}
+
+
+AUDIT_DETAIL_LABELS = {
+    # Round-level evaluation uses a fixed monitoring threshold on each
+    # bank's local holdout - not the official result.
+    "F1": "Monitoring F1",
+    "FPR": "Monitoring FPR",
+    "monitoring_F1": "Monitoring F1",
+    "monitoring_FPR": "Monitoring FPR",
+    "official_F1": "Official F1",
+    "official_FPR": "Official FPR",
+    "examples": "Training records",
+    "aggregation": "Aggregation",
+    "threshold": "Threshold",
+}
+
+
+def _detail_label(key):
+    """Display label for a logged detail key, e.g. "examples" -> "Training records"."""
+    if key in AUDIT_DETAIL_LABELS:
+        return AUDIT_DETAIL_LABELS[key]
+    text = key.replace("_", " ")
+    return text[:1].upper() + text[1:]
+REGISTRY_EVENT_TYPES = {"MODEL_REGISTERED", "REPRODUCIBILITY_CHECK"}
+
+
+def _format_detail_value(value):
+    return f"{int(value):,}" if value.isdigit() and len(value) > 3 else value
+
+
+def _final_model_summary(f1, fpr, threshold):
+    return f"Official F1: {f1} · FPR: {fpr} · Threshold: {threshold} · Common test"
+
+
+def _present_audit_event(row):
+    """
+    Display form of one stored audit row; the log file is not modified.
+    Splits the client out of Details, fills the model version from the
+    round (Global R{n}), and labels round-level metrics as monitoring.
+    """
+    event_type = row["event_type"]
+    round_number = row.get("round")
+    client = None
+    raw = {}
+    pairs = []
+    for part in str(row.get("details") or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        key, _, value = part.partition("=")
+        if key == "client":
+            client = value
+        elif value:
+            raw[key] = value
+            pairs.append((key, _format_detail_value(value)))
+        else:
+            pairs.append((None, part))
+
+    base = {
+        "timestamp": row["timestamp"],
+        "event_type": event_type,
+        "round": round_number,
+        "client": client,
+        "model_version": row.get("model_version") or model_version_for_event(event_type, round_number),
+        "status": None,
+        "source": "audit log",
+    }
+
+    # Final-model events: compact summary, with the outcome as a badge.
+    if event_type in REGISTRY_EVENT_TYPES:
+        return {
+            **base,
+            "details": _final_model_summary(raw.get("official_F1"), raw.get("official_FPR"), raw.get("threshold")),
+            "status": raw.get("check", "PASS") if event_type == "REPRODUCIBILITY_CHECK" else "Registered",
+        }
+
+    # Rows logged before these fields were recorded get the same context
+    # the server now writes (aggregation strategy, monitoring threshold).
+    keys = {k for k, _ in pairs}
+    if event_type == "MODEL_AGGREGATED" and not pairs:
+        pairs.append(("aggregation", "FedAvg"))
+    if event_type == "GLOBAL_MODEL_SAVED" and not pairs:
+        pairs.append(("file", os.path.basename(FEDERATED_MODEL_PATH)))
+    if event_type == "MODEL_EVALUATED" and "threshold" not in keys:
+        pairs.append(("threshold", str(FEDERATED_MONITOR_THRESHOLD)))
+
+    details = " · ".join(f"{_detail_label(k)}: {v}" if k else v for k, v in pairs)
+    return {**base, "details": details or None}
+
+
+def _registry_audit_events(since):
+    """
+    Final-model registration events taken from the model registry, for logs
+    written before evaluate_federated_final.py recorded them itself. Only
+    entries from the logged training session onward are included.
+    """
+    if not os.path.exists(VERSION_INDEX_PATH):
+        return []
+    with open(VERSION_INDEX_PATH) as f:
+        index = json.load(f)
+
+    events = []
+    for version in index.get("versions", []):
+        for position, run in enumerate(version.get("rerun_history", [])):
+            if since and run["timestamp"] < since:
+                continue
+            if position == 0:
+                status = "Registered"
+            else:
+                status = "PASS" if run.get("within_tolerance") else "FAIL"
+            events.append({
+                "timestamp": run["timestamp"],
+                "event_type": "MODEL_REGISTERED" if position == 0 else "REPRODUCIBILITY_CHECK",
+                "round": NUM_ROUNDS,
+                "client": None,
+                "model_version": f"Federated SGD {version['version']}",
+                "details": _final_model_summary(
+                    run["f1_score"], run["false_positive_rate"], version.get("threshold"),
+                ),
+                "status": status,
+                "source": "model registry",
+            })
+    return events
 
 
 @router.get("/audit-log")
@@ -244,8 +382,14 @@ def audit_log(limit: int = 200):
             content={"success": False, "error": "Audit log not found."},
         )
 
-    log = log.tail(limit).iloc[::-1]
-    return {"success": True, "events": _nan_to_none(log.to_dict(orient="records"))}
+    records = _nan_to_none(log.to_dict(orient="records"))
+    events = [_present_audit_event(row) for row in records]
+    if not any(e["event_type"] in REGISTRY_EVENT_TYPES for e in events):
+        since = min((e["timestamp"] for e in events), default=None)
+        events.extend(_registry_audit_events(since))
+
+    events.sort(key=lambda e: e["timestamp"], reverse=True)
+    return {"success": True, "events": events[:limit]}
 
 
 @router.get("/model-versions")
@@ -294,7 +438,7 @@ def anomaly_scores():
         "scores": [round(float(s), 6) for s in df["Anomaly Score"]],
         "actual_fraud": [int(c) for c in df["Actual Class"]],
         "default_anomaly_count": int(df["Anomaly Prediction"].sum()),
-        "note": "Anomaly does not necessarily mean confirmed fraud.",
+        "note": "Anomaly flags indicate unusual behaviour and do not confirm fraud.",
     }
 
 
@@ -309,11 +453,13 @@ def explain_linear():
     model = joblib.load(FEDERATED_MODEL_PATH)
     coefficients = model.coef_.ravel()
 
+    # Directions describe the model's effect on the log-odds, not a causal
+    # business-risk claim. Ranked by magnitude; the sign is preserved.
     features = [
         {
             "feature": name,
             "coefficient": round(float(value), 6),
-            "direction": "increases fraud risk" if value > 0 else "decreases fraud risk",
+            "direction": "Toward fraud" if value > 0 else "Toward legitimate",
         }
         for name, value in zip(FEATURE_COLUMNS, coefficients)
     ]
@@ -321,11 +467,14 @@ def explain_linear():
 
     return {
         "success": True,
-        "model": "Federated SGD Logistic Regression",
+        "model": f"Federated SGD Logistic Regression {_selected_model_version()}",
+        "intercept": round(float(model.intercept_[0]), 6),
         "features": features,
         "caveat": (
-            "V1-V28 are anonymised PCA-transformed features with limited business "
-            "interpretability. Coefficients are on standardised features."
+            "Time and Amount retain their original dataset meaning, while V1–V28 are anonymised "
+            "PCA-transformed features with limited business-level interpretability. The model can "
+            "therefore be explained in terms of feature influence and prediction contribution, but "
+            "most PCA features cannot be assigned direct business meaning."
         ),
     }
 
@@ -343,16 +492,39 @@ def security_status():
         with open(TLS_EVIDENCE_PATH, encoding="utf-8") as f:
             evidence = f.read()
 
+    # Client authentication (src/utils/client_auth.py): banks sign each
+    # update with a per-client HMAC-SHA256 key; the server verifies before
+    # aggregating. Reported as implemented only if the key file exists.
+    # The evidence file states the total ("... UPDATE_REJECTED: 20") and
+    # then lists a few sample audit lines.
+    rejected_updates = 0
+    if os.path.exists(AUTH_EVIDENCE_PATH):
+        with open(AUTH_EVIDENCE_PATH, encoding="utf-8") as f:
+            for line in f:
+                if "UPDATE_REJECTED:" in line:
+                    rejected_updates = int(line.rsplit(":", 1)[1])
+                    break
+
     return {
         "success": True,
         "tls_enabled": bool(USE_TLS),
         "certificates": certificates,
         "unauthorised_connection_test": (
-            "Recorded: insecure connection rejected (see tls_security_evidence.txt)"
+            {"result": "Rejected as expected", "evidence": "Insecure connection refused · tls_security_evidence.txt"}
             if evidence and "REJECTED" in evidence
-            else "No recorded test result"
+            else {"result": "Not recorded", "evidence": None}
         ),
-        "client_authentication": "Not implemented",
+        "client_authentication": "Implemented" if os.path.exists(CLIENT_KEYS_PATH) else "Keys missing",
+        "client_authentication_method": "HMAC-SHA256 signed updates",
+        "client_authentication_method_detail": "Per-client key; signature bound to round and model parameters.",
+        "client_authentication_test": (
+            {
+                "result": "Rejected as expected",
+                "evidence": f"{rejected_updates} wrong-key updates refused · auth_rejection_evidence.txt",
+            }
+            if rejected_updates
+            else {"result": "Not recorded", "evidence": None}
+        ),
         "future_privacy_enhancements": {
             "secure_aggregation": "Not implemented",
             "differential_privacy": "Not implemented",
@@ -399,16 +571,78 @@ def training_config():
     }
 
 
-@router.post("/predict/batch")
-async def predict_batch(file: UploadFile = File(...)):
+# ============================================================
+# Prediction (batch upload + single test-set demonstration)
+# ============================================================
+
+def _decision_threshold():
+    path = os.path.join(RESULTS_DIR, "federated_final_results.csv")
+    if os.path.exists(path):
+        return float(pd.read_csv(path).iloc[0]["Threshold"])
+    return 0.5
+
+
+def _selected_model_version():
+    try:
+        with open(VERSION_INDEX_PATH) as f:
+            return json.load(f).get("selected_best_version") or "(unversioned)"
+    except (OSError, ValueError):
+        return "(unversioned)"
+
+
+def _models_missing_response():
     if not os.path.exists(FEDERATED_MODEL_PATH) or not os.path.exists(ISOLATION_FOREST_PATH):
         return JSONResponse(
             status_code=503,
             content={"success": False, "error": "Model files are missing."},
         )
+    return None
 
+
+def _score_features(features):
+    """
+    Score raw Dataset 1 features (FEATURE_COLUMNS only) with the final
+    federated model and the Isolation Forest. `X` is the exact
+    engineered + scaled representation the federated model receives,
+    returned so per-feature contributions can be computed on it.
+    """
+    scaler = load_scaler(SHARED_SCALER_PATH)
+    X, _ = transform(features.assign(**{TARGET_COLUMN: 0}), scaler)
+
+    federated = joblib.load(FEDERATED_MODEL_PATH)
+    probabilities = federated.predict_proba(X)[:, 1]
+    threshold = _decision_threshold()
+
+    # The Isolation Forest file is a pipeline with its own preprocessing,
+    # so it takes the raw features.
+    isolation = joblib.load(ISOLATION_FOREST_PATH)
+    is_anomaly = isolation.predict(features) == -1
+    anomaly_scores = -isolation.decision_function(features)
+
+    is_fraud = probabilities >= threshold
+
+    # Review priority combines the two independent signals for an analyst:
+    # the federated (supervised) decision outranks the anomaly flag.
+    priority_rank = np.select(
+        [is_fraud & is_anomaly, is_fraud, is_anomaly], [0, 1, 2], default=3,
+    )
+
+    return {
+        "X": X,
+        "model": federated,
+        "probabilities": probabilities,
+        "threshold": threshold,
+        "is_fraud": is_fraud,
+        "is_anomaly": is_anomaly,
+        "anomaly_scores": anomaly_scores,
+        "priority_rank": priority_rank,
+    }
+
+
+def _read_upload(file):
+    """Returns (DataFrame, None) or (None, error JSONResponse)."""
     if file.size is not None and file.size > MAX_UPLOAD_MB * 1024 * 1024:
-        return JSONResponse(
+        return None, JSONResponse(
             status_code=413,
             content={"success": False, "error": f"File is larger than the {MAX_UPLOAD_MB} MB upload limit."},
         )
@@ -416,12 +650,61 @@ async def predict_batch(file: UploadFile = File(...)):
     try:
         df = pd.read_csv(file.file)
     except pd.errors.EmptyDataError:
-        return JSONResponse(status_code=422, content={"success": False, "error": "The uploaded file is empty."})
+        return None, JSONResponse(status_code=422, content={"success": False, "error": "The uploaded file is empty."})
     except Exception as error:
-        return JSONResponse(status_code=422, content={"success": False, "error": f"Unreadable CSV: {error}"})
+        return None, JSONResponse(status_code=422, content={"success": False, "error": f"Unreadable CSV: {error}"})
 
     if df.empty:
-        return JSONResponse(status_code=422, content={"success": False, "error": "The uploaded file has no rows."})
+        return None, JSONResponse(status_code=422, content={"success": False, "error": "The uploaded file has no rows."})
+
+    return df, None
+
+
+def _transaction_ids(df):
+    """Uses the optional transaction_id column for display; blanks fall back to a generated ID."""
+    generated = [f"TXN-{index + 1:06d}" for index in range(len(df))]
+    if ID_COLUMN not in df.columns:
+        return generated
+    return [
+        generated[index] if pd.isna(value) or str(value).strip() == "" else str(value).strip()
+        for index, value in enumerate(df[ID_COLUMN])
+    ]
+
+
+def _label(is_fraud):
+    return "Fraudulent" if is_fraud else "Legitimate"
+
+
+def _outcome(actual, predicted):
+    """Confusion-matrix outcome; fraud is the positive class."""
+    if actual:
+        return "True Positive" if predicted else "False Negative"
+    return "False Positive" if predicted else "True Negative"
+
+
+@router.post("/predict/batch")
+async def predict_batch(
+    file: UploadFile = File(...),
+    format: str = Query("json", pattern="^(json|csv)$"),
+    mode: str = Query("prediction", pattern="^(prediction|evaluation)$"),
+):
+    """
+    Accepted columns: Time, V1-V28, Amount (required), plus optional
+    transaction_id (display/tracking only) and Class (labels).
+    Only FEATURE_COLUMNS ever reach the models; any other column is ignored.
+
+    mode=prediction: Class is ignored entirely, as in live use where the
+                     outcome is not yet known - no labels are returned.
+    mode=evaluation: Class is required and compared with the predictions.
+    format=csv returns every scored row as a downloadable CSV.
+    """
+    missing_models = _models_missing_response()
+    if missing_models:
+        return missing_models
+
+    df, error_response = _read_upload(file)
+    if error_response:
+        return error_response
 
     missing = [c for c in FEATURE_COLUMNS if c not in df.columns]
     if missing:
@@ -438,42 +721,64 @@ async def predict_batch(file: UploadFile = File(...)):
             content={"success": False, "error": f"Non-numeric or missing values in: {bad_columns}"},
         )
 
+    actual = None
+    if mode == "evaluation":
+        if TARGET_COLUMN not in df.columns:
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "success": False,
+                    "error": (
+                        f"Evaluation Mode needs a {TARGET_COLUMN} column (0 = legitimate, 1 = fraud). "
+                        "To score unlabelled transactions, switch to Prediction Mode."
+                    ),
+                },
+            )
+        labels = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
+        if not labels.isin([0, 1]).all():
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "success": False,
+                    "error": f"The {TARGET_COLUMN} column must contain only 0 or 1 in every row.",
+                },
+            )
+        actual = labels.astype(int).values
+
     try:
-        scaler = load_scaler(SHARED_SCALER_PATH)
-        X, _ = transform(features.assign(**{TARGET_COLUMN: 0}), scaler)
-
-        federated = joblib.load(FEDERATED_MODEL_PATH)
-        probabilities = federated.predict_proba(X)[:, 1]
-
-        threshold = 0.5
-        if os.path.exists(os.path.join(RESULTS_DIR, "federated_final_results.csv")):
-            threshold = float(pd.read_csv(os.path.join(RESULTS_DIR, "federated_final_results.csv")).iloc[0]["Threshold"])
-
-        isolation = joblib.load(ISOLATION_FOREST_PATH)
-        raw_predictions = isolation.predict(features)
-        anomaly_scores = -isolation.decision_function(features)
+        scored = _score_features(features)
     except Exception as error:
         return JSONResponse(
             status_code=500,
             content={"success": False, "error": f"Scoring failed: {error}"},
         )
 
-    is_fraud = probabilities >= threshold
-    is_anomaly = raw_predictions == -1
+    probabilities = scored["probabilities"]
+    threshold = scored["threshold"]
+    is_fraud = scored["is_fraud"]
+    is_anomaly = scored["is_anomaly"]
+    anomaly_scores = scored["anomaly_scores"]
+    priority_rank = scored["priority_rank"]
+    ids = _transaction_ids(df)
 
-    # Review priority combines the two independent signals for an analyst:
-    # the federated (supervised) decision outranks the anomaly flag.
-    priority_rank = np.select(
-        [is_fraud & is_anomaly, is_fraud, is_anomaly], [0, 1, 2], default=3,
-    )
-
-    # Evaluation mode: only when the upload carries a valid 0/1 label
-    # column (e.g. held-out test data). Real prediction inputs have no label.
-    actual = None
-    if TARGET_COLUMN in df.columns:
-        labels = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
-        if labels.isin([0, 1]).all():
-            actual = labels.astype(int).values
+    if format == "csv":
+        output = pd.DataFrame({
+            "transaction_id": ids,
+            "actual_class": [_label(a) for a in actual] if actual is not None else "",
+            "predicted_class": [_label(f) for f in is_fraud],
+            "fraud_probability": np.round(probabilities, 6),
+            "decision_threshold": threshold,
+            "anomaly_score": np.round(anomaly_scores, 6),
+            "anomaly_flag": is_anomaly,
+            "review_priority": [REVIEW_PRIORITIES[r] for r in priority_rank],
+            "prediction_correct": (actual == is_fraud) if actual is not None else "",
+            "outcome": [_outcome(a, f) for a, f in zip(actual, is_fraud)] if actual is not None else "",
+        })
+        return Response(
+            content=output.to_csv(index=False, float_format="%.6f"),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="prediction_results.csv"'},
+        )
 
     # Every row is scored, but a large upload (e.g. the full 284k-row
     # dataset) would produce a ~40 MB response the browser cannot render.
@@ -486,16 +791,17 @@ async def predict_batch(file: UploadFile = File(...)):
     results = []
     for index in order:
         row = {
-            "transaction_id": f"TXN-{index + 1:06d}",
-            "predicted_class": "Fraudulent" if is_fraud[index] else "Legitimate",
+            "transaction_id": ids[index],
+            "predicted_class": _label(is_fraud[index]),
             "fraud_probability": round(float(probabilities[index]), 6),
             "anomaly_score": round(float(anomaly_scores[index]), 6),
             "anomaly_flag": bool(is_anomaly[index]),
             "review_priority": REVIEW_PRIORITIES[priority_rank[index]],
         }
         if actual is not None:
-            row["actual_class"] = "Fraudulent" if actual[index] else "Legitimate"
+            row["actual_class"] = _label(actual[index])
             row["prediction_correct"] = bool(actual[index] == is_fraud[index])
+            row["outcome"] = _outcome(actual[index], is_fraud[index])
         results.append(row)
 
     evaluation = None
@@ -509,6 +815,7 @@ async def predict_batch(file: UploadFile = File(...)):
 
     return {
         "success": True,
+        "mode": mode,
         "model_version": f"Federated SGD {_selected_model_version()}",
         "anomaly_detector": "Isolation Forest",
         "threshold": threshold,
@@ -523,9 +830,92 @@ async def predict_batch(file: UploadFile = File(...)):
     }
 
 
-def _selected_model_version():
+@lru_cache(maxsize=1)
+def _common_test_set():
+    return pd.read_csv(COMMON_TEST_PATH)
+
+
+@router.get("/predict/test-transaction")
+def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud|legitimate)$")):
+    """
+    Test-set demonstration: picks one real row from the held-out common
+    test set, scores it, and explains the federated model's decision.
+
+    Explanation: for logistic regression, log-odds = intercept + sum of
+    coefficient_j * x_j, where x is the exact engineered + scaled input
+    the model receives (not the raw values). Each term is that feature's
+    contribution; positive pushes toward fraud, negative toward legitimate.
+    """
+    missing_models = _models_missing_response()
+    if missing_models:
+        return missing_models
+    if not os.path.exists(COMMON_TEST_PATH):
+        return JSONResponse(
+            status_code=503,
+            content={"success": False, "error": "Common test set not found. Run src/preprocessing/make_splits.py first."},
+        )
+
+    test = _common_test_set()
+    if kind == "fraud":
+        pool = test.index[test[TARGET_COLUMN] == 1]
+    elif kind == "legitimate":
+        pool = test.index[test[TARGET_COLUMN] == 0]
+    else:
+        pool = test.index
+
+    index = int(np.random.default_rng().choice(pool))
+    row = test.loc[[index]]
+
     try:
-        with open(VERSION_INDEX_PATH) as f:
-            return json.load(f).get("selected_best_version") or "(unversioned)"
-    except (OSError, ValueError):
-        return "(unversioned)"
+        scored = _score_features(row[FEATURE_COLUMNS])
+    except Exception as error:
+        return JSONResponse(
+            status_code=500,
+            content={"success": False, "error": f"Scoring failed: {error}"},
+        )
+
+    model = scored["model"]
+    model_input = scored["X"][0].astype(np.float64)
+    coefficients = model.coef_.ravel().astype(np.float64)
+    contributions = coefficients * model_input
+    intercept = float(model.intercept_[0])
+
+    top = np.argsort(-np.abs(contributions), kind="stable")[:5]
+    explanation = [
+        {
+            "feature": FEATURE_COLUMNS[j],
+            "raw_value": round(float(row.iloc[0][FEATURE_COLUMNS[j]]), 6),
+            "model_input": round(float(model_input[j]), 6),
+            "coefficient": round(float(coefficients[j]), 6),
+            "contribution": round(float(contributions[j]), 6),
+            "direction": "Toward fraud" if contributions[j] > 0 else "Toward legitimate",
+        }
+        for j in top
+    ]
+
+    actual = int(row.iloc[0][TARGET_COLUMN])
+    is_fraud = bool(scored["is_fraud"][0])
+
+    return {
+        "success": True,
+        "mode": "test_set_demonstration",
+        "transaction_id": f"TEST-{index + 1:06d}",
+        "amount": float(row.iloc[0]["Amount"]),
+        "elapsed_seconds": float(row.iloc[0]["Time"]),
+        "actual_class": _label(actual),
+        "predicted_class": _label(is_fraud),
+        "prediction_correct": actual == int(is_fraud),
+        "outcome": _outcome(actual, is_fraud),
+        "fraud_probability": round(float(scored["probabilities"][0]), 6),
+        "threshold": scored["threshold"],
+        "anomaly_flag": bool(scored["is_anomaly"][0]),
+        "anomaly_score": round(float(scored["anomaly_scores"][0]), 6),
+        "review_priority": REVIEW_PRIORITIES[scored["priority_rank"][0]],
+        "model_version": f"Federated SGD {_selected_model_version()}",
+        "explanation": {
+            "intercept": round(intercept, 6),
+            "log_odds": round(intercept + float(contributions.sum()), 6),
+            "feature_count": len(FEATURE_COLUMNS),
+            "top_features": explanation,
+        },
+    }

@@ -25,14 +25,16 @@ from config.config import (
     SHARED_SCALER_PATH,
     MODELS_DIR,
     RESULTS_DIR,
+    NUM_ROUNDS,
 )
+from src.utils.logging_utils import log_audit_event
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.evaluation import (
     metrics_from_predictions,
     select_best_threshold,
     save_results,
 )
-from src.utils.model_registry import register_training_run, update_best_pointer
+from src.utils.model_registry import load_index, register_training_run, update_best_pointer
 
 MODEL_PATH = os.path.join(MODELS_DIR, "federated_global_sgd.pkl")
 
@@ -80,6 +82,23 @@ def main():
         model, row, description=args.description,
     )
     update_best_pointer()
+
+    details = (
+        f"official_F1={row['F1-score']}, official_FPR={row['False Positive Rate']}, "
+        f"threshold={threshold}, evaluated_on=common_test"
+    )
+    if not is_new:
+        # The registry records whether this rerun reproduced the version's F1.
+        record = next(v for v in load_index()["versions"] if v["version"] == version)
+        within = record["rerun_history"][-1].get("within_tolerance")
+        details += f", check={'PASS' if within else 'FAIL'}"
+
+    log_audit_event(
+        "MODEL_REGISTERED" if is_new else "REPRODUCIBILITY_CHECK",
+        round_number=NUM_ROUNDS,
+        model_version=f"Federated SGD {version}",
+        details=details,
+    )
 
     print(f"\nRegistered as version {version} (new version: {is_new})")
 

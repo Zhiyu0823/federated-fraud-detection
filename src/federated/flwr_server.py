@@ -26,6 +26,7 @@ from config.config import (
     TLS_SERVER_KEY_PATH,
     TLS_CA_CERT_PATH,
     SGD_BASE_PARAMS,
+    FEDERATED_MONITOR_THRESHOLD,
 )
 from src.utils.evaluation import metrics_from_confusion_counts
 from src.utils.logging_utils import log_communication_event, log_audit_event
@@ -246,8 +247,16 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             # src/utils/model_registry.py.
             joblib.dump(federated_model, MODEL_PATH)
 
-            log_audit_event("MODEL_AGGREGATED", round_number=server_round)
-            log_audit_event("GLOBAL_MODEL_SAVED", round_number=server_round)
+            log_audit_event(
+                "MODEL_AGGREGATED",
+                round_number=server_round,
+                details=f"aggregation=FedAvg, clients={len(results)}",
+            )
+            log_audit_event(
+                "GLOBAL_MODEL_SAVED",
+                round_number=server_round,
+                details=f"file={os.path.basename(MODEL_PATH)}",
+            )
 
             print(f"\nRound {server_round}: Global federated model updated")
 
@@ -309,7 +318,10 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             log_audit_event(
                 "MODEL_EVALUATED",
                 round_number=server_round,
-                details=f"F1={row['F1-score']}, FPR={row['False Positive Rate']}",
+                details=(
+                    f"monitoring_F1={row['F1-score']}, monitoring_FPR={row['False Positive Rate']}, "
+                    f"threshold={FEDERATED_MONITOR_THRESHOLD}"
+                ),
             )
 
             print("\nAggregated Federated Evaluation (pooled, monitor-only threshold)")

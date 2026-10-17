@@ -71,8 +71,31 @@ def log_communication_event(
         })
 
 
+def global_model_label(round_number):
+    """Version label of the global model produced by a federated round."""
+    round_number = int(round_number)
+    return "Initial model" if round_number == 0 else f"Global R{round_number}"
+
+
+# In round r, clients train starting from the previous round's global model;
+# aggregation, saving and evaluation in round r produce/assess Global R{r}.
+CLIENT_SIDE_EVENTS = {"CLIENT_TRAINING_COMPLETED", "UPDATE_REJECTED"}
+
+
+def model_version_for_event(event_type, round_number):
+    if event_type == "TRAINING_STARTED":
+        return global_model_label(0)
+    if round_number is None or round_number == "":
+        return None
+    offset = 1 if event_type in CLIENT_SIDE_EVENTS else 0
+    return global_model_label(int(round_number) - offset)
+
+
 def log_audit_event(event_type, round_number=None, model_version=None, details=""):
     _ensure_log(AUDIT_LOG_PATH, AUDIT_LOG_FIELDS)
+
+    if model_version is None:
+        model_version = model_version_for_event(event_type, round_number)
 
     with open(AUDIT_LOG_PATH, "a", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=AUDIT_LOG_FIELDS)
