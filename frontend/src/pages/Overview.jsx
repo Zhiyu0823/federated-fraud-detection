@@ -9,7 +9,7 @@ import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 
 async function loadOverview() {
-  const [dataset, institutions, metrics, anomalies, versions, validation, history, privacy, security, health, audit] =
+  const [dataset, institutions, metrics, anomalies, versions, validation, history, privacy, security, health] =
     await Promise.all([
       api.datasetSummary(),
       api.institutions(),
@@ -21,9 +21,8 @@ async function loadOverview() {
       api.privacySummary(),
       api.securityStatus(),
       api.health(),
-      api.auditLog(1),
     ]);
-  return { dataset, institutions, metrics, anomalies, versions, validation, history, privacy, security, health, audit };
+  return { dataset, institutions, metrics, anomalies, versions, validation, history, privacy, security, health };
 }
 
 function formatDate(iso) {
@@ -111,10 +110,9 @@ export default function Overview() {
                 <div className="bank-stat"><span>Transactions Analysed</span><strong>{data.dataset.cleaned_rows.toLocaleString()}</strong></div>
               </div>
               <div className="panel">
-                <h3>Privacy & Governance Status</h3>
+                <h3>Privacy & Security Status</h3>
                 <div className="bank-stat"><span>Raw Transaction Records Shared</span><strong>{data.privacy.raw_records_transmitted}</strong></div>
                 <div className="bank-stat"><span>Secure communication</span><StatusBadge status={data.security.tls_enabled ? "Enabled" : "Disabled"} /></div>
-                <div className="bank-stat"><span>Audit Logging</span><StatusBadge status={data.audit.events.length ? "Recorded" : "Disabled"} /></div>
                 <div className="bank-stat"><span>Data Locality Requirement</span><StatusBadge status={data.validation.objectives["Objective 3 Data Locality Pass"]} /></div>
               </div>
             </div>

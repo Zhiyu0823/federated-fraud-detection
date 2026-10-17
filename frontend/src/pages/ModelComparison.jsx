@@ -1,19 +1,13 @@
 import PageHeader from "../components/PageHeader";
 import ModelComparisonTable from "../components/ModelComparisonTable";
 import ComparisonChart from "../components/ComparisonChart";
-import ObjectiveChecks from "../components/ObjectiveChecks";
 import StateView from "../components/StateView";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 
-async function loadComparison() {
-  const [comparison, validation] = await Promise.all([api.comparison(), api.experimentValidation()]);
-  return { comparison, validation };
-}
-
 export default function ModelComparison() {
-  const { data, error, loading } = useApi(loadComparison);
-  const models = data?.comparison.models ?? [];
+  const { data, error, loading } = useApi(api.comparison);
+  const models = data?.models ?? [];
   const controlled = models.filter((m) => m.track.startsWith("Controlled"));
   const benchmark = models.filter((m) => !m.track.startsWith("Controlled"));
 
@@ -38,8 +32,6 @@ export default function ModelComparison() {
               <h3>F1-score and false-positive rate</h3>
               <ComparisonChart models={models} />
             </div>
-            <h3 className="section-title">Fairness and objective checks</h3>
-            <ObjectiveChecks data={data.validation} />
           </>
         )}
       </StateView>

@@ -791,6 +791,79 @@ a.button-link:hover {
   color: var(--pass);
 }
 
+.legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.audit-notes {
+  margin: 0 0 14px;
+}
+
+.audit-details {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.test-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+}
+
+.callout-link {
+  font-size: 13px;
+}
+
+.callout-link a {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.threshold-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.threshold-row .muted {
+  margin: 8px 0;
+}
+
+.chart-tooltip {
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(15, 39, 66, 0.12);
+}
+
+.chart-tooltip-title {
+  font-weight: 600;
+  color: #0f2742;
+  margin-bottom: 2px;
+}
+
 .mode-tabs {
   display: inline-flex;
   padding: 4px;
@@ -832,7 +905,7 @@ button.mode-tab.active {
 }
 
 .chip-row.inline {
-  margin-bottom: 0;
+  margin: 0;
 }
 
 .inline-error {

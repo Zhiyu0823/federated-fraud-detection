@@ -15,6 +15,19 @@ async function loadPrivacy() {
   return { privacy, log, security };
 }
 
+// Compact result badge, with the evidence file in smaller text below.
+function TestResultRow({ label, test }) {
+  return (
+    <div className="bank-stat">
+      <span>{label}</span>
+      <span className="test-result">
+        <StatusBadge status={test.result} />
+        {test.evidence && <span className="field-hint">{test.evidence}</span>}
+      </span>
+    </div>
+  );
+}
+
 export default function PrivacySecurity() {
   const { data, error, loading } = useApi(loadPrivacy);
 
@@ -36,17 +49,24 @@ export default function PrivacySecurity() {
                   <StatusBadge status={data.security.tls_enabled ? "Enabled" : "Disabled"} />
                 </div>
                 <div className="bank-stat">
-                  <span>Certificates present</span>
-                  <StatusBadge status={Object.values(data.security.certificates).every(Boolean) ? "Enabled" : "Disabled"} />
+                  <span>TLS certificates</span>
+                  <StatusBadge
+                    status={Object.values(data.security.certificates).every(Boolean) ? "Present" : "Missing"}
+                  />
                 </div>
-                <div className="bank-stat">
-                  <span>Unauthorised / insecure connection test</span>
-                  <span>{data.security.unauthorised_connection_test}</span>
-                </div>
+                <TestResultRow label="Insecure connection test" test={data.security.unauthorised_connection_test} />
                 <div className="bank-stat">
                   <span>Client authentication</span>
                   <StatusBadge status={data.security.client_authentication} />
                 </div>
+                <div className="bank-stat">
+                  <span>Authentication method</span>
+                  <span className="test-result">
+                    <strong>{data.security.client_authentication_method}</strong>
+                    <span className="field-hint">{data.security.client_authentication_method_detail}</span>
+                  </span>
+                </div>
+                <TestResultRow label="Wrong-key client test" test={data.security.client_authentication_test} />
                 <h3 style={{ marginTop: 18 }}>Future privacy enhancements</h3>
                 <div className="bank-stat">
                   <span>Secure aggregation</span>

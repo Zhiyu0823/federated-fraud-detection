@@ -173,7 +173,7 @@ export default function TestTransactionDemo() {
               Contribution = model weight × scaled feature value. Positive values push toward fraud; negative values push
               toward legitimate.
             </li>
-            <li>V1–V28 are anonymised PCA components and therefore have no direct business interpretation.</li>
+            <li>V1–V28 are anonymised PCA-transformed features and therefore do not have direct business-level interpretation.</li>
             {showAdvanced && (
               <li>
                 Model score (log-odds) = intercept {formatSigned(d.explanation.intercept)} + the contributions of all{" "}

@@ -16,6 +16,16 @@ export default function AuditLogs() {
       <StateView loading={loading} error={error} empty={!data} emptyText="No audit events recorded.">
         {data && (
           <div className="panel">
+            <ul className="explanation-notes muted audit-notes">
+              <li>
+                <strong>Model version:</strong> Global R<em>n</em> is the model produced after round <em>n</em>.
+                Clients in round <em>n</em> train from Global R<em>n−1</em>.
+              </li>
+              <li>
+                <strong>Monitoring metrics:</strong> Round-level metrics use the fixed monitoring threshold; official
+                performance is evaluated separately on the common test set.
+              </li>
+            </ul>
             <AuditLogTable events={data.events} />
           </div>
         )}

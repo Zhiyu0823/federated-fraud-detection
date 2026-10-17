@@ -32,6 +32,40 @@ export function formatAmount(value) {
   return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// "bank_a" -> "Bank A". Other IDs fall back to sentence case.
+export function formatInstitution(id) {
+  if (id === null || id === undefined || id === "") return "—";
+  const match = /^bank_([a-z])$/i.exec(String(id));
+  return match ? `Bank ${match[1].toUpperCase()}` : humanize(id);
+}
+
+// Internal codes for display only: "MODEL_UPDATE_SENT" -> "Model update sent",
+// "aggregate_metrics" -> "Aggregate metrics". Stored values stay unchanged.
+export function humanize(code) {
+  if (code === null || code === undefined || code === "") return "—";
+  const text = String(code).replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// Log timestamps are stored as UTC ISO strings; show them in Malaysia time.
+const TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kuala_Lumpur",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
+export function formatTimestamp(iso) {
+  const date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return iso ?? "—";
+  const parts = Object.fromEntries(TIMESTAMP_FORMAT.formatToParts(date).map((p) => [p.type, p.value]));
+  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
 export function formatSigned(value, digits = 2) {
   const text = Math.abs(value).toFixed(digits);
   return value >= 0 ? `+${text}` : `−${text}`;

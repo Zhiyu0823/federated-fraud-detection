@@ -1,12 +1,14 @@
 import StatusBadge from "./StatusBadge";
+import { formatInstitution, humanize } from "../formatters";
 
 export default function PrivacyStatusCard({ privacy }) {
   const items = [
     ["Total communication events", privacy.total_communication_events],
     ["Federated rounds", privacy.federated_rounds],
-    ["Participating institutions", privacy.participating_institutions.join(", ")],
-    ["Payload types", privacy.payload_types.join(", ")],
-    ["Model parameter count", privacy.model_parameter_count],
+    ["Participating institutions", privacy.participating_institutions.map(formatInstitution).join(", ")],
+    ["Transmitted payload types", privacy.payload_types.map(humanize).join(", ")],
+    // 30 feature coefficients + 1 intercept in each client's update.
+    ["Model parameters per update", privacy.model_parameter_count],
     ["Raw transaction records transmitted", privacy.raw_records_transmitted],
   ];
 

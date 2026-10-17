@@ -6,6 +6,13 @@ import StateView from "../components/StateView";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 
+const DEFAULT_THRESHOLD = 0;
+
+const SCALES = [
+  { key: "share", label: "% of class" },
+  { key: "count", label: "Transaction count" },
+];
+
 function evaluateThreshold(scores, labels, threshold) {
   let flagged = 0;
   let tp = 0;
@@ -25,6 +32,7 @@ function evaluateThreshold(scores, labels, threshold) {
     flagged,
     tp,
     fp,
+    fn,
     precision: flagged ? tp / flagged : 0,
     recall: tp + fn ? tp / (tp + fn) : 0,
     fpr: fp + tn ? fp / (fp + tn) : 0,
@@ -34,12 +42,16 @@ function evaluateThreshold(scores, labels, threshold) {
 export default function AnomalyDetection() {
   const { data, error, loading } = useApi(api.anomalyScores);
   const [threshold, setThreshold] = useState(null);
+  const [scale, setScale] = useState("share");
 
   const scores = data?.scores ?? [];
   const labels = data?.actual_fraud ?? [];
   const min = scores.reduce((lo, s) => (s < lo ? s : lo), Infinity);
   const max = scores.reduce((hi, s) => (s > hi ? s : hi), -Infinity);
-  const activeThreshold = threshold ?? min + (max - min) * 0.5;
+  // Start at Isolation Forest's built-in cut-off: a score above 0 is what
+  // the model itself predicts as an anomaly, matching the reported results.
+  const defaultThreshold = Math.min(Math.max(DEFAULT_THRESHOLD, min), max);
+  const activeThreshold = threshold ?? defaultThreshold;
 
   const stats = useMemo(
     () => (scores.length ? evaluateThreshold(scores, labels, activeThreshold) : null),
@@ -56,7 +68,7 @@ export default function AnomalyDetection() {
         {data && stats && (
           <>
             <div className="panel">
-              <h3>Anomaly threshold (authorised technical users)</h3>
+              <h3>Anomaly threshold</h3>
               <input
                 type="range"
                 min={min}
@@ -66,9 +78,17 @@ export default function AnomalyDetection() {
                 onChange={(e) => setThreshold(Number(e.target.value))}
                 style={{ width: "100%" }}
               />
-              <p className="muted">
-                Threshold {activeThreshold.toFixed(4)}: transactions scoring at or above this value are flagged.
-              </p>
+              <div className="threshold-row">
+                <p className="muted">
+                  Threshold <strong>{activeThreshold.toFixed(4)}</strong>
+                  {activeThreshold === defaultThreshold && " — model default"}
+                </p>
+                {activeThreshold !== defaultThreshold && (
+                  <button type="button" className="chip" onClick={() => setThreshold(null)}>
+                    Reset to model default ({DEFAULT_THRESHOLD})
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid cols-4">
@@ -77,18 +97,50 @@ export default function AnomalyDetection() {
                 value={stats.flagged.toLocaleString()}
                 hint={`${((stats.flagged / scores.length) * 100).toFixed(2)}% of transactions`}
               />
-              <MetricCard label="Known fraud captured" value={stats.tp} hint="Flagged and confirmed fraud" />
-              <MetricCard label="False positives" value={stats.fp.toLocaleString()} hint="Flagged but legitimate" />
+              <MetricCard
+                label="Known fraud flagged as anomaly"
+                value={stats.tp.toLocaleString()}
+                hint={`Out of ${(stats.tp + stats.fn).toLocaleString()} known fraud cases`}
+              />
+              <MetricCard
+                label="Legitimate transactions flagged"
+                value={stats.fp.toLocaleString()}
+                hint={`False-positive rate ${(stats.fpr * 100).toFixed(3)}%`}
+              />
               <MetricCard
                 label="Precision / Recall"
                 value={`${(stats.precision * 100).toFixed(1)}% / ${(stats.recall * 100).toFixed(1)}%`}
-                hint={`False-positive rate ${(stats.fpr * 100).toFixed(3)}%`}
+                hint="Evaluated against known fraud labels"
               />
             </div>
+            <p className="muted">
+              Isolation Forest is trained without labels. Known fraud labels are used only to evaluate how anomaly flags
+              align with confirmed fraud.
+            </p>
 
             <div className="panel">
-              <h3>Anomaly-score distribution</h3>
-              <AnomalyScoreChart scores={scores} labels={labels} />
+              <div className="panel-head">
+                <h3>Anomaly Score Distribution by Known Class</h3>
+                <div className="chip-row inline panel-head-actions" role="group" aria-label="Chart scale">
+                  {SCALES.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      className={`chip${scale === s.key ? " active" : ""}`}
+                      aria-pressed={scale === s.key}
+                      onClick={() => setScale(s.key)}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="muted chart-caption">
+                {scale === "share"
+                  ? "Each class is normalized separately to make the highly imbalanced fraud class visible."
+                  : "Raw transaction counts show the underlying class imbalance."}
+              </p>
+              <AnomalyScoreChart scores={scores} labels={labels} threshold={activeThreshold} scale={scale} />
             </div>
 
             <p className="muted">{data.note}</p>
