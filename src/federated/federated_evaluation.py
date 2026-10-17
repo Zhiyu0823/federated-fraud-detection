@@ -15,7 +15,7 @@ Writes to FL_RESULTS_DIR / FL_MODELS_DIR:
   federated_final_results.csv            official result of the selected round
   federated_matched_recall_results.csv   matched-recall result
   test_scores/federated.npz              test scores for paired bootstrap
-  federated_global_sgd.pkl               the selected model
+  federated_global_<family>.pkl          the selected model
 """
 
 import glob
@@ -38,10 +38,11 @@ from config.config import (
     FL_CHECKPOINT_DIR,
     FL_MODELS_DIR,
     FL_RESULTS_DIR,
+    MODEL_FAMILY,
     SHARED_SCALER_PATH,
     VALIDATION_PATH,
 )
-from src.models.sgd_training import select_best_checkpoint, validation_scores
+from src.models.sgd_training import select_best_checkpoint, validation_scores  # family-independent
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.evaluation import (
     evaluate_operating_points,
@@ -53,7 +54,7 @@ from src.utils.evaluation import (
     select_best_threshold,
 )
 
-SELECTED_MODEL_PATH = os.path.join(FL_MODELS_DIR, "federated_global_sgd.pkl")
+SELECTED_MODEL_PATH = os.path.join(FL_MODELS_DIR, f"federated_global_{MODEL_FAMILY}.pkl")
 
 
 def load_checkpoints(checkpoint_dir=FL_CHECKPOINT_DIR):

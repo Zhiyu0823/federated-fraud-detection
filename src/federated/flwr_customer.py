@@ -23,7 +23,8 @@ from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.imbalance import compute_dampened_class_weight
 from src.utils.client_auth import load_own_key, sign_update
 from src.federated.class_weight_coordination import load_global_class_weight
-from src.models.sgd_training import bank_stream, train_one_epoch
+from src.models.model_family import trainer
+from src.models.sgd_training import bank_stream
 from src.federated.flwr_util import (
     create_initialized_model,
     get_model_parameters,
@@ -70,7 +71,7 @@ class FraudClient(fl.client.NumPyClient):
         # One shuffled pass over the local data; round r uses the same
         # order as this bank's local-only epoch r (sgd_training.py).
         server_round = int(config.get("server_round", 0))
-        train_one_epoch(self.model, self.X_train, self.y_train, server_round, self.stream)
+        trainer.train_one_epoch(self.model, self.X_train, self.y_train, server_round, self.stream)
 
         print(f"{self.bank_name} completed local training")
 

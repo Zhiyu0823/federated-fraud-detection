@@ -37,9 +37,10 @@ from config.config import (
     TARGET_FPR_REDUCTION_PERCENT,
 )
 from src.utils.evaluation import fpr_from_counts, fpr_reduction_percent
+from src.models.model_family import LOCAL_POOLED_LABEL, LOCAL_PREFIX
 
 OBJECTIVE_VALIDATION_PATH = os.path.join(FL_RESULTS_DIR, "objective_validation.csv")
-POOLED_LABEL = "Local SGD (pooled baseline)"
+POOLED_LABEL = LOCAL_POOLED_LABEL
 
 
 def _read(name):
@@ -83,9 +84,9 @@ def check_data_locality():
 
 
 def main():
-    local = _pooled_row(_read("local_sgd_results.csv"))
+    local = _pooled_row(_read(f"{LOCAL_PREFIX}_results.csv"))
     federated = _read("federated_final_results.csv").iloc[0]
-    local_matched = _pooled_row(_read("local_sgd_matched_recall_results.csv"))
+    local_matched = _pooled_row(_read(f"{LOCAL_PREFIX}_matched_recall_results.csv"))
     federated_matched = _read("federated_matched_recall_results.csv").iloc[0]
 
     federated_f1 = float(federated["F1-score"])

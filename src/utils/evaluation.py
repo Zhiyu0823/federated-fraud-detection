@@ -35,15 +35,29 @@ def fraud_scores(model, X):
     ranking among the most suspicious ones and forcing thresholds such as
     0.999999999 or 1.0. Thresholding the log-odds is equivalent to
     thresholding the probability, without that loss of resolution.
-    Other models (Random Forest) are scored by predicted probability.
+    The MLP extension is scored by its output-layer log-odds for the same
+    reason. Other models (Random Forest) are scored by predicted probability.
     """
+    if hasattr(model, "coefs_"):
+        return mlp_log_odds(model, X)
     if hasattr(model, "coef_") and hasattr(model, "decision_function"):
         return model.decision_function(X)
     return model.predict_proba(X)[:, 1]
 
 
+def mlp_log_odds(model, X):
+    """Pre-sigmoid output of a binary MLPClassifier with ReLU hidden layers."""
+    activation = np.asarray(X, dtype=np.float64)
+    last = len(model.coefs_) - 1
+    for index, (weights, bias) in enumerate(zip(model.coefs_, model.intercepts_)):
+        activation = activation @ weights + bias
+        if index < last:
+            activation = np.maximum(activation, 0)
+    return activation.ravel()
+
+
 def score_scale(model):
-    return "log-odds" if hasattr(model, "coef_") else "probability"
+    return "log-odds" if hasattr(model, "coef_") or hasattr(model, "coefs_") else "probability"
 
 
 def probability_threshold(threshold, scale):

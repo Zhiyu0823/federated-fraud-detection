@@ -131,14 +131,26 @@ RUN_SUFFIX = f"_{FL_RUN_TAG}" if FL_RUN_TAG else ""
 # why. Off by default; the official and scenario runs are unaffected.
 SECURE_AGGREGATION = os.environ.get("SECURE_AGGREGATION") == "1"
 
+# Model family of the controlled Local / Centralized / Federated comparison:
+#   "sgd" (default) - SGD logistic regression; the official model.
+#   "mlp"           - small MLP extension experiment (added after the SGD
+#                     results were known and reported in full, never as a
+#                     replacement). Writes only to its own folders, so the
+#                     SGD results, logs and registry are never touched.
+MODEL_FAMILY = os.environ.get("MODEL_FAMILY", "sgd")
+if MODEL_FAMILY not in ("sgd", "mlp"):
+    raise ValueError(f"Unknown MODEL_FAMILY {MODEL_FAMILY!r}")
+FAMILY_LABEL = MODEL_FAMILY.upper()
+FAMILY_SUFFIX = "" if MODEL_FAMILY == "sgd" else f"_{MODEL_FAMILY}"
+
 if FL_SCENARIO == "official":
-    FL_RESULTS_DIR = RESULTS_DIR
-    FL_MODELS_DIR = MODELS_DIR
-    FL_LOGS_DIR = LOGS_DIR
+    FL_RESULTS_DIR = RESULTS_DIR if MODEL_FAMILY == "sgd" else f"{RESULTS_DIR}/{MODEL_FAMILY}"
+    FL_MODELS_DIR = MODELS_DIR if MODEL_FAMILY == "sgd" else f"{MODELS_DIR}/{MODEL_FAMILY}"
+    FL_LOGS_DIR = LOGS_DIR if MODEL_FAMILY == "sgd" else f"{LOGS_DIR}/{MODEL_FAMILY}"
 else:
-    FL_RESULTS_DIR = f"{SCENARIO_RESULTS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}"
-    FL_MODELS_DIR = f"{SCENARIO_MODELS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}"
-    FL_LOGS_DIR = f"{SCENARIO_LOGS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}"
+    FL_RESULTS_DIR = f"{SCENARIO_RESULTS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}"
+    FL_MODELS_DIR = f"{SCENARIO_MODELS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}"
+    FL_LOGS_DIR = f"{SCENARIO_LOGS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}"
 
 COMMUNICATION_LOG_PATH = f"{FL_LOGS_DIR}/communication_log.csv"
 AUDIT_LOG_PATH = f"{FL_LOGS_DIR}/audit_log.csv"
@@ -231,6 +243,21 @@ SGD_BASE_PARAMS = dict(
 # class_weight is intentionally NOT set here - it must be computed per
 # dataset via src.utils.imbalance.compute_dampened_class_weight(y_train)
 # and merged in, so each model corrects for its own local imbalance.
+
+# MLP extension (MODEL_FAMILY="mlp"). Architecture fixed BEFORE any test
+# result was seen, by a validation-only check (one seed): centralized
+# validation PR-AUC was 0.872 for (16,) and 0.873 for (32, 16). The rule
+# declared in advance - differences under 0.005 count as a tie, ties go to
+# the smaller model (fewer parameters to transmit) - selects (16,).
+# Class imbalance uses the same dampened weights as SGD, as sample weights.
+MLP_PARAMS = dict(
+    hidden_layer_sizes=(16,),
+    activation="relu",
+    solver="adam",
+    alpha=0.0001,
+    learning_rate_init=0.001,
+    random_state=RANDOM_STATE,
+)
 
 RF_PARAMS = dict(
     n_estimators=100,

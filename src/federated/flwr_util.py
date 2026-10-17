@@ -11,11 +11,12 @@ sys.path.insert(
 
 from src.preprocessing.preprocessing import transform
 from src.utils.evaluation import metrics_from_confusion_counts
-from src.models.sgd_training import (  # noqa: F401  (re-exported for clients)
-    create_initialized_model,
-    get_model_parameters,
-    set_model_parameters,
-)
+from src.models.model_family import trainer
+
+# Re-exported for the clients, for whichever MODEL_FAMILY is selected.
+create_initialized_model = trainer.create_initialized_model
+get_model_parameters = trainer.get_model_parameters
+set_model_parameters = trainer.set_model_parameters
 
 
 def load_bank_data(file_path, scaler):

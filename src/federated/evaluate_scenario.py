@@ -22,10 +22,11 @@ sys.path.insert(
 
 from config.config import FL_SCENARIO, FL_RESULTS_DIR
 from src.federated.federated_evaluation import select_and_evaluate
+from src.models.model_family import FEDERATED_LABEL
 
 
 def main():
-    result = select_and_evaluate(f"Federated SGD ({FL_SCENARIO})")
+    result = select_and_evaluate(f"{FEDERATED_LABEL} ({FL_SCENARIO})")
     row = result["official"]
 
     with open(os.path.join(FL_RESULTS_DIR, "federated_final_metrics.json"), "w") as f:

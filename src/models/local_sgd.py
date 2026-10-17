@@ -1,6 +1,7 @@
 """
-Local-only SGD baseline - one independent SGDClassifier per simulated
-bank, trained ONLY on that bank's training partition, using the shared
+Local-only baseline - one independent model per simulated bank (SGD by
+default; the MLP extension with MODEL_FAMILY="mlp", files then named
+local_mlp_*), trained ONLY on that bank's training partition, using the shared
 scaler and the shared validation set for epoch and threshold selection,
 evaluated once on the shared common_test set.
 
@@ -39,7 +40,8 @@ from config.config import (
 )
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.imbalance import compute_dampened_class_weight
-from src.models.sgd_training import bank_stream, train_with_validation
+from src.models.sgd_training import bank_stream
+from src.models.model_family import LOCAL_POOLED_LABEL, LOCAL_PREFIX, local_label, trainer
 from src.utils.evaluation import (
     evaluate_operating_points,
     fraud_scores,
@@ -67,11 +69,11 @@ def main():
     official_rows, matched_rows, history_rows = [], [], []
 
     for bank_name, train_path in BANK_TRAIN_PATHS.items():
-        print(f"\nTraining Local SGD for {bank_name}...")
+        print(f"\nTraining {local_label(bank_name)}...")
 
         X_train, y_train = transform(pd.read_csv(train_path), scaler)
 
-        model, best_epoch, history = train_with_validation(
+        model, best_epoch, history = trainer.train_with_validation(
             compute_dampened_class_weight(y_train),
             X_train, y_train, X_val, y_val,
             stream=bank_stream(bank_name),
@@ -81,12 +83,12 @@ def main():
         score_test = fraud_scores(model, X_test)
         official, matched = evaluate_operating_points(
             y_val, fraud_scores(model, X_val), y_test, score_test,
-            model_name=f"{bank_name} Local SGD", scale=score_scale(model),
+            model_name=local_label(bank_name), scale=score_scale(model),
         )
         for row in (official, matched):
             row["Selected Epoch"] = best_epoch
         save_test_scores(
-            os.path.join(FL_RESULTS_DIR, "test_scores", f"local_sgd_{bank_name}.npz"),
+            os.path.join(FL_RESULTS_DIR, "test_scores", f"{LOCAL_PREFIX}_{bank_name}.npz"),
             score_test, official, matched,
         )
 
@@ -95,14 +97,14 @@ def main():
         official_rows.append(official)
         matched_rows.append(matched)
 
-    official_rows.append(_pooled(official_rows, "Local SGD (pooled baseline)"))
-    matched_rows.append(_pooled(matched_rows, "Local SGD (pooled baseline)"))
+    official_rows.append(_pooled(official_rows, LOCAL_POOLED_LABEL))
+    matched_rows.append(_pooled(matched_rows, LOCAL_POOLED_LABEL))
 
-    results_df = save_results(official_rows, os.path.join(FL_RESULTS_DIR, "local_sgd_results.csv"))
-    save_results(matched_rows, os.path.join(FL_RESULTS_DIR, "local_sgd_matched_recall_results.csv"))
-    save_results(history_rows, os.path.join(FL_RESULTS_DIR, "local_sgd_epoch_history.csv"))
+    results_df = save_results(official_rows, os.path.join(FL_RESULTS_DIR, f"{LOCAL_PREFIX}_results.csv"))
+    save_results(matched_rows, os.path.join(FL_RESULTS_DIR, f"{LOCAL_PREFIX}_matched_recall_results.csv"))
+    save_results(history_rows, os.path.join(FL_RESULTS_DIR, f"{LOCAL_PREFIX}_epoch_history.csv"))
 
-    print("\nLocal SGD Results")
+    print(f"\n{LOCAL_POOLED_LABEL.split(' (')[0]} Results")
     print(results_df.to_string(index=False))
 
 

@@ -37,6 +37,7 @@ from config.config import (
     RANDOM_STATE,
     SGD_BASE_PARAMS,
 )
+from src.utils.evaluation import fraud_scores
 
 CLASSES = np.array([0, 1])
 NUMBER_OF_FEATURES = len(FEATURE_COLUMNS)
@@ -97,10 +98,38 @@ def train_one_epoch(model, X, y, epoch, stream):
     return model
 
 
+def rebuild_model(parameter_arrays):
+    """Server side: an SGD model holding the aggregated coef_/intercept_."""
+    if len(parameter_arrays) < 2:
+        raise ValueError("Expected at least two parameter arrays: coef_ and intercept_.")
+
+    coefficient_array = np.asarray(parameter_arrays[0], dtype=np.float64)
+    intercept_array = np.asarray(parameter_arrays[1], dtype=np.float64)
+    if coefficient_array.ndim == 1:
+        coefficient_array = coefficient_array.reshape(1, -1)
+    if intercept_array.ndim == 0:
+        intercept_array = intercept_array.reshape(1)
+    if coefficient_array.shape[1] != NUMBER_OF_FEATURES:
+        raise ValueError(
+            "Federated model feature count does not match the "
+            f"expected {NUMBER_OF_FEATURES} features. "
+            f"Received shape: {coefficient_array.shape}"
+        )
+
+    # Same configuration the banks train with; only coef_/intercept_
+    # matter for prediction, but the saved model should describe itself.
+    model = _dummy_fit(SGDClassifier(**SGD_BASE_PARAMS), NUMBER_OF_FEATURES)
+    model.coef_ = coefficient_array
+    model.intercept_ = intercept_array
+    model.classes_ = CLASSES
+    model.n_features_in_ = NUMBER_OF_FEATURES
+    return model
+
+
 def validation_scores(model, X_val, y_val):
     # Rankings use the log-odds: predict_proba saturates at 1.0 and would
     # turn the most suspicious transactions into ties (evaluation.fraud_scores).
-    log_odds = model.decision_function(X_val)
+    log_odds = fraud_scores(model, X_val)
     return {
         "PR-AUC": round(float(average_precision_score(y_val, log_odds)), 6),
         "ROC-AUC": round(float(roc_auc_score(y_val, log_odds)), 6),

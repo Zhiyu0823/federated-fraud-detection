@@ -4,11 +4,9 @@ import sys
 
 import flwr as fl
 import joblib
-import numpy as np
 import pandas as pd
 
 from flwr.common import parameters_to_ndarrays, ndarrays_to_parameters
-from sklearn.linear_model import SGDClassifier
 
 sys.path.insert(
     0,
@@ -27,13 +25,12 @@ from config.config import (
     TLS_SERVER_CERT_PATH,
     TLS_SERVER_KEY_PATH,
     TLS_CA_CERT_PATH,
-    SGD_BASE_PARAMS,
     FEDERATED_MONITOR_THRESHOLD,
 )
 from src.utils.evaluation import metrics_from_confusion_counts
 from src.utils.logging_utils import log_communication_event, log_audit_event
 from src.utils.client_auth import load_client_keys, verify_update
-from src.models.sgd_training import neutral_initial_parameters
+from src.models.model_family import FEDERATED_LABEL, trainer
 
 CLIENT_KEYS = load_client_keys()
 
@@ -45,10 +42,10 @@ def build_deterministic_initial_parameters():
     network/timing race, not something fixed across runs. Seeding from
     the shared neutral (class_weight-free) parameters removes the race,
     and gives the federated model the same starting point as the Local
-    and Centralized SGD baselines (src/models/sgd_training.py).
+    and Centralized baselines of the same family (src/models/model_family.py).
     """
 
-    return ndarrays_to_parameters(neutral_initial_parameters(NUMBER_OF_FEATURES))
+    return ndarrays_to_parameters(trainer.neutral_initial_parameters(NUMBER_OF_FEATURES))
 
 NUMBER_OF_FEATURES = len(FEATURE_COLUMNS)
 
@@ -102,47 +99,13 @@ def pooled_metric_aggregation(metrics):
 
 
 # ============================================================
-# Rebuild federated SGD model from aggregated parameters
+# Rebuild the federated model from aggregated parameters
 # ============================================================
 
 def rebuild_federated_model(parameter_arrays):
-    if len(parameter_arrays) < 2:
-        raise ValueError(
-            "Expected at least two parameter arrays: coef_ and intercept_."
-        )
-
-    # Same configuration the banks train with; only coef_/intercept_
-    # matter for prediction, but the saved model should describe itself
-    # correctly.
-    model = SGDClassifier(**SGD_BASE_PARAMS)
-
-    dummy_x = np.zeros((2, NUMBER_OF_FEATURES), dtype=np.float64)
-    dummy_y = np.array([0, 1], dtype=np.int64)
-
-    model.partial_fit(dummy_x, dummy_y, classes=np.array([0, 1]))
-
-    coefficient_array = np.asarray(parameter_arrays[0], dtype=np.float64)
-    intercept_array = np.asarray(parameter_arrays[1], dtype=np.float64)
-
-    if coefficient_array.ndim == 1:
-        coefficient_array = coefficient_array.reshape(1, -1)
-
-    if intercept_array.ndim == 0:
-        intercept_array = intercept_array.reshape(1)
-
-    if coefficient_array.shape[1] != NUMBER_OF_FEATURES:
-        raise ValueError(
-            "Federated model feature count does not match the "
-            f"expected {NUMBER_OF_FEATURES} features. "
-            f"Received shape: {coefficient_array.shape}"
-        )
-
-    model.coef_ = coefficient_array
-    model.intercept_ = intercept_array
-    model.classes_ = np.array([0, 1])
-    model.n_features_in_ = NUMBER_OF_FEATURES
-
-    return model
+    # SGD: coef_/intercept_ (with shape checks); MLP: every layer's
+    # weights and biases - see the family's training module.
+    return trainer.rebuild_model(parameter_arrays)
 
 
 # ============================================================
@@ -293,7 +256,7 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
         if aggregated_metrics:
             row = {
                 "Round": server_round,
-                "Model": "Federated SGD Logistic Regression",
+                "Model": "Federated SGD Logistic Regression" if FEDERATED_LABEL == "Federated SGD" else FEDERATED_LABEL,
                 "Threshold": f"in-sample {FEDERATED_MONITOR_THRESHOLD}",
                 "Accuracy": aggregated_metrics.get("Accuracy", 0),
                 "Precision": aggregated_metrics.get("Precision", 0),

@@ -29,8 +29,13 @@ sys.path.insert(
     os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
 )
 
-from config.config import BANK_NAMES, MULTI_SEEDS, RESULTS_DIR, SCENARIO_MODES
+from config.config import (
+    BANK_NAMES, FAMILY_LABEL, FAMILY_SUFFIX, MODEL_FAMILY, MULTI_SEEDS, RESULTS_DIR, SCENARIO_MODES,
+)
 from src.utils.evaluation import fpr_from_counts, fpr_reduction_percent
+from src.models.model_family import (
+    CENTRALIZED_LABEL, CENTRALIZED_PREFIX, FEDERATED_LABEL, LOCAL_POOLED_LABEL, LOCAL_PREFIX, local_label,
+)
 
 ROOT = os.path.join(RESULTS_DIR, "scenarios_multiseed")
 SEEDS = MULTI_SEEDS
@@ -42,7 +47,6 @@ LABELS = {
     "non_iid_feature": "Feature skew",
     "non_iid_combined": "Combined stress test",
 }
-POOLED_LABEL = "Local SGD (pooled baseline)"
 
 
 def _mean_std(values):
@@ -86,19 +90,20 @@ def scenario_summary():
 
 def _seed_rows(seed, point):
     """One row per model for one seed's IID run, at one operating point."""
-    folder = os.path.join(ROOT, f"seed_{seed}", "iid")
+    folder = os.path.join(ROOT, f"seed_{seed}", f"iid{FAMILY_SUFFIX}")
     suffix = "_matched_recall_results.csv" if point == "matched recall" else "_results.csv"
-    local = pd.read_csv(os.path.join(folder, f"local_sgd{suffix}"))
-    centralized = pd.read_csv(os.path.join(folder, f"centralized_sgd{suffix}")).iloc[0]
+    local = pd.read_csv(os.path.join(folder, f"{LOCAL_PREFIX}{suffix}"))
+    centralized = pd.read_csv(os.path.join(folder, f"{CENTRALIZED_PREFIX}{suffix}")).iloc[0]
     federated_name = "federated_matched_recall_results.csv" if point == "matched recall" else "federated_final_results.csv"
     federated = pd.read_csv(os.path.join(folder, federated_name)).iloc[0]
-    pooled = local[local["Model"] == POOLED_LABEL].iloc[0]
+    pooled = local[local["Model"] == LOCAL_POOLED_LABEL].iloc[0]
 
+    local_name = f"Local {FAMILY_LABEL}"
     models = {
-        "Federated SGD": federated,
-        "Centralized SGD": centralized,
-        "Local SGD (pooled)": pooled,
-        **{f"Local SGD {bank}": local[local["Model"] == f"{bank} Local SGD"].iloc[0] for bank in BANK_NAMES},
+        FEDERATED_LABEL: federated,
+        CENTRALIZED_LABEL: centralized,
+        f"{local_name} (pooled)": pooled,
+        **{f"{local_name} {bank}": local[local["Model"] == local_label(bank)].iloc[0] for bank in BANK_NAMES},
     }
     rows = []
     for name, r in models.items():
@@ -113,7 +118,7 @@ def _seed_rows(seed, point):
             "FP": int(r["FP"]),
             "PR-AUC": float(r["PR-AUC"]) if pd.notna(r.get("PR-AUC")) else np.nan,
             "ROC-AUC": float(r["ROC-AUC"]) if pd.notna(r.get("ROC-AUC")) else np.nan,
-            "FPR reduction of Federated vs this (%)": fpr_reduction_percent(r, federated) if name != "Federated SGD" else np.nan,
+            "FPR reduction of Federated vs this (%)": fpr_reduction_percent(r, federated) if name != FEDERATED_LABEL else np.nan,
         })
     return rows
 
@@ -122,7 +127,7 @@ def baseline_summary():
     by_seed = pd.DataFrame([
         row for seed in SEEDS for point in ("official", "matched recall") for row in _seed_rows(seed, point)
     ])
-    by_seed.to_csv(os.path.join(ROOT, "baseline_comparison_by_seed.csv"), index=False)
+    by_seed.to_csv(os.path.join(ROOT, f"baseline_comparison_by_seed{FAMILY_SUFFIX}.csv"), index=False)
 
     metrics = ["F1-score", "Recall", "Precision", "False Positive Rate", "FP", "PR-AUC", "ROC-AUC",
                "FPR reduction of Federated vs this (%)"]
@@ -136,7 +141,7 @@ def baseline_summary():
         rows.append(row)
 
     summary = pd.DataFrame(rows)
-    out = os.path.join(ROOT, "baseline_comparison_mean_std.csv")
+    out = os.path.join(ROOT, f"baseline_comparison_mean_std{FAMILY_SUFFIX}.csv")
     summary.to_csv(out, index=False)
     print(summary.to_string(index=False))
     print(f"\nSaved {out}")
@@ -148,7 +153,9 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=MULTI_SEEDS)
     SEEDS = parser.parse_args().seeds
 
-    scenario_summary()
+    # The non-IID scenario study covers the official (SGD) family only.
+    if MODEL_FAMILY == "sgd":
+        scenario_summary()
     baseline_summary()
 
 

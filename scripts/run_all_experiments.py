@@ -42,7 +42,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 
 EXPERIMENT_VARIABLES = ["EXP_SEED", "FL_SCENARIO", "FL_RUN_TAG", "CLASS_WEIGHT_MODE",
-                        "SECURE_AGGREGATION", "RUN_ID", "EXPERIMENT_OUTPUT_ROOT", "FL_NUM_ROUNDS"]
+                        "SECURE_AGGREGATION", "RUN_ID", "EXPERIMENT_OUTPUT_ROOT", "FL_NUM_ROUNDS",
+                        "MODEL_FAMILY"]
 SCENARIO_MODES = ["iid", "non_iid_quantity", "non_iid_label", "non_iid_feature", "non_iid_combined"]
 GLOBAL_WEIGHT_MODES = ["iid", "non_iid_label", "non_iid_combined"]
 BANKS = ["bank_a", "bank_b", "bank_c"]
@@ -138,14 +139,20 @@ def _wait_for_port(server, timeout=60):
     raise RuntimeError("Flower server did not open its port in time")
 
 
-def archive_logs(runner):
-    """Moves existing CSV logs under logs/ to logs/archive/<run_id>/."""
+def archive_logs(runner, only_mlp=False):
+    """
+    Moves existing CSV logs under logs/ to logs/archive/<run_id>/. An MLP-only
+    run archives only the MLP logs, leaving the official SGD logs in place.
+    """
     logs_root = runner._path("logs")
     archive = os.path.join(logs_root, "archive", runner.run_id)
     moved = 0
     for path in glob.glob(os.path.join(logs_root, "**", "*.csv"), recursive=True):
         relative = os.path.relpath(path, logs_root)
         if relative.split(os.sep)[0] in ("archive", "run_output"):
+            continue
+        parts = relative.split(os.sep)
+        if only_mlp and not (parts[0] == "mlp" or any(p.endswith("_mlp") for p in parts)):
             continue
         destination = os.path.join(archive, relative)
         os.makedirs(os.path.dirname(destination), exist_ok=True)
@@ -215,6 +222,34 @@ def multiseed_pipeline(runner, seeds):
                    ["--seeds", *map(str, seeds)])
 
 
+def mlp_pipeline(runner, seeds):
+    """
+    MLP extension: the same controlled Local / Centralized / Federated
+    procedure as SGD, on the official partition and each seed's IID
+    partition, reusing their existing splits and federated scalers. Writes
+    only to the MLP folders; the SGD results and registry are untouched.
+    """
+    env = runner.env(MODEL_FAMILY="mlp")
+    runner.run("mlp official local", "src.models.local_sgd", env)
+    runner.run("mlp official centralized", "src.models.centralized_sgd", env)
+    runner.federated("mlp official federated", env)
+    runner.run("mlp official evaluation", "src.federated.evaluate_scenario", env)
+    runner.run("mlp official objectives", "src.utils.objective_validation", env)
+    runner.run("mlp official bootstrap", "src.utils.statistics", env)
+    for seed in seeds:
+        env = runner.env(MODEL_FAMILY="mlp", EXP_SEED=seed, FL_SCENARIO="iid")
+        tag = f"mlp seed {seed} iid"
+        runner.run(f"{tag} local", "src.models.local_sgd", env)
+        runner.run(f"{tag} centralized", "src.models.centralized_sgd", env)
+        runner.federated(f"{tag} federated", env)
+        runner.run(f"{tag} evaluation", "src.federated.evaluate_scenario", env)
+        runner.run(f"{tag} objectives", "src.utils.objective_validation", env)
+        runner.run(f"{tag} bootstrap", "src.utils.statistics", env)
+    if len(seeds) > 1:
+        runner.run("mlp multi-seed report", "src.federated.multiseed_report", runner.env(MODEL_FAMILY="mlp"),
+                   ["--seeds", *map(str, seeds)])
+
+
 # ------------------------------------------------------------
 # Manifest
 # ------------------------------------------------------------
@@ -258,7 +293,8 @@ def write_manifest(runner, args, started, status, error=None):
     os.environ.update({k: v for k, v in runner.base_env.items() if k in EXPERIMENT_VARIABLES})
     import config.config as cfg
 
-    results = runner._path("results")
+    family = "mlp" if args.only_mlp else "sgd"
+    results = runner._path("results", "mlp") if args.only_mlp else runner._path("results")
     data_files = [cfg.TRAIN_PATH, cfg.VALIDATION_PATH, cfg.COMMON_TEST_PATH] + list(cfg.BANK_TRAIN_PATHS.values())
     registry = None
     if os.path.exists(cfg.VERSION_INDEX_PATH):
@@ -278,7 +314,9 @@ def write_manifest(runner, args, started, status, error=None):
         "configuration": {
             "evaluation_protocol": cfg.EVALUATION_PROTOCOL_VERSION,
             "preprocessing_version": cfg.PREPROCESSING_VERSION,
+            "model_family": family,
             "sgd_hyperparameters": cfg.SGD_BASE_PARAMS,
+            "mlp_hyperparameters": cfg.MLP_PARAMS if family == "mlp" else None,
             "class_weight_method": cfg.CLASS_WEIGHT_METHOD,
             "federated_rounds": cfg.NUM_ROUNDS,
             "max_epochs": cfg.MAX_EPOCHS,
@@ -292,15 +330,17 @@ def write_manifest(runner, args, started, status, error=None):
         "official_results": {
             "federated": _first_row(os.path.join(results, "federated_final_results.csv")),
             "federated_matched_recall": _first_row(os.path.join(results, "federated_matched_recall_results.csv")),
-            "centralized_sgd": _first_row(os.path.join(results, "centralized_sgd_results.csv")),
-            "local_sgd_pooled": _pooled_row(os.path.join(results, "local_sgd_results.csv")),
+            "centralized": _first_row(os.path.join(results, f"centralized_{family}_results.csv")),
+            "local_pooled": _pooled_row(os.path.join(results, f"local_{family}_results.csv")),
             "objective_validation": _first_row(os.path.join(results, "objective_validation.csv")),
             "registered_model_version": registry,
         },
         "artifacts": {
             "results": os.path.relpath(results, ROOT),
-            "selected_model": os.path.relpath(runner._path("models", "federated_global_sgd.pkl"), ROOT),
-            "round_checkpoints": os.path.relpath(runner._path("models", "checkpoints"), ROOT),
+            "selected_model": os.path.relpath(
+                runner._path("models", *(["mlp"] if family == "mlp" else []), f"federated_global_{family}.pkl"), ROOT),
+            "round_checkpoints": os.path.relpath(
+                runner._path("models", *(["mlp"] if family == "mlp" else []), "checkpoints"), ROOT),
             "multi_seed_summary": os.path.relpath(os.path.join(results, "scenarios_multiseed"), ROOT),
             "step_output": os.path.relpath(runner.output_dir, ROOT),
         },
@@ -325,6 +365,8 @@ def main():
     parser.add_argument("--skip-scenarios", action="store_true")
     parser.add_argument("--skip-multiseed", action="store_true")
     parser.add_argument("--with-anomaly", action="store_true", help="Also retrain the Isolation Forest.")
+    parser.add_argument("--only-mlp", action="store_true",
+                        help="Run only the MLP extension (needs an earlier full run's splits, partitions and scalers).")
     args = parser.parse_args()
 
     runner = Runner(args)
@@ -333,8 +375,11 @@ def main():
 
     status, error = "completed", None
     try:
-        archive_logs(runner)
+        archive_logs(runner, only_mlp=args.only_mlp)
         runner.run("keys", "scripts/generate_client_keys.py", runner.env())
+        if args.only_mlp:
+            mlp_pipeline(runner, args.seeds)
+            return
         official_pipeline(runner, args)
         if not args.skip_scenarios:
             scenario_pipeline(runner)

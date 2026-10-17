@@ -32,22 +32,25 @@ from config.config import (
     BANK_NAMES,
     BOOTSTRAP_ITERATIONS,
     COMMON_TEST_PATH,
+    FAMILY_LABEL,
     FL_RESULTS_DIR,
     RANDOM_STATE,
     TARGET_COLUMN,
 )
+from src.models.model_family import CENTRALIZED_PREFIX, LOCAL_PREFIX
 
 SCORES_DIR = os.path.join(FL_RESULTS_DIR, "test_scores")
+FED, CEN, LOC = (f"{kind} {FAMILY_LABEL}" for kind in ("Federated", "Centralized", "Local"))
 SYSTEMS = {
-    "Federated SGD": ["federated"],
-    "Centralized SGD": ["centralized_sgd"],
-    "Local SGD (pooled)": [f"local_sgd_{bank}" for bank in BANK_NAMES],
-    **{f"Local SGD {bank}": [f"local_sgd_{bank}"] for bank in BANK_NAMES},
+    FED: ["federated"],
+    CEN: [CENTRALIZED_PREFIX],
+    f"{LOC} (pooled)": [f"{LOCAL_PREFIX}_{bank}" for bank in BANK_NAMES],
+    **{f"{LOC} {bank}": [f"{LOCAL_PREFIX}_{bank}"] for bank in BANK_NAMES},
 }
 COMPARISONS = [
-    ("Federated SGD", "Centralized SGD"),
-    ("Federated SGD", "Local SGD (pooled)"),
-    *[("Federated SGD", f"Local SGD {bank}") for bank in BANK_NAMES],
+    (FED, CEN),
+    (FED, f"{LOC} (pooled)"),
+    *[(FED, f"{LOC} {bank}") for bank in BANK_NAMES],
 ]
 OPERATING_POINTS = {"official": "threshold", "matched recall": "matched_threshold"}
 
