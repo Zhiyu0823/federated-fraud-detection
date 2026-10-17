@@ -29,3 +29,5 @@ Thumbs.db
 .vscode/
 .idea/
 config/auth/*.json
+config/auth/clients/
+config/auth/pairwise/

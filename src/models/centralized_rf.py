@@ -27,9 +27,9 @@ from config.config import (
 )
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.evaluation import (
-    metrics_from_predictions,
-    select_best_threshold,
+    evaluate_operating_points,
     save_results,
+    save_test_scores,
 )
 
 
@@ -51,21 +51,18 @@ def main():
     joblib.dump(model, os.path.join(MODELS_DIR, "centralized_rf.pkl"))
 
     y_prob_val = model.predict_proba(X_val)[:, 1]
-    threshold = select_best_threshold(y_val, y_prob_val)
-
     y_prob_test = model.predict_proba(X_test)[:, 1]
-    row = metrics_from_predictions(
-        y_test,
-        y_prob_test,
-        threshold,
-        model_name="Centralized RF",
+    row, matched = evaluate_operating_points(
+        y_val, y_prob_val, y_test, y_prob_test, model_name="Centralized RF",
     )
+    save_test_scores(os.path.join(RESULTS_DIR, "test_scores", "centralized_rf.npz"), y_prob_test, row, matched)
 
-    print(f"threshold={threshold}, F1={row['F1-score']}")
+    print(f"threshold={row['Threshold']}, F1={row['F1-score']}")
 
     results_df = save_results(
         [row], os.path.join(RESULTS_DIR, "centralized_rf_results.csv")
     )
+    save_results([matched], os.path.join(RESULTS_DIR, "centralized_rf_matched_recall_results.csv"))
 
     print("\nCentralized RF Results")
     print(results_df.to_string(index=False))

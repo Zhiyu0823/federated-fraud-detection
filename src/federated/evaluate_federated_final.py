@@ -1,42 +1,23 @@
 """
-Official federated evaluation (step 12's alternative / step 10):
-loads the saved global model, selects its threshold on VALIDATION_PATH
-only, then scores it ONCE on COMMON_TEST_PATH. This is the number that
-counts for Objective 2 - the per-round numbers in federated_results.csv
-are monitor-only and use a fixed threshold on each client's local
-holdout, not the shared test set.
+Official federated evaluation. Selects the best round's global model on
+VALIDATION_PATH, chooses its thresholds on validation only, then scores
+it once on COMMON_TEST_PATH (see federated_evaluation.py). This is the
+number that counts for Objective 2.
 """
 
 import argparse
 import os
 import sys
 
-import joblib
-import pandas as pd
-
 sys.path.insert(
     0,
     os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
 )
 
-from config.config import (
-    VALIDATION_PATH,
-    COMMON_TEST_PATH,
-    SHARED_SCALER_PATH,
-    MODELS_DIR,
-    RESULTS_DIR,
-    NUM_ROUNDS,
-)
+from config.config import NUM_ROUNDS, RUN_ID
 from src.utils.logging_utils import log_audit_event
-from src.preprocessing.preprocessing import load_scaler, transform
-from src.utils.evaluation import (
-    metrics_from_predictions,
-    select_best_threshold,
-    save_results,
-)
+from src.federated.federated_evaluation import select_and_evaluate
 from src.utils.model_registry import load_index, register_training_run, update_best_pointer
-
-MODEL_PATH = os.path.join(MODELS_DIR, "federated_global_sgd.pkl")
 
 
 def main():
@@ -49,44 +30,28 @@ def main():
     )
     args = parser.parse_args()
 
-    scaler = load_scaler(SHARED_SCALER_PATH)
-    model = joblib.load(MODEL_PATH)
+    result = select_and_evaluate("Federated SGD Logistic Regression (final)")
+    row = result["official"]
+    selected_round = result["selected_round"]
 
-    X_val, y_val = transform(pd.read_csv(VALIDATION_PATH), scaler)
-    X_test, y_test = transform(pd.read_csv(COMMON_TEST_PATH), scaler)
-
-    y_prob_val = model.predict_proba(X_val)[:, 1]
-    threshold = select_best_threshold(y_val, y_prob_val)
-
-    y_prob_test = model.predict_proba(X_test)[:, 1]
-    row = metrics_from_predictions(
-        y_test,
-        y_prob_test,
-        threshold,
-        model_name="Federated SGD Logistic Regression (final)",
-    )
-
-    print(f"Selected threshold (on validation): {threshold}")
+    print(f"Selected round (on validation): {selected_round} of {result['rounds_available']}")
+    print(f"Selected threshold (on validation): {row['Threshold']}")
     print(f"Official F1 (on common test): {row['F1-score']}")
     print(f"Official FPR (on common test): {row['False Positive Rate']}")
-
-    results_df = save_results(
-        [row],
-        os.path.join(RESULTS_DIR, "federated_final_results.csv"),
-    )
-
-    print("\nFederated Final (official) Results")
-    print(results_df.to_string(index=False))
+    print(f"Matched-recall FPR (on common test): {result['matched']['False Positive Rate']}")
 
     version, is_new = register_training_run(
-        model, row, description=args.description,
+        result["model"], row, description=args.description,
+        selected_round=selected_round,
     )
     update_best_pointer()
 
     details = (
         f"official_F1={row['F1-score']}, official_FPR={row['False Positive Rate']}, "
-        f"threshold={threshold}, evaluated_on=common_test"
+        f"threshold={row['Threshold']}, selected_round={selected_round}, evaluated_on=common_test"
     )
+    if RUN_ID:
+        details += f", run_id={RUN_ID}"
     if not is_new:
         # The registry records whether this rerun reproduced the version's F1.
         record = next(v for v in load_index()["versions"] if v["version"] == version)

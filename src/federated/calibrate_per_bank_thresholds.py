@@ -1,7 +1,13 @@
 """
 Per-bank threshold calibration for an already-trained federated model.
 
-Leakage and non-IID safety:
+SUPERSEDED (evaluation protocol v2): banks now train on their whole
+partition, so the "monitor split" below is no longer held out from
+training - running this against a v2 model would calibrate on training
+rows. Its earlier results (protocol v1) remain valid as recorded; it is
+not part of scripts/run_all_experiments.py.
+
+Leakage and non-IID safety (as of protocol v1):
   - Each bank's threshold is chosen ONLY on that bank's own local monitor
     split: the exact same train_test_split(test_size=0.2, stratify=y) done
     inside FraudClient.__init__ on that bank's own training file. This

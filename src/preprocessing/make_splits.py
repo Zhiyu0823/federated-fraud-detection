@@ -12,9 +12,10 @@ Step 1 of the Dataset-1 pipeline (run this before any model training):
                                        scenario folders are produced by
                                        scenario_partitions.py)
 
-The shared scaler is fit ONLY on the training portion and saved, so
-every model (local / centralized / federated / RF benchmark) transforms
-its data with the exact same fitted scaler.
+The shared scaler is then built federatedly from the banks' aggregate
+statistics (src/preprocessing/federated_scaler.py) and saved, so every
+model (local / centralized / federated / RF benchmark) transforms its
+data with the exact same scaler.
 """
 
 import os
@@ -45,7 +46,7 @@ from config.config import (
     TARGET_COLUMN,
     SHARED_SCALER_PATH,
 )
-from src.preprocessing.preprocessing import fit_scaler, save_scaler
+from src.preprocessing.federated_scaler import build_federated_scaler
 
 
 def clean_dataset():
@@ -173,9 +174,8 @@ def main():
     train, validation, common_test = make_train_validation_test(df)
     partition_banks(train)
 
-    scaler = fit_scaler(train)
-    save_scaler(scaler)
-    print(f"\nShared scaler fit on training portion, saved to {SHARED_SCALER_PATH}")
+    build_federated_scaler()
+    print(f"\nShared scaler built from per-bank statistics, saved to {SHARED_SCALER_PATH}")
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ import os
 
 import numpy as np
 
-PAIRWISE_KEYS_PATH = os.path.join("config", "auth", "pairwise_keys.json")
+PAIRWISE_KEY_DIR = os.path.join("config", "auth", "pairwise")
 MASK_SCALE = 10.0  # uniform(-MASK_SCALE, MASK_SCALE), well above typical coefficient magnitude
 
 
@@ -35,8 +35,13 @@ def pair_key(a, b):
     return "|".join(sorted([a, b]))
 
 
-def load_pairwise_keys(path=PAIRWISE_KEYS_PATH):
-    with open(path) as f:
+def pairwise_key_path(bank_name):
+    return os.path.join(PAIRWISE_KEY_DIR, f"{bank_name}.json")
+
+
+def load_pairwise_keys(bank_name):
+    """This bank's pair secrets only (scripts/generate_pairwise_keys.py)."""
+    with open(pairwise_key_path(bank_name)) as f:
         return {k: bytes.fromhex(v) for k, v in json.load(f).items()}
 
 

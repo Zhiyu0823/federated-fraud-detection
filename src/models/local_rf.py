@@ -28,10 +28,10 @@ from config.config import (
 )
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.evaluation import (
-    metrics_from_predictions,
-    select_best_threshold,
+    evaluate_operating_points,
     pool_confusion_counts,
     save_results,
+    save_test_scores,
 )
 
 
@@ -45,6 +45,7 @@ def main():
     X_test, y_test = transform(pd.read_csv(COMMON_TEST_PATH), scaler)
 
     results = []
+    matched_results = []
 
     for bank_name, train_path in BANK_TRAIN_PATHS.items():
         print(f"\nTraining Local RF for {bank_name}...")
@@ -60,28 +61,30 @@ def main():
         )
 
         y_prob_val = model.predict_proba(X_val)[:, 1]
-        threshold = select_best_threshold(y_val, y_prob_val)
-
         y_prob_test = model.predict_proba(X_test)[:, 1]
-        row = metrics_from_predictions(
-            y_test,
-            y_prob_test,
-            threshold,
-            model_name=f"{bank_name} Local RF",
+        row, matched = evaluate_operating_points(
+            y_val, y_prob_val, y_test, y_prob_test, model_name=f"{bank_name} Local RF",
+        )
+        save_test_scores(
+            os.path.join(RESULTS_DIR, "test_scores", f"local_rf_{bank_name}.npz"),
+            y_prob_test, row, matched,
         )
 
-        print(f"{bank_name}: threshold={threshold}, F1={row['F1-score']}")
+        print(f"{bank_name}: threshold={row['Threshold']}, F1={row['F1-score']}")
 
         results.append(row)
+        matched_results.append(matched)
 
-    pooled = pool_confusion_counts(results)
-    pooled["Model"] = "Local RF (pooled baseline)"
-    pooled["Threshold"] = "N/A"
-    results.append(pooled)
+    for rows in (results, matched_results):
+        pooled = pool_confusion_counts(rows)
+        pooled["Model"] = "Local RF (pooled baseline)"
+        pooled["Threshold"] = "N/A"
+        rows.append(pooled)
 
     results_df = save_results(
         results, os.path.join(RESULTS_DIR, "local_rf_results.csv")
     )
+    save_results(matched_results, os.path.join(RESULTS_DIR, "local_rf_matched_recall_results.csv"))
 
     print("\nLocal RF Results")
     print(results_df.to_string(index=False))

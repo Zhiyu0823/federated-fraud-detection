@@ -1,12 +1,21 @@
 """
 Automatically checks whether Objective 2 (performance) and
 Objective 3 (privacy/data-locality) pass, using the official
-(validation-tuned, common_test-scored) results - steps 15 and 16.
+(validation-tuned, common_test-scored) results.
 
 "Local-only baseline" is defined precisely as the POOLED confusion
 matrix across Bank A/B/C local SGD models (their individual test
 predictions summed before computing FPR), not an average of their
-FPRs - see methodology note in src/utils/evaluation.py:pool_confusion_counts.
+FPRs - see src/utils/evaluation.py:pool_confusion_counts.
+
+FPR reduction is computed from the raw FP/TN counts; only the final
+percentage is rounded. It is reported twice:
+  official        each model at its own validation-F1 threshold
+  matched recall  each model at the threshold reaching
+                  MATCHED_RECALL_TARGET recall on validation, so the
+                  comparison is not driven by one model alerting less
+Objective 2 is judged on the official figures; the matched-recall
+figure is a sensitivity analysis.
 """
 
 import os
@@ -20,32 +29,25 @@ sys.path.insert(
 )
 
 from config.config import (
-    RESULTS_DIR,
+    FL_RESULTS_DIR,
     COMMUNICATION_LOG_PATH,
-    OBJECTIVE_VALIDATION_PATH,
+    MATCHED_RECALL_TARGET,
+    RUN_ID,
     TARGET_F1,
     TARGET_FPR_REDUCTION_PERCENT,
 )
+from src.utils.evaluation import fpr_from_counts, fpr_reduction_percent
+
+OBJECTIVE_VALIDATION_PATH = os.path.join(FL_RESULTS_DIR, "objective_validation.csv")
+POOLED_LABEL = "Local SGD (pooled baseline)"
 
 
-def load_local_baseline():
-    local_results = pd.read_csv(
-        os.path.join(RESULTS_DIR, "local_sgd_results.csv")
-    )
-
-    pooled_row = local_results[
-        local_results["Model"] == "Local SGD (pooled baseline)"
-    ].iloc[0]
-
-    return float(pooled_row["False Positive Rate"])
+def _read(name):
+    return pd.read_csv(os.path.join(FL_RESULTS_DIR, name))
 
 
-def load_federated_final():
-    federated_results = pd.read_csv(
-        os.path.join(RESULTS_DIR, "federated_final_results.csv")
-    )
-
-    return federated_results.iloc[0]
+def _pooled_row(df):
+    return df[df["Model"] == POOLED_LABEL].iloc[0]
 
 
 def check_data_locality():
@@ -81,33 +83,39 @@ def check_data_locality():
 
 
 def main():
-    local_baseline_fpr = load_local_baseline()
-    federated_row = load_federated_final()
+    local = _pooled_row(_read("local_sgd_results.csv"))
+    federated = _read("federated_final_results.csv").iloc[0]
+    local_matched = _pooled_row(_read("local_sgd_matched_recall_results.csv"))
+    federated_matched = _read("federated_matched_recall_results.csv").iloc[0]
 
-    federated_f1 = float(federated_row["F1-score"])
-    federated_fpr = float(federated_row["False Positive Rate"])
-
+    federated_f1 = float(federated["F1-score"])
     f1_pass = federated_f1 >= TARGET_F1
 
-    fpr_reduction_percent = (
-        (local_baseline_fpr - federated_fpr) / local_baseline_fpr * 100
-        if local_baseline_fpr > 0
-        else float("nan")
-    )
-    fpr_pass = fpr_reduction_percent >= TARGET_FPR_REDUCTION_PERCENT
+    reduction = fpr_reduction_percent(local, federated)
+    fpr_pass = reduction >= TARGET_FPR_REDUCTION_PERCENT
+    matched_reduction = fpr_reduction_percent(local_matched, federated_matched)
 
     locality_pass, locality_details = check_data_locality()
 
     row = {
-        "Local Baseline FPR (pooled Bank A/B/C)": round(local_baseline_fpr, 6),
+        "Run ID": RUN_ID or None,
+        "Local Baseline FP (pooled Bank A/B/C)": int(local["FP"]),
+        "Local Baseline TN (pooled Bank A/B/C)": int(local["TN"]),
+        "Local Baseline FPR (pooled Bank A/B/C)": round(fpr_from_counts(local["FP"], local["TN"]), 6),
+        "Federated FP": int(federated["FP"]),
+        "Federated TN": int(federated["TN"]),
         "Federated F1": round(federated_f1, 4),
-        "Federated FPR": round(federated_fpr, 6),
+        "Federated FPR": round(fpr_from_counts(federated["FP"], federated["TN"]), 6),
         "Target F1": TARGET_F1,
         "F1 Pass": f1_pass,
-        "FPR Reduction (%)": round(fpr_reduction_percent, 2),
+        "FPR Reduction (%)": round(reduction, 1),
         "Target FPR Reduction (%)": TARGET_FPR_REDUCTION_PERCENT,
         "FPR Reduction Pass": fpr_pass,
         "Objective 2 Overall": f1_pass and fpr_pass,
+        "Matched Recall Target (validation)": MATCHED_RECALL_TARGET,
+        "Matched Recall: Local Test Recall": float(local_matched["Recall"]),
+        "Matched Recall: Federated Test Recall": float(federated_matched["Recall"]),
+        "Matched Recall: FPR Reduction (%)": round(matched_reduction, 1),
         "Objective 3 Data Locality Pass": locality_pass,
         "Objective 3 Details": locality_details,
     }

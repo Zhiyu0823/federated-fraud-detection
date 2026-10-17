@@ -17,6 +17,11 @@ EXP_SEED_ENV = os.environ.get("EXP_SEED")
 RANDOM_STATE = int(EXP_SEED_ENV) if EXP_SEED_ENV else 42
 SEED_TAG = f"seed_{RANDOM_STATE}" if EXP_SEED_ENV else None
 
+# Seeds of the repeated multi-seed evaluation. A seed changes the bank
+# partitioning and the models' training randomness (shuffling); the
+# train / validation / common test split is the same for every seed.
+MULTI_SEEDS = [42, 43, 44]
+
 # ============================================================
 # Paths
 # ============================================================
@@ -31,12 +36,25 @@ COMMON_TEST_PATH = "data/dataset1/processed/common_test.csv"
 
 OFFICIAL_BANK_DIR = "data/dataset1/processed"
 
-RESULTS_DIR = "results"
-MODELS_DIR = "models"
-LOGS_DIR = "logs"
+# EXPERIMENT_OUTPUT_ROOT redirects every result/model/log write to a
+# separate folder (e.g. a dry run of scripts/run_all_experiments.py), so
+# the official outputs the dashboard reads are never touched by tests.
+OUTPUT_ROOT = os.environ.get("EXPERIMENT_OUTPUT_ROOT", "")
 
-SHARED_SCALER_PATH = "models/shared_scaler.pkl"
-OBJECTIVE_VALIDATION_PATH = "results/objective_validation.csv"
+
+def _out(path):
+    return os.path.join(OUTPUT_ROOT, path) if OUTPUT_ROOT else path
+
+
+RESULTS_DIR = _out("results")
+MODELS_DIR = _out("models")
+LOGS_DIR = _out("logs")
+
+OBJECTIVE_VALIDATION_PATH = f"{RESULTS_DIR}/objective_validation.csv"
+
+# Identifies one invocation of scripts/run_all_experiments.py; every log
+# row, result manifest and registry entry written during it carries it.
+RUN_ID = os.environ.get("RUN_ID", "")
 
 # ============================================================
 # Institutional partitioning and experimental scenarios
@@ -79,9 +97,9 @@ if FL_SCENARIO != "official" and FL_SCENARIO not in SCENARIO_MODES:
     raise ValueError(f"Unknown FL_SCENARIO {FL_SCENARIO!r}")
 
 SCENARIO_DATA_DIR = f"data/dataset1/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "data/dataset1/scenarios"
-SCENARIO_RESULTS_DIR = f"results/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "results/scenarios"
-SCENARIO_MODELS_DIR = f"models/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "models/scenarios"
-SCENARIO_LOGS_DIR = f"logs/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "logs/scenarios"
+SCENARIO_RESULTS_DIR = _out(f"results/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "results/scenarios")
+SCENARIO_MODELS_DIR = _out(f"models/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "models/scenarios")
+SCENARIO_LOGS_DIR = _out(f"logs/scenarios_multiseed/{SEED_TAG}" if SEED_TAG else "logs/scenarios")
 
 if FL_SCENARIO == "official" or (FL_SCENARIO == "iid" and not SEED_TAG):
     BANK_DATA_DIR = OFFICIAL_BANK_DIR
@@ -125,6 +143,25 @@ else:
 COMMUNICATION_LOG_PATH = f"{FL_LOGS_DIR}/communication_log.csv"
 AUDIT_LOG_PATH = f"{FL_LOGS_DIR}/audit_log.csv"
 
+# Every federated round's global model is kept (global_round_01.pkl ...),
+# so the final model can be selected on validation data and traced.
+FL_CHECKPOINT_DIR = f"{FL_MODELS_DIR}/checkpoints"
+
+# The shared scaler is built from per-bank aggregate statistics (see
+# src/preprocessing/federated_scaler.py), so each partition set has its
+# own. Run tags (e.g. globalweight) reuse their scenario's scaler.
+if FL_SCENARIO == "official":
+    SHARED_SCALER_PATH = f"{MODELS_DIR}/shared_scaler.pkl"
+    COORDINATION_DIR = f"{MODELS_DIR}/coordination"
+else:
+    SHARED_SCALER_PATH = f"{SCENARIO_MODELS_DIR}/{FL_SCENARIO}/shared_scaler.pkl"
+    COORDINATION_DIR = f"{SCENARIO_MODELS_DIR}/{FL_SCENARIO}/coordination"
+
+# Server-published federation-wide class weight, built from per-bank
+# label counts only (src/federated/class_weight_coordination.py).
+GLOBAL_CLASS_WEIGHT_PATH = f"{COORDINATION_DIR}/global_class_weight.json"
+SCALER_STATISTICS_PATH = f"{COORDINATION_DIR}/scaler_statistics.json"
+
 # ============================================================
 # Data splitting
 # ============================================================
@@ -153,13 +190,20 @@ TIME_NORMALIZATION_SECONDS = 172800
 # Federated learning
 # ============================================================
 
-NUM_ROUNDS = 20
+# FL_NUM_ROUNDS shortens a dry run; official runs use 20.
+NUM_ROUNDS = int(os.environ.get("FL_NUM_ROUNDS", "20"))
 SERVER_ADDRESS = "127.0.0.1:8080"
 
-# Fixed threshold used ONLY for per-round monitoring metrics during
-# federated training (so round-by-round curves are comparable). The
-# OFFICIAL threshold for the final reported score is chosen on
-# VALIDATION_PATH after training finishes (see evaluate_federated_final.py).
+# Training budget shared by the controlled SGD comparison: Local and
+# Centralized SGD train for up to MAX_EPOCHS passes over their data, the
+# federated model for NUM_ROUNDS rounds of one local pass each. All three
+# keep the epoch/round with the best validation CHECKPOINT_SELECTION_METRIC.
+MAX_EPOCHS = NUM_ROUNDS
+CHECKPOINT_SELECTION_METRIC = "PR-AUC"
+
+# Fixed threshold for the in-sample training metrics each bank reports
+# per round (telemetry only). Official thresholds are chosen on
+# VALIDATION_PATH after training (see src/utils/evaluation.py).
 FEDERATED_MONITOR_THRESHOLD = 0.5
 
 # TLS certificate paths for secure Flower client/server communication
@@ -173,12 +217,15 @@ USE_TLS = True  # certificates generated via scripts/generate_certs.py
 # Model hyperparameters
 # ============================================================
 
+# Chosen by the predetermined 6-configuration validation grid in
+# src/models/tune_sgd.py (best validation PR-AUC; results/tuning/sgd_grid.csv).
+# The top four configurations were within 0.003 PR-AUC of each other.
 SGD_BASE_PARAMS = dict(
     loss="log_loss",
     penalty="l2",
     alpha=0.0001,
     learning_rate="constant",
-    eta0=0.01,
+    eta0=0.001,
     random_state=RANDOM_STATE,
 )
 # class_weight is intentionally NOT set here - it must be computed per
@@ -200,13 +247,23 @@ ISOLATION_FOREST_PARAMS = dict(
 )
 
 # ============================================================
-# Threshold selection (step 10: validation-only, never on test)
+# Threshold selection (validation-only, never on test)
 # ============================================================
 
-CANDIDATE_THRESHOLDS = sorted(set(
-    [round(i / 100, 3) for i in range(5, 100, 5)]
-    + [0.96, 0.97, 0.98, 0.99, 0.993, 0.995, 0.997, 0.998, 0.999, 0.9995]
-))
+# Candidate thresholds come from the validation precision-recall curve
+# (every distinct score), so no fixed list can cap the choice. The
+# official threshold maximises validation F1. The matched-recall
+# analysis instead takes, for every model, the highest threshold whose
+# validation recall is at least MATCHED_RECALL_TARGET, so false-positive
+# rates are compared at (approximately) the same fraud detection rate.
+MATCHED_RECALL_TARGET = 0.75
+
+# Bump when the training/evaluation procedure changes in a way that makes
+# results incomparable with earlier ones. v2: PR-curve thresholds,
+# validation-selected epoch/round, equal data and epoch budget.
+EVALUATION_PROTOCOL_VERSION = "v2"
+
+BOOTSTRAP_ITERATIONS = 2000
 
 # ============================================================
 # Official success criteria (frozen - do not change casually)
@@ -229,8 +286,8 @@ PREPROCESSING_VERSION = "v1"
 # the method is a fixed part of the model's configuration.
 CLASS_WEIGHT_METHOD = "sqrt_dampened_balanced"
 
-MODEL_REGISTRY_DIR = "models/registry"
-VERSION_INDEX_PATH = "models/registry/version_index.json"
+MODEL_REGISTRY_DIR = f"{MODELS_DIR}/registry"
+VERSION_INDEX_PATH = f"{MODEL_REGISTRY_DIR}/version_index.json"
 
 # Two training runs with an identical config fingerprint are treated
 # as the SAME version (no new files created). If their F1 differs by

@@ -4,7 +4,7 @@ Builds the scenario summaries and cross-scenario comparison.
 Reads, for each scenario:
   results/scenarios/<mode>/partition_stats or manifest (partition statistics)
   results/scenarios/<mode>/federated_final_metrics.json (common test metrics)
-  results/scenarios/<mode>/federated_results.csv (per-round monitoring)
+  results/scenarios/<mode>/federated_results.csv (per-round validation curve)
   models/scenarios/<mode>/ (model reference only)
 
 Writes:
@@ -34,7 +34,8 @@ from config.config import (
     SGD_BASE_PARAMS,
     CLASS_WEIGHT_METHOD,
     PREPROCESSING_VERSION,
-    FEDERATED_MONITOR_THRESHOLD,
+    EVALUATION_PROTOCOL_VERSION,
+    CHECKPOINT_SELECTION_METRIC,
     SCENARIO_DATA_DIR,
     SCENARIO_RESULTS_DIR,
     SEED_TAG,
@@ -75,6 +76,7 @@ def model_version(mode):
         "num_clients": NUM_CLIENTS,
         "num_rounds": NUM_ROUNDS,
         "preprocessing_version": PREPROCESSING_VERSION,
+        "evaluation_protocol": EVALUATION_PROTOCOL_VERSION,
     }
     return f"{mode}-{compute_config_fingerprint(snapshot)}"
 
@@ -102,10 +104,12 @@ def write_summary(mode, stats, metrics):
             "clients": NUM_CLIENTS,
             "federated_rounds": NUM_ROUNDS,
             "aggregation": "FedAvg, sample-weighted, deterministic client order",
-            "monitor_threshold": FEDERATED_MONITOR_THRESHOLD,
-            "official_threshold_policy": "selected on validation, scored once on common test",
+            "round_selection": f"best validation {CHECKPOINT_SELECTION_METRIC}",
+            "official_threshold_policy": "validation F1-optimal on the precision-recall curve, scored once on common test",
+            "evaluation_protocol": EVALUATION_PROTOCOL_VERSION,
         },
         "rounds_completed": int(rounds["Round"].max()),
+        "selected_round": metrics.get("Selected Round"),
         "final_metrics": metrics,
         "model_version": model_version(mode),
         "data_locality": "Raw records stayed in each institution; only model parameters and aggregate metrics were sent.",
@@ -143,7 +147,9 @@ def main():
                 "Precision": r["Precision"],
                 "Recall": r["Recall"],
                 "False Positive Rate": r["False Positive Rate"],
+                "PR-AUC": r.get("PR-AUC"),
                 "Loss": r.get("Loss"),
+                "Selected": bool(r.get("Selected", False)),
             })
 
     for row in comparison_rows:

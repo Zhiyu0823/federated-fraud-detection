@@ -1,20 +1,29 @@
 """
-Local-only SGD baseline (step 5 of "start now" / step 7 of the restart
-plan) - one independent SGDClassifier per simulated bank, trained ONLY
-on that bank's training partition, using the shared scaler and the
-shared validation set for threshold selection, evaluated once on the
-shared common_test set.
+Local-only SGD baseline - one independent SGDClassifier per simulated
+bank, trained ONLY on that bank's training partition, using the shared
+scaler and the shared validation set for epoch and threshold selection,
+evaluated once on the shared common_test set.
 
-This is part of the CONTROLLED comparison: Local SGD vs Centralized SGD
-vs Federated SGD all use the same algorithm, preprocessing, and splits,
-so differences in results reflect the training paradigm, not the model.
+Part of the CONTROLLED comparison (Local vs Centralized vs Federated SGD).
+The three share the classifier, hyperparameters, class-weight method,
+preprocessing, initial parameters, training budget (one pass per
+epoch/round, at most MAX_EPOCHS), epoch/round selection rule and
+threshold procedure (src/models/sgd_training.py). They differ in the
+training paradigm - which data each model learns from, and FedAvg
+averaging between passes for the federated model.
+
+Writes to FL_RESULTS_DIR (results/ for the official run, the scenario
+folder for multi-seed runs):
+  local_sgd_results.csv                  per bank + pooled baseline (official thresholds)
+  local_sgd_matched_recall_results.csv   per bank + pooled, matched-recall thresholds
+  local_sgd_epoch_history.csv            validation curve per bank and epoch
+  test_scores/local_sgd_<bank>.npz       test scores for paired bootstrap
 """
 
 import os
 import sys
 
 import pandas as pd
-from sklearn.linear_model import SGDClassifier
 
 sys.path.insert(
     0,
@@ -25,62 +34,73 @@ from config.config import (
     BANK_TRAIN_PATHS,
     VALIDATION_PATH,
     COMMON_TEST_PATH,
-    SGD_BASE_PARAMS,
-    RESULTS_DIR,
+    FL_RESULTS_DIR,
     SHARED_SCALER_PATH,
 )
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.imbalance import compute_dampened_class_weight
+from src.models.sgd_training import bank_stream, train_with_validation
 from src.utils.evaluation import (
-    metrics_from_predictions,
-    select_best_threshold,
+    evaluate_operating_points,
+    fraud_scores,
+    score_scale,
     pool_confusion_counts,
     save_results,
+    save_test_scores,
 )
 
 
-def main():
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+def _pooled(rows, label):
+    pooled = pool_confusion_counts(rows)
+    pooled["Model"] = label
+    pooled["Threshold"] = "N/A"
+    pooled["Selected Epoch"] = "N/A"
+    return pooled
 
+
+def main():
     scaler = load_scaler(SHARED_SCALER_PATH)
 
     X_val, y_val = transform(pd.read_csv(VALIDATION_PATH), scaler)
     X_test, y_test = transform(pd.read_csv(COMMON_TEST_PATH), scaler)
 
-    results = []
+    official_rows, matched_rows, history_rows = [], [], []
 
     for bank_name, train_path in BANK_TRAIN_PATHS.items():
         print(f"\nTraining Local SGD for {bank_name}...")
 
         X_train, y_train = transform(pd.read_csv(train_path), scaler)
 
-        class_weight = compute_dampened_class_weight(y_train)
-        model = SGDClassifier(**SGD_BASE_PARAMS, class_weight=class_weight)
-        model.fit(X_train, y_train)
+        model, best_epoch, history = train_with_validation(
+            compute_dampened_class_weight(y_train),
+            X_train, y_train, X_val, y_val,
+            stream=bank_stream(bank_name),
+        )
+        history_rows += [{"Bank": bank_name, **row, "Selected": row["Epoch"] == best_epoch} for row in history]
 
-        y_prob_val = model.predict_proba(X_val)[:, 1]
-        threshold = select_best_threshold(y_val, y_prob_val)
-
-        y_prob_test = model.predict_proba(X_test)[:, 1]
-        row = metrics_from_predictions(
-            y_test,
-            y_prob_test,
-            threshold,
-            model_name=f"{bank_name} Local SGD",
+        score_test = fraud_scores(model, X_test)
+        official, matched = evaluate_operating_points(
+            y_val, fraud_scores(model, X_val), y_test, score_test,
+            model_name=f"{bank_name} Local SGD", scale=score_scale(model),
+        )
+        for row in (official, matched):
+            row["Selected Epoch"] = best_epoch
+        save_test_scores(
+            os.path.join(FL_RESULTS_DIR, "test_scores", f"local_sgd_{bank_name}.npz"),
+            score_test, official, matched,
         )
 
-        print(f"{bank_name}: threshold={threshold}, F1={row['F1-score']}")
+        print(f"{bank_name}: epoch={best_epoch}, threshold={official['Threshold']:.4f} (log-odds), F1={official['F1-score']}")
 
-        results.append(row)
+        official_rows.append(official)
+        matched_rows.append(matched)
 
-    pooled = pool_confusion_counts(results)
-    pooled["Model"] = "Local SGD (pooled baseline)"
-    pooled["Threshold"] = "N/A"
-    results.append(pooled)
+    official_rows.append(_pooled(official_rows, "Local SGD (pooled baseline)"))
+    matched_rows.append(_pooled(matched_rows, "Local SGD (pooled baseline)"))
 
-    results_df = save_results(
-        results, os.path.join(RESULTS_DIR, "local_sgd_results.csv")
-    )
+    results_df = save_results(official_rows, os.path.join(FL_RESULTS_DIR, "local_sgd_results.csv"))
+    save_results(matched_rows, os.path.join(FL_RESULTS_DIR, "local_sgd_matched_recall_results.csv"))
+    save_results(history_rows, os.path.join(FL_RESULTS_DIR, "local_sgd_epoch_history.csv"))
 
     print("\nLocal SGD Results")
     print(results_df.to_string(index=False))

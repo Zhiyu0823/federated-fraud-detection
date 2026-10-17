@@ -32,3 +32,16 @@ def compute_dampened_class_weight(y_train):
         0: 1.0,
         1: float(np.sqrt(ratio)),
     }
+
+
+def dampened_class_weight_from_counts(legitimate_count, fraud_count):
+    """
+    Same weight as compute_dampened_class_weight, from label counts alone
+    ("balanced" weights are n / (2 * n_class), so their ratio is
+    n_legitimate / n_fraud). Lets a federation-wide weight be built from
+    per-bank counts without any bank sharing its labels.
+    """
+    return {
+        0: 1.0,
+        1: float(np.sqrt(legitimate_count / fraud_count)),
+    }

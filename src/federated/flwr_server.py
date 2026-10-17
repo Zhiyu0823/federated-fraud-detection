@@ -1,3 +1,4 @@
+import glob
 import os
 import sys
 
@@ -21,6 +22,7 @@ from config.config import (
     FEATURE_COLUMNS,
     FL_RESULTS_DIR,
     FL_MODELS_DIR,
+    FL_CHECKPOINT_DIR,
     USE_TLS,
     TLS_SERVER_CERT_PATH,
     TLS_SERVER_KEY_PATH,
@@ -31,6 +33,7 @@ from config.config import (
 from src.utils.evaluation import metrics_from_confusion_counts
 from src.utils.logging_utils import log_communication_event, log_audit_event
 from src.utils.client_auth import load_client_keys, verify_update
+from src.models.sgd_training import neutral_initial_parameters
 
 CLIENT_KEYS = load_client_keys()
 
@@ -39,32 +42,29 @@ def build_deterministic_initial_parameters():
     """
     Without this, Flower asks an ARBITRARY connected client for its
     parameters to seed round 1 - and which client answers first is a
-    network/timing race, not something fixed across runs. Each
-    client's dummy-init uses a slightly different class_weight
-    (computed from that bank's own, slightly different local fraud
-    rate), so whichever client wins the race seeds the model from a
-    slightly different starting point, and that gap compounds over
-    20 rounds. Building a single neutral (class_weight-free) seed here
-    removes the race entirely.
+    network/timing race, not something fixed across runs. Seeding from
+    the shared neutral (class_weight-free) parameters removes the race,
+    and gives the federated model the same starting point as the Local
+    and Centralized SGD baselines (src/models/sgd_training.py).
     """
 
-    seed_model = SGDClassifier(**SGD_BASE_PARAMS)
-
-    dummy_x = np.zeros((2, NUMBER_OF_FEATURES), dtype=np.float32)
-    dummy_y = np.array([0, 1], dtype=np.int64)
-    seed_model.partial_fit(dummy_x, dummy_y, classes=np.array([0, 1]))
-
-    return ndarrays_to_parameters(
-        [seed_model.coef_.copy(), seed_model.intercept_.copy()]
-    )
+    return ndarrays_to_parameters(neutral_initial_parameters(NUMBER_OF_FEATURES))
 
 NUMBER_OF_FEATURES = len(FEATURE_COLUMNS)
 
-RESULTS_PATH = os.path.join(FL_RESULTS_DIR, "federated_results.csv")
-MODEL_PATH = os.path.join(FL_MODELS_DIR, "federated_global_sgd.pkl")
+# In-sample training metrics reported by the banks each round (telemetry).
+# The validation curve per round, used for model selection, is written to
+# federated_results.csv by the evaluation step from the saved checkpoints.
+TRAINING_METRICS_PATH = os.path.join(FL_RESULTS_DIR, "federated_training_metrics.csv")
+
+
+def checkpoint_path(server_round):
+    return os.path.join(FL_CHECKPOINT_DIR, f"global_round_{int(server_round):02d}.pkl")
+
 
 os.makedirs(FL_RESULTS_DIR, exist_ok=True)
 os.makedirs(FL_MODELS_DIR, exist_ok=True)
+os.makedirs(FL_CHECKPOINT_DIR, exist_ok=True)
 
 
 # ============================================================
@@ -111,14 +111,10 @@ def rebuild_federated_model(parameter_arrays):
             "Expected at least two parameter arrays: coef_ and intercept_."
         )
 
-    model = SGDClassifier(
-        loss="log_loss",
-        penalty="l2",
-        alpha=0.0001,
-        learning_rate="constant",
-        eta0=0.01,
-        random_state=42,
-    )
+    # Same configuration the banks train with; only coef_/intercept_
+    # matter for prediction, but the saved model should describe itself
+    # correctly.
+    model = SGDClassifier(**SGD_BASE_PARAMS)
 
     dummy_x = np.zeros((2, NUMBER_OF_FEATURES), dtype=np.float64)
     dummy_y = np.array([0, 1], dtype=np.int64)
@@ -157,10 +153,12 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
     """
     Custom FedAvg strategy that:
 
-    1. Saves a versioned global model + metadata after every round
-       (step 20).
-    2. Saves aggregated (pooled, not averaged) evaluation metrics
-       after every round.
+    1. Keeps every round's global model as a checkpoint
+       (checkpoints/global_round_NN.pkl). The final model is chosen
+       from these on validation data after training, and only then
+       registered as a version (evaluate_federated_final.py).
+    2. Saves aggregated (pooled, not averaged) in-sample training
+       metrics after every round.
     3. Writes communication-log and audit-log entries so that data
        locality / Objective 3 can be checked programmatically
        (steps 17-19).
@@ -239,13 +237,12 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             parameter_arrays = parameters_to_ndarrays(aggregated_parameters)
             federated_model = rebuild_federated_model(parameter_arrays)
 
-            # Only the plain "current/working" model is saved per round.
-            # Real versioning (meaningful config changes, metadata,
-            # reproducibility checks) happens once after training
-            # finishes and the model is officially evaluated - see
+            # Every round is kept. Selecting and registering the final
+            # model happens after training, on validation data - see
             # src/federated/evaluate_federated_final.py and
             # src/utils/model_registry.py.
-            joblib.dump(federated_model, MODEL_PATH)
+            path = checkpoint_path(server_round)
+            joblib.dump(federated_model, path)
 
             log_audit_event(
                 "MODEL_AGGREGATED",
@@ -255,7 +252,7 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             log_audit_event(
                 "GLOBAL_MODEL_SAVED",
                 round_number=server_round,
-                details=f"file={os.path.basename(MODEL_PATH)}",
+                details=f"file={os.path.basename(path)}",
             )
 
             print(f"\nRound {server_round}: Global federated model updated")
@@ -297,7 +294,7 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             row = {
                 "Round": server_round,
                 "Model": "Federated SGD Logistic Regression",
-                "Threshold": "monitor-only",
+                "Threshold": f"in-sample {FEDERATED_MONITOR_THRESHOLD}",
                 "Accuracy": aggregated_metrics.get("Accuracy", 0),
                 "Precision": aggregated_metrics.get("Precision", 0),
                 "Recall": aggregated_metrics.get("Recall", 0),
@@ -313,18 +310,18 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             self.round_results.append(row)
 
             results_df = pd.DataFrame(self.round_results)
-            results_df.to_csv(RESULTS_PATH, index=False)
+            results_df.to_csv(TRAINING_METRICS_PATH, index=False)
 
             log_audit_event(
                 "MODEL_EVALUATED",
                 round_number=server_round,
                 details=(
-                    f"monitoring_F1={row['F1-score']}, monitoring_FPR={row['False Positive Rate']}, "
-                    f"threshold={FEDERATED_MONITOR_THRESHOLD}"
+                    f"training_F1={row['F1-score']}, training_FPR={row['False Positive Rate']}, "
+                    f"threshold={FEDERATED_MONITOR_THRESHOLD}, data=in-sample"
                 ),
             )
 
-            print("\nAggregated Federated Evaluation (pooled, monitor-only threshold)")
+            print("\nAggregated Federated Training Metrics (pooled, in-sample)")
             print(results_df.tail(1).to_string(index=False))
 
         return aggregated_loss, aggregated_metrics
@@ -354,7 +351,12 @@ strategy = SaveMetricsAndModelStrategy(
 if __name__ == "__main__":
     print("Starting Flower Federated Learning Server...")
     print(f"Waiting for {NUM_CLIENTS} clients: Bank A, Bank B, Bank C")
-    print(f"The latest global model will be saved to {MODEL_PATH}")
+    print(f"Every round's global model will be saved to {FL_CHECKPOINT_DIR}")
+
+    # Checkpoints from an earlier (possibly longer) run must not be
+    # mistaken for this run's rounds during model selection.
+    for stale in glob.glob(os.path.join(FL_CHECKPOINT_DIR, "global_round_*.pkl")):
+        os.remove(stale)
 
     certificates = None
     if USE_TLS:

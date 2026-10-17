@@ -90,11 +90,10 @@ def _load_model_safely(path, label):
 
 
 def _get_federated_threshold():
-    if not os.path.exists(FEDERATED_FINAL_RESULTS_PATH):
-        return 0.5
+    """(log-odds threshold used for the decision, probability for display)."""
+    from src.api.phase1_routes import _decision_threshold
 
-    results = pd.read_csv(FEDERATED_FINAL_RESULTS_PATH)
-    return float(results.iloc[0]["Threshold"])
+    return _decision_threshold()
 
 
 # ============================================================
@@ -170,8 +169,8 @@ def predict(transaction: TransactionInput):
     X = scaler.transform(engineered[FEATURE_COLUMNS]).astype("float32")
 
     fraud_probability = float(model.predict_proba(X)[:, 1][0])
-    threshold = _get_federated_threshold()
-    prediction = int(fraud_probability >= threshold)
+    threshold_log_odds, threshold = _get_federated_threshold()
+    prediction = int(float(model.decision_function(X)[0]) >= threshold_log_odds)
 
     return {
         "success": True,

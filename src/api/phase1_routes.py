@@ -257,6 +257,8 @@ AUDIT_DETAIL_LABELS = {
     "FPR": "Monitoring FPR",
     "monitoring_F1": "Monitoring F1",
     "monitoring_FPR": "Monitoring FPR",
+    "training_F1": "Training F1 (in-sample)",
+    "training_FPR": "Training FPR (in-sample)",
     "official_F1": "Official F1",
     "official_FPR": "Official FPR",
     "examples": "Training records",
@@ -576,10 +578,25 @@ def training_config():
 # ============================================================
 
 def _decision_threshold():
+    """
+    (threshold on the model's log-odds, probability equivalent for display).
+    Protocol v2 results store the threshold in log-odds ("Score" column),
+    because predicted probabilities saturate at 1.0; v1 results stored a
+    probability, converted here.
+    """
     path = os.path.join(RESULTS_DIR, "federated_final_results.csv")
-    if os.path.exists(path):
-        return float(pd.read_csv(path).iloc[0]["Threshold"])
-    return 0.5
+    if not os.path.exists(path):
+        return 0.0, 0.5
+    row = pd.read_csv(path).iloc[0]
+    if row.get("Score") == "log-odds":
+        return float(row["Threshold"]), float(row["Threshold (probability)"])
+    probability = float(row["Threshold"])
+    log_odds = float(np.log(probability / (1 - probability))) if probability < 1 else np.inf
+    return log_odds, probability
+
+
+def _json_number(value):
+    return round(float(value), 6) if np.isfinite(value) else None
 
 
 def _selected_model_version():
@@ -611,7 +628,10 @@ def _score_features(features):
 
     federated = joblib.load(FEDERATED_MODEL_PATH)
     probabilities = federated.predict_proba(X)[:, 1]
-    threshold = _decision_threshold()
+    # Decisions and ranking use the log-odds: probabilities of the most
+    # suspicious transactions are all exactly 1.0 in floating point.
+    log_odds = federated.decision_function(X)
+    threshold_log_odds, threshold = _decision_threshold()
 
     # The Isolation Forest file is a pipeline with its own preprocessing,
     # so it takes the raw features.
@@ -619,7 +639,7 @@ def _score_features(features):
     is_anomaly = isolation.predict(features) == -1
     anomaly_scores = -isolation.decision_function(features)
 
-    is_fraud = probabilities >= threshold
+    is_fraud = log_odds >= threshold_log_odds
 
     # Review priority combines the two independent signals for an analyst:
     # the federated (supervised) decision outranks the anomaly flag.
@@ -631,7 +651,9 @@ def _score_features(features):
         "X": X,
         "model": federated,
         "probabilities": probabilities,
+        "log_odds": log_odds,
         "threshold": threshold,
+        "threshold_log_odds": threshold_log_odds,
         "is_fraud": is_fraud,
         "is_anomaly": is_anomaly,
         "anomaly_scores": anomaly_scores,
@@ -784,7 +806,7 @@ async def predict_batch(
     # dataset) would produce a ~40 MB response the browser cannot render.
     # Return the summary over all rows plus only the highest-priority rows.
     if len(df) > MAX_RETURNED_ROWS:
-        order = np.lexsort((-probabilities, priority_rank))[:MAX_RETURNED_ROWS]
+        order = np.lexsort((-scored["log_odds"], priority_rank))[:MAX_RETURNED_ROWS]
     else:
         order = np.arange(len(df))
 
@@ -819,6 +841,7 @@ async def predict_batch(
         "model_version": f"Federated SGD {_selected_model_version()}",
         "anomaly_detector": "Isolation Forest",
         "threshold": threshold,
+        "threshold_log_odds": _json_number(scored["threshold_log_odds"]),
         "rows_scored": len(df),
         "fraud_count": int(is_fraud.sum()),
         "anomaly_count": int(is_anomaly.sum()),
@@ -908,6 +931,7 @@ def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud
         "outcome": _outcome(actual, is_fraud),
         "fraud_probability": round(float(scored["probabilities"][0]), 6),
         "threshold": scored["threshold"],
+        "threshold_log_odds": _json_number(scored["threshold_log_odds"]),
         "anomaly_flag": bool(scored["is_anomaly"][0]),
         "anomaly_score": round(float(scored["anomaly_scores"][0]), 6),
         "review_priority": REVIEW_PRIORITIES[scored["priority_rank"][0]],

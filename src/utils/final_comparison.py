@@ -21,6 +21,7 @@ sys.path.insert(
 from config.config import RESULTS_DIR
 
 OUTPUT_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_v2.csv")
+MATCHED_OUTPUT_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_matched_recall.csv")
 
 COLUMNS = [
     "Model",
@@ -39,21 +40,21 @@ def _read(name):
     return pd.read_csv(os.path.join(RESULTS_DIR, name))
 
 
-def main():
-    local_sgd = _read("local_sgd_results.csv")
+def _combine(suffix, federated_file):
+    local_sgd = _read(f"local_sgd{suffix}")
     local_sgd_pooled = local_sgd[
         local_sgd["Model"] == "Local SGD (pooled baseline)"
     ]
 
-    centralized_sgd = _read("centralized_sgd_results.csv")
-    federated_final = _read("federated_final_results.csv")
+    centralized_sgd = _read(f"centralized_sgd{suffix}")
+    federated_final = _read(federated_file)
 
-    local_rf = _read("local_rf_results.csv")
+    local_rf = _read(f"local_rf{suffix}")
     local_rf_pooled = local_rf[
         local_rf["Model"] == "Local RF (pooled baseline)"
     ]
 
-    centralized_rf = _read("centralized_rf_results.csv")
+    centralized_rf = _read(f"centralized_rf{suffix}")
 
     combined = pd.concat(
         [
@@ -70,12 +71,21 @@ def main():
         if col not in combined.columns:
             combined[col] = "N/A"
 
-    combined = combined[COLUMNS].fillna("N/A")
+    return combined[COLUMNS].fillna("N/A")
 
+
+def main():
+    combined = _combine("_results.csv", "federated_final_results.csv")
     combined.to_csv(OUTPUT_PATH, index=False)
-
     print(f"Saved {OUTPUT_PATH}")
     print(combined.to_string(index=False))
+
+    # Same models, each at the threshold reaching the target recall on
+    # validation (sensitivity analysis for the FPR comparison).
+    matched = _combine("_matched_recall_results.csv", "federated_matched_recall_results.csv")
+    matched.to_csv(MATCHED_OUTPUT_PATH, index=False)
+    print(f"\nSaved {MATCHED_OUTPUT_PATH}")
+    print(matched.to_string(index=False))
 
 
 if __name__ == "__main__":

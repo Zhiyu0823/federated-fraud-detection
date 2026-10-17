@@ -48,6 +48,9 @@ from config.config import (
     PARTITION_MODE,
     PREPROCESSING_VERSION,
     REPRODUCIBILITY_F1_TOLERANCE,
+    EVALUATION_PROTOCOL_VERSION,
+    CHECKPOINT_SELECTION_METRIC,
+    RUN_ID,
 )
 
 
@@ -65,7 +68,14 @@ def build_config_snapshot():
         "num_rounds": NUM_ROUNDS,
         "partition_mode": PARTITION_MODE,
         "preprocessing_version": PREPROCESSING_VERSION,
+        "evaluation_protocol": EVALUATION_PROTOCOL_VERSION,
+        "round_selection": f"best validation {CHECKPOINT_SELECTION_METRIC}",
     }
+
+
+def _protocol(record):
+    # Versions registered before the protocol was recorded used v1.
+    return record.get("evaluation_protocol", "v1")
 
 
 def compute_config_fingerprint(config_snapshot):
@@ -112,7 +122,7 @@ def _write_metadata_file(record):
         json.dump(record, f, indent=2)
 
 
-def register_training_run(model, metrics, description=""):
+def register_training_run(model, metrics, description="", selected_round=None):
     """
     Call once, after a training run finishes AND the model has been
     officially evaluated (threshold chosen on validation, scored on
@@ -138,6 +148,8 @@ def register_training_run(model, metrics, description=""):
 
     rerun_entry = {
         "timestamp": timestamp,
+        "run_id": RUN_ID or None,
+        "selected_round": selected_round,
         "f1_score": metrics["F1-score"],
         "false_positive_rate": metrics["False Positive Rate"],
     }
@@ -178,6 +190,10 @@ def register_training_run(model, metrics, description=""):
         "config_fingerprint": fingerprint,
         **config_snapshot,
         "threshold": metrics["Threshold"],
+        # v1 thresholds were probabilities; v2 SGD thresholds are log-odds.
+        "threshold_scale": metrics.get("Score", "probability"),
+        "threshold_probability": metrics.get("Threshold (probability)", metrics["Threshold"]),
+        "selected_round": selected_round,
         "f1_score": metrics["F1-score"],
         "false_positive_rate": metrics["False Positive Rate"],
         "roc_auc": metrics.get("ROC-AUC"),
@@ -201,17 +217,20 @@ def update_best_pointer():
     """
     Copies whichever registered version has the highest F1 (tie-break:
     lower FPR) to federated_global_sgd_best.{joblib,metadata.json} and
-    records it in the index as `selected_best_version`.
+    records it in the index as `selected_best_version`. Only versions
+    evaluated under the current EVALUATION_PROTOCOL_VERSION compete:
+    scores from an older protocol are not comparable.
     """
 
     index = load_index()
 
-    if not index["versions"]:
-        print("No versions registered yet.")
+    candidates = [v for v in index["versions"] if _protocol(v) == EVALUATION_PROTOCOL_VERSION]
+    if not candidates:
+        print(f"No versions registered under evaluation protocol {EVALUATION_PROTOCOL_VERSION} yet.")
         return None
 
     best = max(
-        index["versions"],
+        candidates,
         key=lambda v: (v["f1_score"], -v["false_positive_rate"]),
     )
 
