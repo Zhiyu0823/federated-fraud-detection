@@ -266,9 +266,13 @@ export default function Prediction() {
         <h3>Batch {mode === "evaluation" ? "evaluation" : "prediction"}</h3>
         <div className="callout-list callout-text">
           <strong>Supported input schema:</strong> Time, V1–V28 and Amount. V1–V28 are anonymised PCA components
-          from Dataset 1, so ordinary bank transactions cannot be converted directly into this representation. This
-          page demonstrates scoring for transactions already in the supported feature space.
+          from the public credit card fraud dataset, so ordinary bank transactions cannot be converted directly into this
+          representation. This page demonstrates scoring for transactions already in the supported feature space.
           <div className="schema-optional">{modeInfo.schemaNote}</div>
+          <div className="schema-optional">
+            In a real deployment, each institution would retrain the model on its own transaction features using the same
+            federated framework.
+          </div>
         </div>
 
         <div className="action-row">
@@ -277,6 +281,9 @@ export default function Prediction() {
           </button>
           <a className="button-link" href={modeInfo.sampleUrl} download>
             Download sample CSV
+          </a>
+          <a className="button-link" href={api.templateUrl(mode)} download>
+            Download blank template
           </a>
           <span className="muted">{modeInfo.sampleNote}</span>
         </div>

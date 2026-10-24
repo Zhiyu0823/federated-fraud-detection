@@ -118,4 +118,6 @@ export const api = {
     });
   },
   testTransaction: (kind) => request(`/predict/test-transaction?kind=${kind}`),
+  // Header-only CSV in the model's column order, built by the backend.
+  templateUrl: (mode) => `${BASE_URL}/predict/template?mode=${mode}`,
 };

@@ -786,6 +786,92 @@ def _read_upload(file):
     return df, None
 
 
+# Column names that suggest an ordinary (raw) transaction export rather than
+# the anonymised feature space the model accepts. Matched as whole words in
+# the lower-cased column name (e.g. "merchant", "trans_category", "oldbalanceOrg").
+RAW_FIELD_HINTS = (
+    "merchant", "category", "city", "state", "zip", "street", "country", "balance", "type",
+    "name", "gender", "job", "dob", "lat", "long", "card", "cc_num", "trans_date", "unix_time",
+    "step", "amt", "isfraud",
+)
+MAX_ROWS_LISTED = 5
+TEMPLATE_HINT = 'Download the blank template ("Download blank template") for the exact column order.'
+SCHEMA_HINT = "See the supported input schema note above the upload box."
+
+
+def _row_numbers(mask):
+    """1-based data-row numbers (row 1 = first row under the header) of the first rows flagged."""
+    rows = [int(i) + 1 for i in np.flatnonzero(np.asarray(mask))[:MAX_ROWS_LISTED]]
+    more = int(np.asarray(mask).sum()) - len(rows)
+    return ", ".join(map(str, rows)) + (f" and {more} more" if more > 0 else "")
+
+
+def _looks_like_raw_field(column):
+    import re
+
+    words = set(re.split(r"[^a-z]+", str(column).lower()))
+    lowered = str(column).lower()
+    return any(hint in words or (len(hint) > 4 and hint in lowered) for hint in RAW_FIELD_HINTS)
+
+
+def _validate_upload(df, mode):
+    """
+    Returns None if the upload can be scored, else one actionable message:
+    what is wrong, where (columns / row numbers), and what to do about it.
+    """
+    missing = [c for c in FEATURE_COLUMNS if c not in df.columns]
+    if missing:
+        raw_like = [c for c in df.columns if c not in FEATURE_COLUMNS and _looks_like_raw_field(c)]
+        missing_text = ", ".join(missing[:8]) + (f" and {len(missing) - 8} more" if len(missing) > 8 else "")
+        if raw_like:
+            return (
+                f"This file looks like raw transaction data (columns such as {', '.join(map(str, raw_like[:5]))}). "
+                f"Raw transaction fields are not supported: the model only accepts {', '.join(FEATURE_COLUMNS[:1])}, "
+                f"V1–V28 and {FEATURE_COLUMNS[-1]}, the anonymised features of the public credit card fraud dataset. "
+                f"Missing required columns: {missing_text}. {SCHEMA_HINT}"
+            )
+        return f"Missing required columns: {missing_text}. {TEMPLATE_HINT}"
+
+    features = df[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
+    bad = [c for c in FEATURE_COLUMNS if features[c].isna().any()]
+    if bad:
+        details = "; ".join(f"{c} (rows {_row_numbers(features[c].isna())})" for c in bad[:5])
+        extra = f"; {len(bad) - 5} more columns" if len(bad) > 5 else ""
+        return (
+            f"Non-numeric or blank values in {details}{extra}. Every feature value must be a number; "
+            "fix or remove these rows and upload again. Row 1 is the first row under the header."
+        )
+
+    if mode == "evaluation":
+        if TARGET_COLUMN not in df.columns:
+            return (
+                f"Evaluation Mode needs a {TARGET_COLUMN} column (0 = legitimate, 1 = fraud). Add it, or switch to "
+                f"Prediction Mode to score unlabelled transactions. {TEMPLATE_HINT}"
+            )
+        labels = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
+        invalid = ~labels.isin([0, 1])
+        if invalid.any():
+            return (
+                f"The {TARGET_COLUMN} column must be 0 (legitimate) or 1 (fraud) in every row; "
+                f"invalid or blank in rows {_row_numbers(invalid)}. Row 1 is the first row under the header."
+            )
+    return None
+
+
+@router.get("/predict/template")
+def predict_template(mode: str = Query("prediction", pattern="^(prediction|evaluation)$")):
+    """
+    Header-only CSV in the column order the model expects: optional
+    transaction_id, then the model features, then Class in Evaluation Mode.
+    """
+    columns = [ID_COLUMN, *FEATURE_COLUMNS] + ([TARGET_COLUMN] if mode == "evaluation" else [])
+    return Response(
+        content=",".join(columns) + "\n",
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="blank_template_{mode}.csv"'},
+    )
+
+
 def _transaction_ids(df):
     """Uses the optional transaction_id column for display; blanks fall back to a generated ID."""
     generated = [f"TXN-{index + 1:06d}" for index in range(len(df))]
@@ -832,44 +918,12 @@ async def predict_batch(
     if error_response:
         return error_response
 
-    missing = [c for c in FEATURE_COLUMNS if c not in df.columns]
-    if missing:
-        return JSONResponse(
-            status_code=422,
-            content={"success": False, "error": f"Missing required columns: {missing}"},
-        )
+    problem = _validate_upload(df, mode)
+    if problem:
+        return JSONResponse(status_code=422, content={"success": False, "error": problem})
 
     features = df[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
-    bad_columns = [c for c in FEATURE_COLUMNS if features[c].isna().any()]
-    if bad_columns:
-        return JSONResponse(
-            status_code=422,
-            content={"success": False, "error": f"Non-numeric or missing values in: {bad_columns}"},
-        )
-
-    actual = None
-    if mode == "evaluation":
-        if TARGET_COLUMN not in df.columns:
-            return JSONResponse(
-                status_code=422,
-                content={
-                    "success": False,
-                    "error": (
-                        f"Evaluation Mode needs a {TARGET_COLUMN} column (0 = legitimate, 1 = fraud). "
-                        "To score unlabelled transactions, switch to Prediction Mode."
-                    ),
-                },
-            )
-        labels = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
-        if not labels.isin([0, 1]).all():
-            return JSONResponse(
-                status_code=422,
-                content={
-                    "success": False,
-                    "error": f"The {TARGET_COLUMN} column must contain only 0 or 1 in every row.",
-                },
-            )
-        actual = labels.astype(int).values
+    actual = pd.to_numeric(df[TARGET_COLUMN]).astype(int).values if mode == "evaluation" else None
 
     try:
         scored = _score_features(features)
