@@ -1,5 +1,5 @@
 {
-  "version": "v2",
+  "version": "v1",
   "config_fingerprint": "62bd6bc0eaeee75d",
   "algorithm": "SGDClassifier",
   "hyperparameters": {
@@ -28,7 +28,7 @@
   "pr_auc": 0.698,
   "training_timestamp": "2026-10-17T09:01:26.727201+00:00",
   "description": "Protocol v2: PR-curve log-odds thresholds, equal SGD training, validation-selected round, eta0 0.001",
-  "model_path": "models\\federated_global_sgd_v2.joblib",
+  "model_path": "models\\federated_global_sgd_v1.joblib",
   "rerun_history": [
     {
       "timestamp": "2026-10-17T09:01:26.727201+00:00",
@@ -36,6 +36,15 @@
       "selected_round": 14,
       "f1_score": 0.7935,
       "false_positive_rate": 0.000282
+    },
+    {
+      "timestamp": "2026-10-24T06:35:57.066354+00:00",
+      "run_id": "run_20261024T063407Z",
+      "selected_round": 14,
+      "f1_score": 0.7935,
+      "false_positive_rate": 0.000282,
+      "within_tolerance": true
     }
-  ]
+  ],
+  "renumbered_from": "v2 (renumbered after archiving the protocol-v1 model)"
 }

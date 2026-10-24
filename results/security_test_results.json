@@ -1,0 +1,61 @@
+{
+  "run": "security_test_20261024T064121Z",
+  "rounds_per_test": 2,
+  "all_passed": true,
+  "tests": [
+    {
+      "test": "no_tls",
+      "attack": "Plain (non-TLS) connection to the TLS server",
+      "expected": "connection refused; no update accepted",
+      "passed": true,
+      "observed": "client exit code 1 after 4s, transport error reported: True, updates accepted: 0",
+      "evidence": "logs\\security_tests\\20261024T064121Z\\no_tls\\bank_c_no_tls.log",
+      "timestamp": "2026-10-24T06:41:28.864122+00:00"
+    },
+    {
+      "test": "oversized_update",
+      "attack": "Parameters scaled x1000",
+      "expected": "every bank_c payload rejected (exceeds limit); training continues with the honest banks",
+      "passed": true,
+      "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
+      "evidence": "logs\\security_tests\\20261024T064121Z\\oversized_update\\logs\\audit_log.csv",
+      "timestamp": "2026-10-24T06:41:37.352933+00:00"
+    },
+    {
+      "test": "extra_array",
+      "attack": "Raw transaction rows appended to parameters",
+      "expected": "every bank_c payload rejected (parameter arrays); training continues with the honest banks",
+      "passed": true,
+      "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
+      "evidence": "logs\\security_tests\\20261024T064121Z\\extra_array\\logs\\audit_log.csv",
+      "timestamp": "2026-10-24T06:41:46.464949+00:00"
+    },
+    {
+      "test": "extra_metric",
+      "attack": "Transaction value added to update metrics",
+      "expected": "every bank_c payload rejected (unexpected metric fields); training continues with the honest banks",
+      "passed": true,
+      "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
+      "evidence": "logs\\security_tests\\20261024T064121Z\\extra_metric\\logs\\audit_log.csv",
+      "timestamp": "2026-10-24T06:41:56.672343+00:00"
+    },
+    {
+      "test": "leaky_evaluation",
+      "attack": "Transaction amounts in evaluation metrics",
+      "expected": "every bank_c payload rejected (unexpected metric fields); training continues with the honest banks",
+      "passed": true,
+      "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
+      "evidence": "logs\\security_tests\\20261024T064121Z\\leaky_evaluation\\logs\\audit_log.csv",
+      "timestamp": "2026-10-24T06:42:06.079223+00:00"
+    },
+    {
+      "test": "wrong_key",
+      "attack": "Update signed with another key",
+      "expected": "every bank_c payload rejected (signature verification failed); training continues with the honest banks",
+      "passed": true,
+      "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
+      "evidence": "logs\\security_tests\\20261024T064121Z\\wrong_key\\logs\\audit_log.csv",
+      "timestamp": "2026-10-24T06:42:14.652232+00:00"
+    }
+  ]
+}
