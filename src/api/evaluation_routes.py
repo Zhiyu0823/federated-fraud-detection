@@ -1,0 +1,592 @@
+"""
+Read-only endpoints for the evaluation pages (Overview, Model Comparison).
+
+Evaluation framing: the four non-IID scenarios are the primary evaluation
+setting; IID is the controlled baseline. Every number is read from result
+files and derived here - nothing is hard-coded:
+
+  /evaluation/noniid         results/noniid_local_comparison/<latest run>/summary/
+                             (Local vs Federated vs Centralized, every scenario
+                             and seed, bank-level and pooled, bootstrap CIs)
+  /evaluation/iid-paradigms  batch-2 IID multi-seed results (three paradigms)
+  /evaluation/mlp            MLP extension results (IID, post-hoc extension)
+  /evaluation/privacy        communication log + security test evidence
+
+FPR reductions are recomputed per seed from raw FP/TN counts, then
+summarised as mean ± SD (sample SD) over the seeds.
+"""
+
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+
+sys.path.insert(
+    0,
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
+)
+
+from config.config import (
+    BANK_NAMES,
+    COMMUNICATION_LOG_PATH,
+    MATCHED_RECALL_TARGET,
+    MULTI_SEEDS,
+    NON_IID_LABEL_FRAUD_RATES,
+    NON_IID_SIZE_RATIOS,
+    RESULTS_DIR,
+    TARGET_F1,
+    TARGET_FPR_REDUCTION_PERCENT,
+)
+
+router = APIRouter(prefix="/evaluation")
+
+NONIID_ROOT = os.path.join(RESULTS_DIR, "noniid_local_comparison")
+MULTISEED_ROOT = os.path.join(RESULTS_DIR, "scenarios_multiseed")
+SECURITY_TESTS_PATH = os.path.join(RESULTS_DIR, "security_test_results.json")
+PARTITION_MANIFEST = os.path.join("data", "dataset1", "scenarios_multiseed", "seed_{seed}", "{mode}", "manifest.json")
+
+SCENARIOS = [
+    ("iid", "iid", "IID", "baseline"),
+    ("quantity", "non_iid_quantity", "Quantity skew", "primary"),
+    ("label", "non_iid_label", "Label skew", "primary"),
+    ("feature", "non_iid_feature", "Feature skew", "primary"),
+    ("combined", "non_iid_combined", "Combined skew", "primary"),
+]
+POINTS = {"official": "official", "matched": "matched recall"}
+
+# Rule constants for the bank-level verdicts (not metrics): a mean F1 change
+# of at least this size counts as a gain; at most -NO_GAIN as a loss.
+GAIN_F1 = 0.02
+NO_GAIN_F1 = -0.005
+# Two seeds out of three is the bar for "consistent" bootstrap evidence.
+CONSISTENT_SEEDS = 2
+
+
+def _file_sha256(path):
+    import hashlib
+
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _unavailable(message):
+    return JSONResponse(status_code=503, content={"success": False, "error": message})
+
+
+def _clean(value):
+    if isinstance(value, (np.floating, float)):
+        return None if not np.isfinite(value) else float(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clean(v) for v in value]
+    return value
+
+
+def _ms(values):
+    values = [float(v) for v in values if v is not None and np.isfinite(v)]
+    if not values:
+        return {"mean": None, "sd": None, "n": 0}
+    sd = float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
+    return {"mean": float(np.mean(values)), "sd": sd, "n": len(values)}
+
+
+def _fpr(fp, tn):
+    fp, tn = float(fp), float(tn)
+    return fp / (fp + tn) if fp + tn > 0 else np.nan
+
+
+def _reduction(local_row, fed_row):
+    local, fed = _fpr(local_row["FP"], local_row["TN"]), _fpr(fed_row["FP"], fed_row["TN"])
+    return (local - fed) / local * 100 if local and np.isfinite(local) and local > 0 else np.nan
+
+
+def latest_noniid_run():
+    if not os.path.isdir(NONIID_ROOT):
+        return None
+    runs = sorted(d for d in os.listdir(NONIID_ROOT) if os.path.isdir(os.path.join(NONIID_ROOT, d, "summary")))
+    return runs[-1] if runs else None
+
+
+# ------------------------------------------------------------
+# Partition descriptions (from config and the training manifests)
+# ------------------------------------------------------------
+
+def _scenario_description(key):
+    sizes = "/".join(f"{r * 100:.0f}" for r in NON_IID_SIZE_RATIOS)
+    rates = "/".join(f"{r * 100:.2f}".rstrip("0").rstrip(".") for r in NON_IID_LABEL_FRAUD_RATES)
+    return {
+        "iid": ("Random equal thirds", "Every bank has the same kind of customers and fraud rate (controlled baseline)."),
+        "quantity": (f"{sizes}% of records", "Banks differ only in how much data they hold."),
+        "label": (f"Fraud rate {rates}%", "Banks differ in how common fraud is among their customers."),
+        "feature": ("Split by Amount", "Banks serve low-, mid- and high-value transactions."),
+        "combined": ("All three skews", "Size, fraud rate and transaction value differ together (stress test)."),
+    }[key]
+
+
+def _bank_profiles(mode):
+    """One-line description of each bank from the seed's training manifest."""
+    path = PARTITION_MANIFEST.format(seed=MULTI_SEEDS[0], mode=mode)
+    if not os.path.exists(path):
+        return {bank: None for bank in BANK_NAMES}
+    with open(path) as f:
+        per_bank = json.load(f)["per_bank"]
+    total = sum(v["records"] for v in per_bank.values())
+    overall_rate = sum(v["fraud_records"] for v in per_bank.values()) / total * 100
+    medians = [v["amount"]["median"] for v in per_bank.values()]
+    typical_median = float(np.median(medians))
+    profiles = {}
+    for bank, v in per_bank.items():
+        share = v["records"] / total * 100
+        words = []
+        if share < 25:
+            words.append("small")
+        elif share > 40:
+            words.append("large")
+        median = v["amount"]["median"]
+        if median < typical_median / 3:
+            words.append("low-value")
+        elif median > typical_median * 3:
+            words.append("high-value")
+        if v["fraud_rate_percent"] < overall_rate * 0.6:
+            words.append("few frauds")
+        elif v["fraud_rate_percent"] > overall_rate * 1.3:
+            words.append("many frauds")
+        profiles[bank] = {
+            "description": ", ".join(words) if words else "typical",
+            "share_percent": share, "fraud_rate_percent": v["fraud_rate_percent"],
+            "training_frauds": v["fraud_records"], "amount_median": median,
+        }
+    return profiles
+
+
+# ------------------------------------------------------------
+# /evaluation/noniid
+# ------------------------------------------------------------
+
+def _boot_counts(boot, metric, point, level, bank=None):
+    sub = boot[(boot["metric"] == metric) & (boot["operating point"] == point) & (boot["level"] == level)]
+    if bank is not None:
+        sub = sub[sub["bank"] == bank]
+    return {
+        "favours_federated": int((sub["CI 2.5%"] > 0).sum()) if "F1" in metric or "PR-AUC" in metric else int((sub["CI 97.5%"] < 0).sum()),
+        "favours_local": int((sub["CI 97.5%"] < 0).sum()) if "F1" in metric or "PR-AUC" in metric else int((sub["CI 2.5%"] > 0).sum()),
+        "includes_zero": int(((sub["CI 2.5%"] <= 0) & (sub["CI 97.5%"] >= 0)).sum()),
+        "seeds": int(len(sub)),
+    }
+
+
+def _pooled_point(pooled, boot, point):
+    rows = pooled[pooled["operating point"] == point]
+    fed = rows[rows["model"] == "Federated"].set_index("seed").sort_index()
+    loc = rows[rows["model"].str.startswith("Local")].set_index("seed").sort_index()
+    cen = rows[rows["model"] == "Centralized"].set_index("seed").sort_index()
+    seeds = list(fed.index)
+    reductions = [_reduction(loc.loc[s], fed.loc[s]) for s in seeds]
+    delta_f1 = [fed.loc[s, "F1-score"] - loc.loc[s, "F1-score"] for s in seeds]
+
+    def model(frame, with_auc):
+        out = {
+            "f1": _ms(frame["F1-score"]), "recall": _ms(frame["Recall"]), "precision": _ms(frame["Precision"]),
+            "fpr": _ms([_fpr(r["FP"], r["TN"]) for _, r in frame.iterrows()]), "fp": _ms(frame["FP"]),
+        }
+        if with_auc:
+            out.update({"pr_auc": _ms(frame["PR-AUC"]), "roc_auc": _ms(frame["ROC-AUC"])})
+        return out
+
+    return {
+        "federated": model(fed, True), "local": model(loc, False), "centralized": model(cen, True),
+        "fpr_reduction": {**_ms(reductions), "per_seed": [{"seed": int(s), "value": r} for s, r in zip(seeds, reductions)]},
+        "seeds_meeting_target": int(sum(r >= TARGET_FPR_REDUCTION_PERCENT for r in reductions if np.isfinite(r))),
+        "delta_f1": _ms(delta_f1),
+        "ci_fpr": _boot_counts(boot, "Delta FPR (Federated - Local)", point, "pooled"),
+        "ci_f1": _boot_counts(boot, "Delta F1-score (Federated - Local)", point, "pooled"),
+    }
+
+
+def _bank_point(bank_rows, boot, bank, point):
+    rows = bank_rows[(bank_rows["bank"] == bank) & (bank_rows["operating point"] == point)]
+    fed = rows[rows["model"] == "Federated"].set_index("seed").sort_index()
+    loc = rows[rows["model"] == "Local"].set_index("seed").sort_index()
+    seeds = list(fed.index)
+    reductions = [_reduction(loc.loc[s], fed.loc[s]) for s in seeds]
+    ci_f1 = _boot_counts(boot, "Delta F1-score (Federated - Local)", point, "bank", bank)
+    ci_fpr = _boot_counts(boot, "Delta FPR (Federated - Local)", point, "bank", bank)
+    delta_f1 = _ms(fed["F1-score"] - loc["F1-score"])
+    local_fp, fed_fp = _ms(loc["FP"]), _ms(fed["FP"])
+
+    gain = delta_f1["mean"] is not None and delta_f1["mean"] >= GAIN_F1
+    more_alarms = ci_fpr["favours_local"] >= 1 or (fed_fp["mean"] or 0) > (local_fp["mean"] or 0) + 0.5
+    if ci_f1["favours_federated"] >= CONSISTENT_SEEDS and not more_alarms:
+        verdict = "Significant gain"
+    elif gain and more_alarms:
+        verdict = "Gain, more alarms"
+    elif gain:
+        verdict = "Gain"
+    elif delta_f1["mean"] is not None and delta_f1["mean"] <= NO_GAIN_F1:
+        verdict = "No gain"
+    else:
+        verdict = "Not significant"
+
+    return {
+        "test_frauds": _ms(loc["TP"] + loc["FN"]),
+        "local_f1": _ms(loc["F1-score"]), "federated_f1": _ms(fed["F1-score"]), "delta_f1": delta_f1,
+        "local_fp": local_fp, "federated_fp": fed_fp,
+        "fpr_reduction": {**_ms(reductions), "per_seed": [{"seed": int(s), "value": r} for s, r in zip(seeds, reductions)]},
+        "ci_f1": ci_f1, "ci_fpr": ci_fpr, "verdict": verdict,
+    }
+
+
+def _matched_badge(official, matched):
+    """
+    Reading of the matched-recall result. Returns (badge, reason).
+      Real cost     Federated has more false alarms even at equal recall: every
+                    seed negative with a mean at or below -target, or the
+                    bootstrap favours Local in most seeds.
+      Trade-off     a significant official-threshold FPR cost that disappears
+                    at equal recall: the extra alarms come with extra detection.
+      CI includes 0 no consistent difference.
+    """
+    per_seed = [p["value"] for p in matched["fpr_reduction"]["per_seed"] if p["value"] is not None and np.isfinite(p["value"])]
+    mean = matched["fpr_reduction"]["mean"]
+    boot = matched["ci_fpr"]
+    if boot["favours_local"] >= CONSISTENT_SEEDS:
+        return "Real cost", f"Bootstrap: Federated FPR significantly higher in {boot['favours_local']}/{boot['seeds']} seeds at equal recall."
+    if per_seed and all(v < 0 for v in per_seed) and mean <= -TARGET_FPR_REDUCTION_PERCENT:
+        return "Real cost", (f"More false alarms at equal recall in all {len(per_seed)} seeds; "
+                             f"per-seed bootstrap CIs include 0 in {boot['includes_zero']}/{boot['seeds']}.")
+    if official["ci_fpr"]["favours_local"] >= 1 and boot["favours_local"] == 0:
+        return "Trade-off", ("Significant FPR cost at the official threshold, gone at equal recall: "
+                             "the extra alarms come with extra fraud detected.")
+    return "CI includes 0", f"Bootstrap CI includes 0 in {boot['includes_zero']}/{boot['seeds']} seeds."
+
+
+@router.get("/noniid")
+def noniid():
+    run = latest_noniid_run()
+    if run is None:
+        return _unavailable("Non-IID comparison results not found (results/noniid_local_comparison/).")
+    summary = os.path.join(NONIID_ROOT, run, "summary")
+    try:
+        pooled = pd.read_csv(os.path.join(summary, "pooled_results.csv"))
+        bank_rows = pd.read_csv(os.path.join(summary, "bank_level_results.csv"))
+        boot = pd.read_csv(os.path.join(summary, "bootstrap_results.csv"))
+        checks = pd.read_csv(os.path.join(summary, "consistency_checks.csv"))
+    except FileNotFoundError as error:
+        return _unavailable(f"Non-IID summary file missing: {os.path.basename(error.filename)}")
+
+    scenarios = []
+    for key, mode, label, role in SCENARIOS:
+        p = pooled[pooled["scenario"] == key]
+        b = bank_rows[bank_rows["scenario"] == key]
+        bt = boot[boot["scenario"] == key]
+        if p.empty:
+            continue
+        official = _pooled_point(p, bt, "official")
+        matched = _pooled_point(p, bt, "matched recall")
+        profiles = _bank_profiles(mode)
+        banks = []
+        for bank in BANK_NAMES:
+            banks.append({
+                "bank": bank, "profile": profiles.get(bank),
+                "official": _bank_point(b, bt, bank, "official"),
+                "matched": _bank_point(b, bt, bank, "matched recall"),
+            })
+        split, description = _scenario_description(key)
+        badge, badge_reason = _matched_badge(official, matched)
+        scenarios.append({
+            "key": key, "mode": mode, "label": label, "role": role,
+            "split": split, "description": description,
+            "official": official, "matched": matched,
+            "matched_badge": badge,
+            "matched_badge_reason": badge_reason,
+            "meets_fpr_target": bool(
+                official["fpr_reduction"]["mean"] is not None
+                and official["fpr_reduction"]["mean"] >= TARGET_FPR_REDUCTION_PERCENT
+                and official["seeds_meeting_target"] == official["fpr_reduction"]["n"]
+            ),
+            "f1_target_all_seeds": bool((p[(p["operating point"] == "official") & (p["model"] == "Federated")]["F1-score"] >= TARGET_F1).all()),
+            "banks": banks,
+        })
+
+    f1_ok = all(s["f1_target_all_seeds"] for s in scenarios)
+    reached = sum(s["meets_fpr_target"] for s in scenarios)
+    fed_means = [s["official"]["federated"]["f1"]["mean"] for s in scenarios]
+    objective2 = "Achieved" if f1_ok and reached == len(scenarios) else "Partially achieved" if f1_ok or reached else "Not achieved"
+
+    return _clean({
+        "success": True,
+        "run_id": run,
+        "seeds": sorted(int(s) for s in pooled["seed"].unique()),
+        "targets": {"f1": TARGET_F1, "fpr_reduction_percent": TARGET_FPR_REDUCTION_PERCENT,
+                    "matched_recall": MATCHED_RECALL_TARGET},
+        "consistency_checks": {"passed": int(checks["pass"].sum()), "total": int(len(checks))},
+        "scenarios": scenarios,
+        "objectives": {
+            "obj2a": {"status": "Achieved" if f1_ok else "Not achieved",
+                      "federated_f1_min": min(fed_means), "federated_f1_max": max(fed_means)},
+            "obj2b": {"status": "Achieved" if reached == len(scenarios) else "Not achieved",
+                      "scenarios_reached": reached, "scenarios_total": len(scenarios),
+                      "rule": "mean over seeds and every seed >= target, pooled Local denominator"},
+            "obj2": objective2,
+        },
+    })
+
+
+# ------------------------------------------------------------
+# /evaluation/iid-paradigms and /evaluation/mlp (batch 2 + extension)
+# ------------------------------------------------------------
+
+def _paradigms(family_suffix, label):
+    path = os.path.join(MULTISEED_ROOT, f"baseline_comparison_by_seed{family_suffix}.csv")
+    if not os.path.exists(path):
+        return None
+    df = pd.read_csv(path)
+    out = {}
+    for point_key, point in POINTS.items():
+        rows = df[df["operating point"] == point]
+        fed = rows[rows["model"] == f"Federated {label}"].set_index("seed").sort_index()
+        cen = rows[rows["model"] == f"Centralized {label}"].set_index("seed").sort_index()
+        loc = rows[rows["model"] == f"Local {label} (pooled)"].set_index("seed").sort_index()
+        out[point_key] = {
+            name: {"f1": _ms(frame["F1-score"]), "fp": _ms(frame["FP"]), "recall": _ms(frame["Recall"]),
+                   "pr_auc": _ms(frame["PR-AUC"]), "roc_auc": _ms(frame["ROC-AUC"])}
+            for name, frame in (("federated", fed), ("centralized", cen), ("local_pooled", loc))
+        }
+        # Batch-2 definition: each local model on the full common test, summed (FP is per three test sets).
+        out[point_key]["local_pooled"]["fp_per_test_set"] = _ms(loc["FP"] / len(BANK_NAMES))
+        # Computed from raw FP/TN counts by multiseed_report.py (this file has no TN column).
+        out[point_key]["fpr_reduction_vs_local"] = _ms(loc["FPR reduction of Federated vs this (%)"])
+    seeds = sorted(int(s) for s in df["seed"].unique())
+
+    significance = {}
+    folder = "iid" + family_suffix
+    for seed in seeds:
+        boot_path = os.path.join(MULTISEED_ROOT, f"seed_{seed}", folder, "bootstrap_differences.csv")
+        if not os.path.exists(boot_path):
+            continue
+        boot = pd.read_csv(boot_path)
+        for _, r in boot[boot["Operating point"] == "official"].iterrows():
+            key = f"{r['Comparison']} | {r['Metric']}"
+            entry = significance.setdefault(key, {"seeds": 0, "excludes_zero": 0, "observed": []})
+            entry["seeds"] += 1
+            entry["excludes_zero"] += int(str(r["CI excludes 0"]) == "True")
+            entry["observed"].append(float(r["Observed difference"]))
+    for entry in significance.values():
+        entry["observed"] = _ms(entry["observed"])
+    return {"seeds": seeds, "results": out, "bootstrap": significance}
+
+
+@router.get("/iid-paradigms")
+def iid_paradigms():
+    data = _paradigms("", "SGD")
+    if data is None:
+        return _unavailable("IID multi-seed results not found (results/scenarios_multiseed/).")
+    return _clean({"success": True, **data})
+
+
+@router.get("/mlp")
+def mlp_extension():
+    data = _paradigms("_mlp", "MLP")
+    if data is None:
+        return _unavailable("MLP extension results not found.")
+    return _clean({
+        "success": True, **data,
+        "status": "Extension experiment",
+        "note": "Added after the SGD evaluation; reported separately and not used to re-assess the original SGD result.",
+    })
+
+
+# ------------------------------------------------------------
+# /evaluation/partitions (Institutions page)
+# ------------------------------------------------------------
+
+RANK_WORDS = ["Lower", "Middle", "Higher"]
+
+
+def _ranked(values, words):
+    """Map each bank to a word by the rank of its value (ties share the lower word)."""
+    order = sorted(set(values))
+    if len(order) == 1:
+        return [None] * len(values)
+    return [words[min(int(round(order.index(v) / (len(order) - 1) * 2)), 2)] for v in values]
+
+
+def _characteristics(key, per_bank):
+    banks = list(per_bank)
+    shares = [per_bank[b]["share_of_used_rows_percent"] for b in banks]
+    rates = [per_bank[b]["fraud_rate_percent"] for b in banks]
+    medians = [per_bank[b]["amount"]["median"] for b in banks]
+    lines = {b: [] for b in banks}
+    if key in ("quantity", "combined"):
+        for b, w in zip(banks, _ranked(shares, ["Smallest", "Middle", "Largest"])):
+            lines[b].append(f"{w} share of training data")
+    if key in ("label", "combined"):
+        for b, w in zip(banks, _ranked(rates, ["Lowest", "Middle", "Highest"])):
+            lines[b].append(f"{w} fraud prevalence")
+    if key in ("feature", "combined"):
+        for b, w in zip(banks, _ranked(medians, RANK_WORDS)):
+            lines[b].append(f"{w} transaction-value distribution")
+    if key == "iid":
+        for b in banks:
+            lines[b].append("Representative random sample")
+    return lines
+
+
+@router.get("/partitions")
+def partitions():
+    """Bank partitions of every scenario and seed, from the existing partition manifests."""
+    scenarios = []
+    for key, mode, label, role in SCENARIOS:
+        by_seed = {}
+        for seed in MULTI_SEEDS:
+            path = PARTITION_MANIFEST.format(seed=seed, mode=mode)
+            if not os.path.exists(path):
+                continue
+            with open(path) as f:
+                manifest = json.load(f)
+            per_bank = manifest["per_bank"]
+            traits = _characteristics(key, per_bank)
+            by_seed[str(seed)] = {
+                "banks": {
+                    bank: {
+                        "records": v["records"], "fraud_records": v["fraud_records"],
+                        "legitimate_records": v["legitimate_records"], "fraud_rate_percent": v["fraud_rate_percent"],
+                        "share_percent": v["share_of_used_rows_percent"], "amount": v["amount"],
+                        "characteristics": traits[bank],
+                    }
+                    for bank, v in per_bank.items()
+                },
+                "total_records": manifest["total_rows_used"],
+                "verification": manifest.get("verification", []),
+            }
+        if not by_seed:
+            continue
+        # Counts are fixed by design in several scenarios, so the Amount
+        # statistics are included: they differ whenever the rows differ.
+        signatures = {
+            json.dumps({b: (v["records"], v["fraud_records"], v["amount"]) for b, v in s["banks"].items()}, sort_keys=True)
+            for s in by_seed.values()
+        }
+        split, description = _scenario_description(key)
+        scenarios.append({
+            "key": key, "label": label, "role": role, "split": split, "description": description,
+            "identical_across_seeds": len(signatures) == 1, "seeds": by_seed,
+        })
+    if not scenarios:
+        return _unavailable("Partition manifests not found (data/dataset1/scenarios_multiseed/).")
+    return _clean({"success": True, "seeds": MULTI_SEEDS, "scenarios": scenarios})
+
+
+# ------------------------------------------------------------
+# /evaluation/training-curves and /evaluation/active-model
+# ------------------------------------------------------------
+
+@router.get("/training-curves")
+def training_curves():
+    """Per-round validation curve of every scenario's federated run, mean ± SD over seeds."""
+    scenarios = []
+    for key, mode, label, role in SCENARIOS:
+        frames = []
+        for seed in MULTI_SEEDS:
+            path = os.path.join(MULTISEED_ROOT, f"seed_{seed}", mode, "federated_results.csv")
+            if os.path.exists(path):
+                frames.append(pd.read_csv(path).assign(seed=seed))
+        if not frames:
+            continue
+        df = pd.concat(frames, ignore_index=True)
+        rounds = []
+        for number, sub in df.groupby("Round"):
+            rounds.append({"round": int(number), "pr_auc": _ms(sub["PR-AUC"]), "loss": _ms(sub["Loss"])})
+        selected = df[df["Selected"].astype(str) == "True"][["seed", "Round"]]
+        scenarios.append({
+            "key": key, "label": label, "role": role, "rounds": rounds,
+            "selected_rounds": [{"seed": int(r.seed), "round": int(r.Round)} for r in selected.itertuples()],
+        })
+    if not scenarios:
+        return _unavailable("No per-round validation curves found (results/scenarios_multiseed/).")
+    return _clean({"success": True, "seeds": MULTI_SEEDS, "metric": "validation PR-AUC", "scenarios": scenarios})
+
+
+@router.get("/active-model")
+def active_model():
+    """The registry's selected model: which partition it was trained on and its threshold."""
+    from config.config import VERSION_INDEX_PATH
+
+    if not os.path.exists(VERSION_INDEX_PATH):
+        return _unavailable("Model registry not found.")
+    with open(VERSION_INDEX_PATH) as f:
+        index = json.load(f)
+    selected = index.get("selected_best_version")
+    record = next((v for v in index["versions"] if v["version"] == selected), None)
+    if record is None:
+        return _unavailable("No model selected in the registry.")
+
+    # The label is only trustworthy if the file the prediction API loads is
+    # byte-identical to the registry's selected version.
+    deployed_path = os.path.join("models", "federated_global_sgd.pkl")
+    registry_path = record["model_path"].replace("\\", os.sep)
+    deployed_matches = (
+        os.path.exists(deployed_path) and os.path.exists(registry_path)
+        and _file_sha256(deployed_path) == _file_sha256(registry_path)
+    )
+    return _clean({
+        "success": True,
+        "deployed_model_matches_registry": deployed_matches,
+        "version": f"Federated {record['algorithm'].replace('Classifier', '')} {record['version']}",
+        "trained_on": f"{record['partition_mode'].upper()} partition (controlled baseline), seed {record['random_state']}",
+        "evaluation_protocol": record.get("evaluation_protocol"),
+        "selected_round": record.get("selected_round"),
+        "threshold": record["threshold"],
+        "threshold_scale": record.get("threshold_scale", "probability"),
+        "threshold_probability": record.get("threshold_probability", record["threshold"]),
+        "f1_score": record["f1_score"],
+        "false_positive_rate": record["false_positive_rate"],
+        "reproducibility_checks": [r.get("within_tolerance") for r in record.get("rerun_history", [])[1:]],
+    })
+
+
+# ------------------------------------------------------------
+# /evaluation/privacy
+# ------------------------------------------------------------
+
+@router.get("/privacy")
+def privacy():
+    if not os.path.exists(COMMUNICATION_LOG_PATH):
+        return _unavailable("Communication log not found.")
+    log = pd.read_csv(COMMUNICATION_LOG_PATH)
+    updates = log[log["event_type"] == "MODEL_UPDATE_SENT"]
+    validated = "payload_check" in log.columns
+    accepted = log[log["event_type"].isin(["MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"])]
+    raw_sent = int((accepted["raw_records_shared"].astype(str).str.lower() == "true").sum())
+
+    security = None
+    if os.path.exists(SECURITY_TESTS_PATH):
+        with open(SECURITY_TESTS_PATH) as f:
+            tests = json.load(f)
+        security = {"run": tests.get("run"), "passed": sum(t["passed"] for t in tests["tests"]),
+                    "total": len(tests["tests"]), "tests": tests["tests"]}
+
+    return _clean({
+        "success": True,
+        "raw_records_sent": raw_sent,
+        "raw_records_basis": (
+            "verified: every accepted payload passed server-side validation"
+            if validated and (accepted["payload_check"].astype(str) == "PASS").all() else "by design"
+        ),
+        "payload_validation_logged": validated,
+        "rejected_payloads": int((~log["event_type"].isin(["MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"])).sum()),
+        "parameters_per_update": int(updates["parameter_count"].max()) if not updates.empty else None,
+        "parameters_basis": "measured from the communication log",
+        "server_authentication": "TLS (one-way)",
+        "client_authentication": "HMAC-SHA256",
+        "secure_aggregation": "Future work",
+        "differential_privacy": "Future work",
+        "security_tests": security,
+    })

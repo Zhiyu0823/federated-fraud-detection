@@ -20,7 +20,7 @@ export default function ConvergenceChart({ rounds }) {
           tick={{ fontSize: 11 }}
           label={{ value: "Federated round", position: "insideBottom", offset: -10, style: { fontSize: 11 } }}
         />
-        <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} label={{ value: "F1-score (monitor threshold 0.5)", angle: -90, position: "insideLeft", style: { fontSize: 11 } }} />
+        <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} label={{ value: "Validation F1 (per-round threshold)", angle: -90, position: "insideLeft", style: { fontSize: 11 } }} />
         <Tooltip {...TOOLTIP_PROPS} formatter={(value) => Number(value).toFixed(4)} labelFormatter={(label) => `Round ${label}`} />
         <Legend verticalAlign="top" />
         {modes.map((mode) => (

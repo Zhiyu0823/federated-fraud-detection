@@ -109,7 +109,12 @@ export default function TestTransactionDemo() {
                 <StatusBadge status={d.predicted_class} />
               </Item>
               <Item label="Fraud probability">{formatProbability(d.fraud_probability)}</Item>
-              <Item label="Threshold">{d.threshold}</Item>
+              <Item label="Threshold" subtitle="Decision uses the log-odds score">
+                {d.threshold_log_odds !== null && d.threshold_log_odds !== undefined
+                  ? `log-odds ${d.threshold_log_odds.toFixed(3)} (p ≈ ${d.threshold.toFixed(3)})`
+                  : d.threshold}
+              </Item>
+              <Item label="Model log-odds">{d.explanation.log_odds.toFixed(3)}</Item>
             </SummaryGroup>
 
             <SummaryGroup title="Evaluation">
@@ -168,19 +173,43 @@ export default function TestTransactionDemo() {
             </table>
           </div>
 
+          <h4 className="subheading">How the score is built</h4>
+          <div className="table-wrap">
+            <table className="score-breakdown">
+              <tbody>
+                <tr><th scope="row">Intercept</th><td>{formatSigned(d.explanation.intercept)}</td></tr>
+                <tr>
+                  <th scope="row">Top {d.explanation.top_features.length} features (above)</th>
+                  <td>{formatSigned(d.explanation.top_features.reduce((sum, f) => sum + f.contribution, 0))}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Other {d.explanation.other_feature_count} features combined</th>
+                  <td>{formatSigned(d.explanation.other_features_contribution)}</td>
+                </tr>
+                <tr className="total-row"><th scope="row">Model score (log-odds)</th><td>{formatSigned(d.explanation.log_odds)}</td></tr>
+                {d.threshold_log_odds !== null && d.threshold_log_odds !== undefined && (
+                  <tr>
+                    <th scope="row">Decision threshold (log-odds)</th>
+                    <td>
+                      {formatSigned(d.threshold_log_odds)}{" "}
+                      <span className="muted">
+                        → score is {d.explanation.log_odds >= d.threshold_log_odds ? "at or above" : "below"} the threshold:{" "}
+                        <strong>{d.predicted_class}</strong>
+                      </span>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
           <ul className="explanation-notes muted">
             <li>
               Contribution = model weight × scaled feature value. Positive values push toward fraud; negative values push
-              toward legitimate.
+              toward legitimate. A few strong positive features can still be outweighed by the intercept and the other features.
             </li>
             <li>V1–V28 are anonymised PCA-transformed features and therefore do not have direct business-level interpretation.</li>
-            {showAdvanced && (
-              <li>
-                Model score (log-odds) = intercept {formatSigned(d.explanation.intercept)} + the contributions of all{" "}
-                {d.explanation.feature_count} features = {formatSigned(d.explanation.log_odds)}. The fraud probability
-                is the sigmoid of this score.
-              </li>
-            )}
+            <li>The fraud probability is the sigmoid of the model score; the decision compares the score itself with the threshold.</li>
           </ul>
         </>
       )}

@@ -17,7 +17,24 @@ const COLUMNS = [
   {
     key: "raw_records_shared",
     label: "Raw records shared",
-    render: (v) => <span className={`badge ${v ? "fail" : "pass"}`}>{v ? "Yes" : "No (0 records)"}</span>,
+    render: (v, row) =>
+      row.result === "Rejected" ? (
+        <span className="badge neutral">Not accepted</span>
+      ) : (
+        <span className={`badge ${v ? "fail" : "pass"}`}>{v ? "Yes" : "No (0 records)"}</span>
+      ),
+  },
+  {
+    key: "payload_check",
+    label: "Payload check",
+    render: (v) =>
+      v === null || v === undefined ? (
+        <span className="muted">not logged</span>
+      ) : v === "PASS" ? (
+        <span className="badge pass">Passed</span>
+      ) : (
+        <span className="badge fail" title={v}>Rejected</span>
+      ),
   },
   { key: "result", label: "Result", render: (v) => <StatusBadge status={v} /> },
 ];

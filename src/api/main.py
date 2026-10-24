@@ -41,6 +41,10 @@ from src.api.scenario_routes import router as scenario_router  # noqa: E402
 
 app.include_router(scenario_router)
 
+from src.api.evaluation_routes import router as evaluation_router  # noqa: E402
+
+app.include_router(evaluation_router)
+
 FEDERATED_MODEL_PATH = os.path.join(MODELS_DIR, "federated_global_sgd.pkl")
 ISOLATION_FOREST_PATH = os.path.join(MODELS_DIR, "isolation_forest.pkl")
 FEDERATED_FINAL_RESULTS_PATH = os.path.join(
@@ -81,8 +85,10 @@ def _load_model_safely(path, label):
     if not os.path.exists(path):
         raise FileNotFoundError(f"{label} model file not found at {path}")
 
+    from src.api.phase1_routes import _load_artifact
+
     try:
-        return joblib.load(path)
+        return _load_artifact(path)
     except Exception as error:
         raise RuntimeError(
             f"{label} model file at {path} is corrupted or unreadable: {error}"
@@ -162,7 +168,7 @@ def federated_history():
 @app.post("/predict")
 def predict(transaction: TransactionInput):
     model = _load_model_safely(FEDERATED_MODEL_PATH, "Federated")
-    scaler = load_scaler(SHARED_SCALER_PATH)
+    scaler = _load_model_safely(SHARED_SCALER_PATH, "Shared scaler")
 
     row = pd.DataFrame([transaction.dict()])[FEATURE_COLUMNS]
     engineered = engineer_features(row)

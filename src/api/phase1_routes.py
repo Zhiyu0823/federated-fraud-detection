@@ -186,21 +186,106 @@ def experiment_validation():
 
     record = _nan_to_none(df.to_dict(orient="records"))[0]
 
-    design_checks = [
-        {"check": "Same test dataset", "source": "common_test.csv used by all models", "status": "design"},
-        {"check": "Same preprocessing", "source": f"shared scaler, preprocessing {PREPROCESSING_VERSION}", "status": "design"},
-        {"check": "Same evaluation function", "source": "src/utils/evaluation.py", "status": "design"},
-        {"check": "Same controlled classifier", "source": "SGDClassifier for local, centralized, federated", "status": "design"},
-        {"check": "Fixed random seed", "source": f"RANDOM_STATE = {RANDOM_STATE}", "status": "design"},
-        {"check": "Threshold chosen on validation data only", "source": "select_best_threshold(validation.csv)", "status": "design"},
-    ]
-
     return {
         "success": True,
-        "design_checks": design_checks,
+        "integrity_checks": _integrity_checks(),
         "objectives": record,
-        "note": "Design checks describe how the pipeline is built; they are not computed at runtime.",
+        "note": "Each check is recomputed from the files on disk when this page is requested.",
     }
+
+
+def _sha256(path):
+    import hashlib
+
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _check(name, run):
+    try:
+        passed, detail = run()
+    except Exception as error:  # a missing file is a failed check, not a crash
+        passed, detail = False, f"could not run: {error}"
+    return {"check": name, "pass": bool(passed), "detail": detail}
+
+
+def _integrity_checks():
+    """
+    Runtime fairness and integrity checks of the official result: recomputed
+    from the files on disk, so stale or mismatched artifacts show up.
+    """
+    from config.config import SCALER_STATISTICS_PATH, VALIDATION_PATH
+    from src.preprocessing.preprocessing import scaler_from_statistics
+    from src.utils.evaluation import fraud_scores, metrics_from_predictions, select_best_threshold
+    from src.utils.model_registry import build_config_snapshot, compute_config_fingerprint
+
+    manifest_path = os.path.join(RESULTS_DIR, "run_manifest.json")
+    final_path = os.path.join(RESULTS_DIR, "federated_final_results.csv")
+
+    def registry_record():
+        with open(VERSION_INDEX_PATH) as f:
+            index = json.load(f)
+        return next(v for v in index["versions"] if v["version"] == index["selected_best_version"])
+
+    def same_test_set():
+        with open(manifest_path) as f:
+            recorded = json.load(f)["data_sha256"][COMMON_TEST_PATH]
+        return _sha256(COMMON_TEST_PATH) == recorded, "common_test.csv matches the hash recorded by the official run"
+
+    def scaler_from_bank_statistics():
+        with open(SCALER_STATISTICS_PATH) as f:
+            stats = json.load(f)
+        rebuilt = scaler_from_statistics(list(stats["per_bank"].values()))
+        scaler = _load_artifact(SHARED_SCALER_PATH)
+        same = np.allclose(rebuilt.mean_, scaler.mean_) and np.allclose(rebuilt.scale_, scaler.scale_)
+        return same, f"shared scaler equals the one rebuilt from {len(stats['per_bank'])} banks' aggregate statistics"
+
+    def threshold_from_validation():
+        scaler = _load_artifact(SHARED_SCALER_PATH)
+        model = _load_artifact(FEDERATED_MODEL_PATH)
+        X_val, y_val = transform(pd.read_csv(VALIDATION_PATH), scaler)
+        recomputed = select_best_threshold(y_val, fraud_scores(model, X_val))
+        stored = float(pd.read_csv(final_path).iloc[0]["Threshold"])
+        return np.isclose(recomputed, stored), f"threshold re-derived on validation.csv: {recomputed:.6f} (stored {stored:.6f})"
+
+    def result_reproduces():
+        scaler = _load_artifact(SHARED_SCALER_PATH)
+        model = _load_artifact(FEDERATED_MODEL_PATH)
+        X_test, y_test = transform(_common_test_set(), scaler)
+        stored = pd.read_csv(final_path).iloc[0]
+        row = metrics_from_predictions(y_test, fraud_scores(model, X_test), float(stored["Threshold"]))
+        same = all(int(row[k]) == int(stored[k]) for k in ("TP", "FP", "TN", "FN"))
+        return same, f"deployed model on the test set: TP {row['TP']}, FP {row['FP']} (stored TP {int(stored['TP'])}, FP {int(stored['FP'])})"
+
+    def deployed_is_registered():
+        record = registry_record()
+        same = _sha256(FEDERATED_MODEL_PATH) == _sha256(record["model_path"].replace("\\", os.sep))
+        return same, f"prediction model file is byte-identical to registry {record['version']}"
+
+    def configuration_unchanged():
+        record = registry_record()
+        current = compute_config_fingerprint(build_config_snapshot())
+        return current == record["config_fingerprint"], (
+            f"current configuration fingerprint {current} vs registered {record['config_fingerprint']}"
+        )
+
+    def same_classifier():
+        federated = _load_artifact(FEDERATED_MODEL_PATH)
+        centralized = _load_artifact(os.path.join(MODELS_DIR, "centralized_sgd.pkl"))
+        keys = ("loss", "penalty", "alpha", "learning_rate", "eta0")
+        fp, cp = federated.get_params(), centralized.get_params()
+        same = type(federated) is type(centralized) and all(fp[k] == cp[k] for k in keys)
+        return same, f"{type(federated).__name__} with identical {', '.join(keys)} for federated and centralized"
+
+    return [
+        _check("Same test dataset", same_test_set),
+        _check("Same preprocessing (federated scaler)", scaler_from_bank_statistics),
+        _check("Same controlled classifier", same_classifier),
+        _check("Threshold chosen on validation data only", threshold_from_validation),
+        _check("Reported result reproduces", result_reproduces),
+        _check("Deployed model is the registered version", deployed_is_registered),
+        _check("Configuration unchanged since registration", configuration_unchanged),
+    ]
 
 
 @router.get("/privacy/summary")
@@ -239,12 +324,18 @@ def communication_log(limit: int = 200):
     log = log.tail(limit).iloc[::-1]
     rows = _nan_to_none(log.to_dict(orient="records"))
     for row in rows:
+        rejected = str(row["event_type"]).endswith("_REJECTED")
         row["raw_records_shared"] = str(row["raw_records_shared"]).lower() == "true"
-        if row["raw_records_shared"]:
+        # Logs written before payload validation existed have no payload_check.
+        row.setdefault("payload_check", None)
+        if rejected:
+            # Discarded before aggregation; the reason is in payload_check.
+            row["result"] = "Rejected"
+        elif row["raw_records_shared"]:
             row["result"] = "Privacy violation"
         else:
-            # Updates are logged only after the server has verified the
-            # client's signature and accepted them for aggregation.
+            # Updates are logged only after the server has validated the
+            # payload and the client's signature and accepted them.
             row["result"] = COMMUNICATION_RESULTS.get(row["event_type"], "Logged")
 
     return {"success": True, "events": rows}
@@ -452,7 +543,7 @@ def explain_linear():
             content={"success": False, "error": "Federated model not found."},
         )
 
-    model = joblib.load(FEDERATED_MODEL_PATH)
+    model = _load_artifact(FEDERATED_MODEL_PATH)
     coefficients = model.coef_.ravel()
 
     # Directions describe the model's effect on the log-odds, not a causal
@@ -595,6 +686,19 @@ def _decision_threshold():
     return log_odds, probability
 
 
+@lru_cache(maxsize=8)
+def _load_cached(path, modified):
+    return joblib.load(path)
+
+
+def _load_artifact(path):
+    """
+    joblib file loaded once per version on disk: cached by (path, modification
+    time), so requests reuse it but a retrained model is picked up at once.
+    """
+    return _load_cached(path, os.path.getmtime(path))
+
+
 def _json_number(value):
     return round(float(value), 6) if np.isfinite(value) else None
 
@@ -623,10 +727,10 @@ def _score_features(features):
     engineered + scaled representation the federated model receives,
     returned so per-feature contributions can be computed on it.
     """
-    scaler = load_scaler(SHARED_SCALER_PATH)
+    scaler = _load_artifact(SHARED_SCALER_PATH)
     X, _ = transform(features.assign(**{TARGET_COLUMN: 0}), scaler)
 
-    federated = joblib.load(FEDERATED_MODEL_PATH)
+    federated = _load_artifact(FEDERATED_MODEL_PATH)
     probabilities = federated.predict_proba(X)[:, 1]
     # Decisions and ranking use the log-odds: probabilities of the most
     # suspicious transactions are all exactly 1.0 in floating point.
@@ -635,7 +739,7 @@ def _score_features(features):
 
     # The Isolation Forest file is a pipeline with its own preprocessing,
     # so it takes the raw features.
-    isolation = joblib.load(ISOLATION_FOREST_PATH)
+    isolation = _load_artifact(ISOLATION_FOREST_PATH)
     is_anomaly = isolation.predict(features) == -1
     anomaly_scores = -isolation.decision_function(features)
 
@@ -941,5 +1045,9 @@ def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud
             "log_odds": round(intercept + float(contributions.sum()), 6),
             "feature_count": len(FEATURE_COLUMNS),
             "top_features": explanation,
+            # Everything outside the top five, so intercept + top five +
+            # this sum adds up exactly to log_odds.
+            "other_features_contribution": round(float(contributions.sum() - contributions[top].sum()), 6),
+            "other_feature_count": len(FEATURE_COLUMNS) - len(top),
         },
     }

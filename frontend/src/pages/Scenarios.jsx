@@ -5,6 +5,7 @@ import SortableTable from "../components/SortableTable";
 import ConvergenceChart from "../components/ConvergenceChart";
 import StateView from "../components/StateView";
 import StatusBadge from "../components/StatusBadge";
+import ScenarioLocalFederated from "../components/ScenarioLocalFederated";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 import { SCENARIO_STYLE } from "../scenarioStyle";
@@ -13,7 +14,8 @@ const MODES = Object.keys(SCENARIO_STYLE);
 const NON_IID_MODES = MODES.filter((m) => m !== "iid");
 
 const TABS = [
-  { id: "iid", label: "IID" },
+  { id: "local_fed", label: "Local vs Federated" },
+  { id: "iid", label: "IID baseline" },
   { id: "non_iid", label: "Non-IID" },
 ];
 
@@ -98,7 +100,7 @@ function ScenarioCards({ modes, details }) {
 
 export default function Scenarios() {
   const { data, error, loading } = useApi(loadScenarios);
-  const [tab, setTab] = useState("iid");
+  const [tab, setTab] = useState("local_fed");
 
   const summary = useMemo(() => {
     if (!data) return null;
@@ -130,7 +132,7 @@ export default function Scenarios() {
       <div className="page-top">
         <PageHeader
           title="Federated Performance Under IID and Non-IID Conditions"
-          description="The IID baseline is the main controlled comparison. Non-IID scenarios test robustness to institutional heterogeneity and are not a failure of the model."
+          description="Non-IID scenarios are the primary evaluation: banks differ in data volume, fraud prevalence and transaction value. IID is the controlled baseline. Local vs Federated compares each bank's own model with the federated model on that bank's customers (3 seeds); the IID and Non-IID tabs show the scenario definitions and single-seed federated runs."
         />
         <div className="segmented" role="tablist">
           {TABS.map((t) => (
@@ -148,6 +150,9 @@ export default function Scenarios() {
         </div>
       </div>
 
+      {tab === "local_fed" && <ScenarioLocalFederated />}
+
+      {tab !== "local_fed" && (
       <StateView loading={loading} error={error} empty={!data} emptyText="Scenario results have not been generated yet.">
         {data && summary && tab === "iid" && (
           <>
@@ -160,7 +165,7 @@ export default function Scenarios() {
 
             <div className="panel">
               <h3>Round-by-round convergence (IID)</h3>
-              <p className="muted chart-caption">F1 at the fixed monitoring threshold of 0.5. Shows learning dynamics, not the official score.</p>
+              <p className="muted chart-caption">Validation F1 per round, each round at its own validation-selected threshold. Shows learning dynamics, not the official test score.</p>
               <ConvergenceChart rounds={data.convergence.filter((r) => r.mode === "iid")} />
             </div>
 
@@ -206,7 +211,7 @@ export default function Scenarios() {
 
             <div className="panel">
               <h3>Round-by-round convergence (IID reference and non-IID scenarios)</h3>
-              <p className="muted chart-caption">F1 at the fixed monitoring threshold of 0.5 for each round.</p>
+              <p className="muted chart-caption">Validation F1 per round, each round at its own validation-selected threshold (single-seed run).</p>
               <ConvergenceChart rounds={data.convergence} />
             </div>
 
@@ -215,6 +220,7 @@ export default function Scenarios() {
           </>
         )}
       </StateView>
+      )}
     </div>
   );
 }

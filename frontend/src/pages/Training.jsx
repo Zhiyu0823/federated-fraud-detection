@@ -1,77 +1,75 @@
+import { useState } from "react";
 import PageHeader from "../components/PageHeader";
 import MetricCard from "../components/MetricCard";
-import FederatedRoundChart from "../components/FederatedRoundChart";
-import StateView from "../components/StateView";
-import StatusPill from "../components/StatusPill";
+import Section from "../components/Section";
+import ValidationCurveChart from "../components/ValidationCurveChart";
 import { api } from "../services/api";
-import { useApi } from "../services/useApi";
+import { useSections } from "../services/useSections";
 
-async function loadTraining() {
-  const [config, history] = await Promise.all([api.trainingConfig(), api.federatedHistory()]);
-  return { config, history };
+const LOADERS = { config: api.trainingConfig, curves: api.trainingCurves };
+
+function ConfigCards({ config }) {
+  return (
+    <>
+      <div className="grid cols-4">
+        <MetricCard label="Algorithm" value="SGD" hint={config.algorithm} />
+        <MetricCard label="Rounds (maximum)" value={config.federated_rounds} hint="One local pass per round" />
+        <MetricCard label="Clients" value={config.number_of_clients} hint="Simulated banks" />
+        <MetricCard label="Learning rate (eta0)" value={config.hyperparameters.eta0} hint={`${config.hyperparameters.learning_rate}, chosen on validation`} />
+      </div>
+      <div className="grid cols-4">
+        <MetricCard label="Regularisation (alpha)" value={config.hyperparameters.alpha} />
+        <MetricCard label="Class weighting" value="Dampened" hint={config.class_weight_method} />
+        <MetricCard label="Round selection" value="Best validation PR-AUC" hint="Every round is checkpointed" />
+        <MetricCard label="Threshold" value="Validation F1-optimal" hint="On the log-odds precision-recall curve" />
+      </div>
+    </>
+  );
+}
+
+function Curves({ data }) {
+  const [selected, setSelected] = useState(data.scenarios.find((s) => s.role === "primary")?.key ?? data.scenarios[0].key);
+  const scenario = data.scenarios.find((s) => s.key === selected);
+  return (
+    <>
+      <h3>Validation curve by scenario</h3>
+      <div className="scenario-pills" role="group" aria-label="Scenario">
+        {data.scenarios.map((s) => (
+          <button key={s.key} type="button" className={`scenario-pill${selected === s.key ? " active" : ""}`}
+            aria-pressed={selected === s.key} onClick={() => setSelected(s.key)}>
+            {s.label}{s.role === "baseline" && <span className="pill-note"> (baseline)</span>}
+          </button>
+        ))}
+      </div>
+      <p className="muted chart-caption">
+        {data.metric} after every round, mean ± 1 SD over seeds {data.seeds.join(", ")}. Dashed lines mark the round each seed's
+        final model was taken from (best validation PR-AUC); the test set plays no part in this choice.
+      </p>
+      <ValidationCurveChart scenario={scenario} />
+    </>
+  );
 }
 
 export default function Training() {
-  const { data, error, loading } = useApi(loadTraining);
-
-  const rounds = data?.history.rounds ?? [];
-  const latest = rounds[rounds.length - 1];
-
+  const { loading, sections } = useSections(LOADERS);
   return (
     <div>
       <PageHeader
         title="Model Training"
-        description="Configuration and round-by-round history of the federated run. Each round, the three banks train locally and the server averages their model parameters."
+        description="Each round, every bank trains one pass on its own data and the server averages the parameters (FedAvg). Every round's global model is saved; the final model is the round with the best validation PR-AUC, then its threshold is chosen on validation and the test set is scored once."
       />
-      <StateView loading={loading} error={error} empty={!data}>
-        {data && (
-          <>
-            <div className="grid cols-4">
-              <MetricCard label="Algorithm" value="SGD" hint={data.config.algorithm} />
-              <MetricCard label="Federated rounds" value={data.config.federated_rounds} />
-              <MetricCard label="Clients" value={data.config.number_of_clients} hint={`Partition: ${data.config.partition_mode.toUpperCase()}`} />
-              <MetricCard label="Random seed" value={data.config.random_seed} />
-            </div>
-            <div className="grid cols-4">
-              <MetricCard label="Learning rate (eta0)" value={data.config.hyperparameters.eta0} />
-              <MetricCard label="Regularisation (alpha)" value={data.config.hyperparameters.alpha} />
-              <MetricCard label="Monitor threshold" value={data.config.monitor_threshold} hint="Per-round monitoring only" />
-              <MetricCard label="Class weighting" value="Dampened" hint={data.config.class_weight_method} />
-            </div>
-
-            <div className="panel">
-              <h3>Round-by-round performance</h3>
-              {rounds.length === 0 ? (
-                <p className="muted">No federated rounds recorded yet.</p>
-              ) : (
-                <FederatedRoundChart rounds={rounds} />
-              )}
-            </div>
-
-            {latest && (
-              <div className="panel">
-                <div className="panel-head">
-                  <h3>Latest round ({latest.Round}) – monitoring only</h3>
-                  <StatusPill tone="warn">Training monitor</StatusPill>
-                </div>
-                <ul className="callout-list">
-                  <li>
-                    <strong>Not used for final evaluation.</strong> Measured on each bank's local
-                    holdout at the fixed threshold of {data.config.monitor_threshold}.
-                  </li>
-                  <li>
-                    <strong>Official final result → Model Comparison page</strong> (threshold chosen
-                    on validation, scored on the common test set).
-                  </li>
-                </ul>
-                <div className="bank-stat"><span>F1-score</span><strong>{latest["F1-score"]}</strong></div>
-                <div className="bank-stat"><span>False-positive rate</span><strong>{latest["False Positive Rate"]}</strong></div>
-                <div className="bank-stat"><span>Loss</span><strong>{latest.Loss}</strong></div>
-              </div>
-            )}
-          </>
-        )}
-      </StateView>
+      <Section section={sections.config} loading={loading} title="Training configuration" className="plain">
+        {(config) => <ConfigCards config={config} />}
+      </Section>
+      <Section section={sections.curves} loading={loading} title="Validation curves">{(data) => <Curves data={data} />}</Section>
+      <div className="panel">
+        <h3>Same protocol for every model</h3>
+        <ul className="explanation-notes">
+          <li>Local, Centralized and Federated SGD start from the same parameters, use all of their training data, make one pass per epoch/round in the same shuffled order, and keep their best validation epoch/round.</li>
+          <li>Per-round metrics reported by the banks are in-sample training telemetry only; they are not used for selection or reported as results.</li>
+          <li>Official results are on the Overview and Model Comparison pages (non-IID primary, IID baseline, mean ± SD over 3 seeds).</li>
+        </ul>
+      </div>
     </div>
   );
 }

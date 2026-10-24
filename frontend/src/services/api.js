@@ -91,6 +91,14 @@ export const api = {
   scenarios: () => request("/scenarios"),
   scenarioConvergence: () => request("/scenarios/convergence"),
   scenarioDetail: (mode) => request(`/scenarios/${mode}`),
+  // Evaluation pages: non-IID is the primary setting, IID the controlled baseline.
+  evaluationNonIid: () => request("/evaluation/noniid"),
+  evaluationIid: () => request("/evaluation/iid-paradigms"),
+  evaluationMlp: () => request("/evaluation/mlp"),
+  evaluationPrivacy: () => request("/evaluation/privacy"),
+  trainingCurves: () => request("/evaluation/training-curves"),
+  partitions: () => request("/evaluation/partitions"),
+  activeModel: () => request("/evaluation/active-model"),
   // mode: "prediction" (labels ignored) or "evaluation" (Class column required).
   predictBatch: (file, mode, signal) => {
     const form = new FormData();

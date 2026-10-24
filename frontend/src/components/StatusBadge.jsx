@@ -15,6 +15,7 @@ const TONE = {
   "Privacy violation": "fail",
   Missing: "fail",
   "Rejected as expected": "pass",
+  Rejected: "warn",
   "Not recorded": "warn",
   "Keys missing": "warn",
   Fraudulent: "fail",

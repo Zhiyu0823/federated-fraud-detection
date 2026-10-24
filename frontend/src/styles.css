@@ -1,21 +1,24 @@
 :root {
-  --bg: #F4F7FA;
+  --bg: #f2f5f8;
   --surface: #ffffff;
-  --border: #DCE3EC;
-  --text: #0F2742;
-  --text-muted: #5B6B7D;
-  --navy: #0F2742;
-  --navy-deep: #0F2742;
-  --navy-soft: #F4F7FA;
+  --border: #dde3ea;
+  --text: #10233d;
+  --text-muted: #56677a;
+  --navy: #10233d;
+  --navy-deep: #10233d;
+  --navy-soft: #eef2f6;
   --accent: #2F8F83;
-  --pass: #2F8F83;
-  --pass-soft: #DDF3EB;
-  --warn: #a86a00;
+  /* Badge text colours darkened for >= 4.5:1 contrast on their soft fills. */
+  --pass: #1f6f65;
+  --pass-soft: #ddf3eb;
+  --warn: #8a5600;
   --warn-soft: #fdf4e3;
   --fail: #b42318;
-  --fail-soft: #FDE7E7;
+  --fail-soft: #fde7e7;
+  --fed: #2f5578;
+  --local: #c2620a;
   --sidebar-width: 232px;
-  --radius: 10px;
+  --radius: 12px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   color: var(--text);
@@ -1007,4 +1010,347 @@ button.chip.active {
   background: var(--surface);
   color: var(--navy);
   box-shadow: 0 1px 3px rgba(15, 39, 66, 0.12);
+}
+
+/* Evaluation pages (Overview, Model Comparison, Training) */
+
+.setting-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--navy);
+  color: #ffffff;
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.setting-banner span {
+  color: #d5dfea;
+  font-size: 13px;
+}
+
+.scenario-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+button.scenario-pill {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+button.scenario-pill:hover {
+  border-color: var(--navy);
+}
+
+button.scenario-pill:focus-visible {
+  outline: 3px solid var(--fed);
+  outline-offset: 2px;
+}
+
+button.scenario-pill.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.pill-note {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.scenario-description {
+  margin: 0 0 16px;
+}
+
+.headline-card .headline-top,
+.objective-card .headline-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.headline-card .label,
+.objective-card .label {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.headline-value {
+  font-size: 26px;
+  font-weight: 650;
+  color: var(--navy);
+  margin: 8px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline-card .hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.objective-card p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.objective-grid {
+  margin-bottom: 0;
+}
+
+.objective-note {
+  margin: -4px 0 18px;
+}
+
+.eval-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.eval-chart .chart-label {
+  font-size: 13px;
+  fill: var(--text);
+}
+
+.eval-chart .chart-tick {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.eval-chart .chart-value {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-chart .chart-target {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--pass);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin: 0 4px 0 8px;
+  vertical-align: -1px;
+}
+
+.legend-dot.fed {
+  background: var(--fed);
+}
+
+.legend-dot.local {
+  background: var(--local);
+}
+
+.finding-text {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+.finding-highlight {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.finding-value {
+  font-size: 22px;
+  font-weight: 650;
+  color: var(--fed);
+  margin: 4px 0;
+}
+
+.compact-table th,
+.compact-table td {
+  white-space: normal;
+  cursor: default;
+  font-size: 13px;
+}
+
+.compact-table th {
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
+  color: var(--navy);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.table-scroll:focus-visible {
+  outline: 3px solid var(--fed);
+}
+
+.table-scroll table th {
+  cursor: default;
+}
+
+.table-scroll tbody th {
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 13px;
+}
+
+tr.baseline-row th,
+tr.baseline-row td {
+  background: var(--navy-soft);
+}
+
+.row-note {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.table-note {
+  margin: 10px 0 0;
+  line-height: 1.5;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.align-start {
+  align-items: start;
+}
+
+.read-notes p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.read-notes strong {
+  font-size: 13px;
+  color: var(--navy);
+}
+
+.card-error {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.score-breakdown th {
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+  font-size: 13px;
+  cursor: default;
+}
+
+.score-breakdown td {
+  font-variant-numeric: tabular-nums;
+}
+
+.score-breakdown tr.total-row th,
+.score-breakdown tr.total-row td {
+  font-weight: 700;
+  border-top: 2px solid var(--border);
+}
+
+.selector-title {
+  margin-top: 0;
+}
+
+.partition-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.partition-traits {
+  margin: -4px 0 10px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.partition-traits li {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--fed);
+  background: var(--navy-soft);
+  border-radius: 6px;
+  padding: 3px 8px;
+  align-self: flex-start;
+}
+
+.run-meta {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.takeaway p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.panel.plain {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.active-model {
+  padding: 12px 18px;
+}
+
+.active-model .result-meta {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .main {
+    padding: 16px 16px 40px;
+  }
+  .grid.cols-3,
+  .read-notes {
+    grid-template-columns: 1fr;
+  }
+  .headline-value {
+    font-size: 22px;
+  }
 }

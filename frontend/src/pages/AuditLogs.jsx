@@ -22,8 +22,9 @@ export default function AuditLogs() {
                 Clients in round <em>n</em> train from Global R<em>n−1</em>.
               </li>
               <li>
-                <strong>Monitoring metrics:</strong> Round-level metrics use the fixed monitoring threshold; official
-                performance is evaluated separately on the common test set.
+                <strong>Round metrics:</strong> Round-level metrics reported by the banks are in-sample training
+                telemetry. The final model is the round with the best validation PR-AUC, and official performance is
+                evaluated once on the test set.
               </li>
             </ul>
             <AuditLogTable events={data.events} />

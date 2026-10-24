@@ -2,18 +2,16 @@ import PageHeader from "../components/PageHeader";
 import PrivacyStatusCard from "../components/PrivacyStatusCard";
 import CommunicationLogTable from "../components/CommunicationLogTable";
 import StatusBadge from "../components/StatusBadge";
-import StateView from "../components/StateView";
+import Section from "../components/Section";
 import { api } from "../services/api";
-import { useApi } from "../services/useApi";
+import { useSections } from "../services/useSections";
 
-async function loadPrivacy() {
-  const [privacy, log, security] = await Promise.all([
-    api.privacySummary(),
-    api.communicationLog(200),
-    api.securityStatus(),
-  ]);
-  return { privacy, log, security };
-}
+const LOADERS = {
+  privacy: api.privacySummary,
+  log: () => api.communicationLog(200),
+  security: api.securityStatus,
+  evidence: api.evaluationPrivacy,
+};
 
 // Compact result badge, with the evidence file in smaller text below.
 function TestResultRow({ label, test }) {
@@ -28,63 +26,111 @@ function TestResultRow({ label, test }) {
   );
 }
 
-export default function PrivacySecurity() {
-  const { data, error, loading } = useApi(loadPrivacy);
+function PayloadValidation({ data }) {
+  const verified = data.raw_records_basis.startsWith("verified");
+  return (
+    <>
+      <h3>Payload validation</h3>
+      <div className="bank-stat">
+        <span>Raw transaction records transmitted</span>
+        <strong>{data.raw_records_sent} <span className="muted">({verified ? "verified by payload validation" : "by design"})</span></strong>
+      </div>
+      <div className="bank-stat"><span>Parameters per model update</span><strong>{data.parameters_per_update} <span className="muted">(measured)</span></strong></div>
+      <div className="bank-stat"><span>Payloads rejected by the server</span><strong>{data.rejected_payloads}</strong></div>
+      <div className="bank-stat">
+        <span>Server-side checks logged</span>
+        <StatusBadge status={data.payload_validation_logged ? "Recorded" : "Not recorded"} />
+      </div>
+      <p className="muted">
+        Every update must contain exactly the expected parameter arrays (finite values, bounded change from the global model)
+        and only aggregate metrics; anything else is rejected before aggregation and logged.
+      </p>
+      <div className="callout-text residual-risk">
+        <strong>Residual risk.</strong> Validation proves the transmitted format contains no raw records. It does not prove the
+        model parameters reveal nothing about the training data; that protection would need secure aggregation or differential
+        privacy ({data.secure_aggregation.toLowerCase()}).
+      </div>
+    </>
+  );
+}
 
+function AttackTests({ data }) {
+  const tests = data.security_tests;
+  if (!tests) return <p className="muted">Automated security tests have not been run yet (python -m unittest tests.test_security_integration).</p>;
+  return (
+    <>
+      <div className="panel-head">
+        <h3>Automated attack tests</h3>
+        <StatusBadge status={tests.passed === tests.total ? "Verified" : "FAIL"} />
+        <span className="muted">{tests.passed}/{tests.total} rejected as expected · {tests.run}</span>
+      </div>
+      <div className="table-scroll" role="region" aria-label="Automated attack tests" tabIndex={0}>
+        <table>
+          <thead>
+            <tr><th>Attack</th><th>Expected</th><th>Observed</th><th>Result</th></tr>
+          </thead>
+          <tbody>
+            {tests.tests.map((t) => (
+              <tr key={t.test}>
+                <th scope="row">{t.attack}</th>
+                <td>{t.expected}</td>
+                <td>{t.observed}</td>
+                <td><StatusBadge status={t.passed ? "Rejected as expected" : "FAIL"} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted table-note">Live TLS server, two honest banks and one misbehaving bank per test; evidence logs under logs/security_tests/.</p>
+    </>
+  );
+}
+
+function SecureCommunication({ security }) {
+  return (
+    <>
+      <h3>Secure communication</h3>
+      <div className="bank-stat"><span>TLS enabled (server authentication, one-way)</span><StatusBadge status={security.tls_enabled ? "Enabled" : "Disabled"} /></div>
+      <div className="bank-stat">
+        <span>TLS certificates</span>
+        <StatusBadge status={Object.values(security.certificates).every(Boolean) ? "Present" : "Missing"} />
+      </div>
+      <TestResultRow label="Insecure connection test" test={security.unauthorised_connection_test} />
+      <div className="bank-stat"><span>Client authentication</span><StatusBadge status={security.client_authentication} /></div>
+      <div className="bank-stat">
+        <span>Authentication method</span>
+        <span className="test-result">
+          <strong>{security.client_authentication_method}</strong>
+          <span className="field-hint">{security.client_authentication_method_detail}</span>
+        </span>
+      </div>
+      <TestResultRow label="Wrong-key client test" test={security.client_authentication_test} />
+      <h3 style={{ marginTop: 18 }}>Future privacy enhancements</h3>
+      <div className="bank-stat"><span>Secure aggregation</span><StatusBadge status={security.future_privacy_enhancements.secure_aggregation} /></div>
+      <div className="bank-stat"><span>Differential privacy</span><StatusBadge status={security.future_privacy_enhancements.differential_privacy} /></div>
+    </>
+  );
+}
+
+export default function PrivacySecurity() {
+  const { loading, sections } = useSections(LOADERS);
   return (
     <div>
       <PageHeader
         title="Privacy & Security"
-        description="Evidence that raw transaction records stay local, and the current state of communication security."
+        description="Evidence that raw transaction records stay local, how every incoming payload is checked, and the current state of communication security."
       />
-      <StateView loading={loading} error={error} empty={!data}>
-        {data && (
-          <>
-            <div className="two-col">
-              <PrivacyStatusCard privacy={data.privacy} />
-              <div className="panel">
-                <h3>Secure communication</h3>
-                <div className="bank-stat">
-                  <span>TLS enabled</span>
-                  <StatusBadge status={data.security.tls_enabled ? "Enabled" : "Disabled"} />
-                </div>
-                <div className="bank-stat">
-                  <span>TLS certificates</span>
-                  <StatusBadge
-                    status={Object.values(data.security.certificates).every(Boolean) ? "Present" : "Missing"}
-                  />
-                </div>
-                <TestResultRow label="Insecure connection test" test={data.security.unauthorised_connection_test} />
-                <div className="bank-stat">
-                  <span>Client authentication</span>
-                  <StatusBadge status={data.security.client_authentication} />
-                </div>
-                <div className="bank-stat">
-                  <span>Authentication method</span>
-                  <span className="test-result">
-                    <strong>{data.security.client_authentication_method}</strong>
-                    <span className="field-hint">{data.security.client_authentication_method_detail}</span>
-                  </span>
-                </div>
-                <TestResultRow label="Wrong-key client test" test={data.security.client_authentication_test} />
-                <h3 style={{ marginTop: 18 }}>Future privacy enhancements</h3>
-                <div className="bank-stat">
-                  <span>Secure aggregation</span>
-                  <StatusBadge status={data.security.future_privacy_enhancements.secure_aggregation} />
-                </div>
-                <div className="bank-stat">
-                  <span>Differential privacy</span>
-                  <StatusBadge status={data.security.future_privacy_enhancements.differential_privacy} />
-                </div>
-              </div>
-            </div>
-            <div className="panel">
-              <h3>Communication log</h3>
-              <CommunicationLogTable events={data.log.events} />
-            </div>
-          </>
-        )}
-      </StateView>
+      <div className="two-col">
+        <Section section={sections.evidence} loading={loading} title="Payload validation">{(data) => <PayloadValidation data={data} />}</Section>
+        <Section section={sections.security} loading={loading} title="Secure communication">{(data) => <SecureCommunication security={data} />}</Section>
+      </div>
+      <Section section={sections.evidence} loading={loading} title="Automated attack tests">{(data) => <AttackTests data={data} />}</Section>
+      {sections.privacy?.data && !loading ? <PrivacyStatusCard privacy={sections.privacy.data} /> : (
+        <Section section={sections.privacy} loading={loading} title="Communication summary">{() => null}</Section>
+      )}
+      <Section section={sections.log} loading={loading} title="Communication log">
+        {(data) => (<><h3>Communication log</h3><CommunicationLogTable events={data.events} /></>)}
+      </Section>
     </div>
   );
 }

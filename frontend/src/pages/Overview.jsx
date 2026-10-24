@@ -1,124 +1,197 @@
-import MetricCard from "../components/MetricCard";
-import StatusPill from "../components/StatusPill";
-import TrendChart from "../components/TrendChart";
-import InstitutionBarChart from "../components/InstitutionBarChart";
-import FraudDonut from "../components/FraudDonut";
-import StateView from "../components/StateView";
+import { useState } from "react";
 import StatusBadge from "../components/StatusBadge";
+import F1DotPlot from "../components/F1DotPlot";
+import FprReductionBars from "../components/FprReductionBars";
 import { api } from "../services/api";
-import { useApi } from "../services/useApi";
+import { useSections } from "../services/useSections";
+import { ms, msPct, num, pct, perSeed, range } from "../evaluationFormat";
 
-async function loadOverview() {
-  const [dataset, institutions, metrics, anomalies, versions, validation, history, privacy, security, health] =
-    await Promise.all([
-      api.datasetSummary(),
-      api.institutions(),
-      api.metrics(),
-      api.anomalyScores(),
-      api.modelVersions(),
-      api.experimentValidation(),
-      api.federatedHistory(),
-      api.privacySummary(),
-      api.securityStatus(),
-      api.health(),
-    ]);
-  return { dataset, institutions, metrics, anomalies, versions, validation, history, privacy, security, health };
+const LOADERS = {
+  noniid: api.evaluationNonIid,
+  active: api.activeModel,
+  health: api.health,
+};
+
+// Rule constant (not a metric): mean PR-AUC within this of Centralized
+// counts as comparable.
+const COMPARABLE_PR_AUC = 0.02;
+
+function Badge({ tone, children }) {
+  return <span className={`badge ${tone}`}>{children}</span>;
 }
 
-function formatDate(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function Kpi({ label, badge, value, children }) {
+  return (
+    <div className="panel headline-card">
+      <div className="headline-top">
+        <span className="label">{label}</span>
+        {badge}
+      </div>
+      <div className="headline-value">{value}</div>
+      <div className="hint">{children}</div>
+    </div>
+  );
+}
+
+function significantAll(ci) {
+  return ci.seeds > 0 && ci.favours_federated === ci.seeds;
+}
+
+// Operational reading of the FPR result (no pass/fail wording).
+function reductionBadge(scenarios) {
+  if (scenarios.every((s) => s.meets_fpr_target)) return <Badge tone="pass">Consistent reduction</Badge>;
+  if (scenarios.some((s) => (s.official.fpr_reduction.mean ?? 0) > 0)) return <Badge tone="warn">Inconsistent</Badge>;
+  return <Badge tone="warn">No consistent reduction</Badge>;
+}
+
+function comparability(scenarios) {
+  const gap = Math.max(...scenarios.map((s) => Math.abs(s.official.federated.pr_auc.mean - s.official.centralized.pr_auc.mean)));
+  return gap < COMPARABLE_PR_AUC;
+}
+
+function KpiCards({ scenarios, targets, single }) {
+  const comparable = comparability(scenarios);
+  const f1Ok = scenarios.every((s) => s.f1_target_all_seeds);
+  const fedF1 = scenarios.map((s) => s.official.federated.f1.mean);
+  const localF1 = scenarios.map((s) => s.official.local.f1.mean);
+  const prFed = scenarios.map((s) => s.official.federated.pr_auc.mean);
+  const prCen = scenarios.map((s) => s.official.centralized.pr_auc.mean);
+  const rocFed = scenarios.map((s) => s.official.federated.roc_auc.mean);
+  const s = single ? scenarios[0] : null;
+  const f3 = (v) => num(v, 3);
+
+  return (
+    <div className="grid cols-3">
+      <Kpi label="Federated F1" value={s ? ms(s.official.federated.f1) : range(fedF1, f3)}
+        badge={f1Ok ? <Badge tone="pass">F1 ≥ {targets.f1.toFixed(2)}</Badge> : <Badge tone="warn">F1 below {targets.f1.toFixed(2)}</Badge>}>
+        Mean across 3 seeds · Local {s ? ms(s.official.local.f1) : range(localF1, f3)}
+      </Kpi>
+      <Kpi label="FPR reduction vs Local" value={s ? msPct(s.official.fpr_reduction) : range(scenarios.map((x) => x.official.fpr_reduction.mean), (v) => pct(v, 1))}
+        badge={reductionBadge(scenarios)}>
+        Positive values = fewer false positives than local models{s ? ` · seeds ${perSeed(s.official.fpr_reduction.per_seed)}` : ""}
+      </Kpi>
+      <Kpi label="Federated vs Centralized" value={comparable ? "Comparable" : "Gap"}
+        badge={<Badge tone={comparable ? "pass" : "warn"}>{comparable ? "Comparable" : "Gap"}</Badge>}>
+        PR-AUC fed {range(prFed, f3)} · centralized {range(prCen, f3)}
+        <br />ROC-AUC fed {range(rocFed, f3)}
+      </Kpi>
+    </div>
+  );
+}
+
+function Takeaway({ primary }) {
+  const comparable = comparability(primary);
+  const consistent = primary.every((s) => s.meets_fpr_target);
+  const strongest = [...primary]
+    .sort((a, b) => Math.abs(b.official.delta_f1.mean) - Math.abs(a.official.delta_f1.mean))
+    .slice(0, 2)
+    .map((s) => s.label.replace(" skew", "").toLowerCase());
+  return (
+    <div className="panel takeaway">
+      <h3>Key takeaway</h3>
+      <p>
+        Federated learning {comparable ? "maintained comparable" : "did not maintain comparable"} fraud-detection performance
+        across heterogeneous institutional settings, {consistent ? "and consistently reduced" : "but did not consistently reduce"} false
+        positives relative to independently trained local models.
+      </p>
+      <p className="muted">The strongest performance differences appear under {strongest.join(" and ")} distribution shifts.</p>
+    </div>
+  );
 }
 
 export default function Overview() {
-  const { data, error, loading } = useApi(loadOverview);
+  const { loading, sections } = useSections(LOADERS);
+  const [selected, setSelected] = useState("all");
+  const noniid = sections.noniid?.data;
+  const scenarios = noniid?.scenarios ?? [];
+  const primary = scenarios.filter((s) => s.role === "primary");
+  const current = scenarios.find((s) => s.key === selected);
+  const health = sections.health?.data;
+  const modelFiles = health ? (health.components.federated_model && health.components.shared_scaler ? "Present" : "Missing") : null;
+  const seedText = noniid ? `seeds ${noniid.seeds.slice(0, -1).join(", ")} and ${noniid.seeds.at(-1)}` : "";
+  const label = (s) => (s.role === "baseline" ? `${s.label} baseline` : s.label);
 
-  const federated = data?.metrics.federated;
-  const activeVersion = data?.versions.versions.find((v) => v.status === "Final");
+  const options = [{ key: "all", label: "All non-IID" }, ...scenarios.map((s) => ({ key: s.key, label: label(s) }))];
+  const context = selected === "all"
+    ? `All ${primary.length} non-IID scenarios · values shown as mean across ${seedText}.`
+    : `${current ? label(current) : ""} · mean across ${seedText}.`;
 
   return (
     <div>
       <header className="overview-header">
         <div>
           <h2>Fraud Analytics Overview</h2>
-          <p className="muted">
-            Federated fraud detection across {data ? Object.keys(data.institutions.institutions).length : 3} simulated institutions
-          </p>
+          <p className="muted">Federated fraud detection across 3 simulated institutions</p>
+          {noniid && <p className="run-meta">Evaluation run: {noniid.run_id}</p>}
         </div>
-        {data && (
-          <dl className="meta">
-            <div><dt>Dataset</dt><dd>Credit card fraud</dd></div>
-            <div><dt>Active model</dt><dd>{data.versions.selected_version ?? "—"}</dd></div>
-            <div><dt>Last training</dt><dd>{formatDate(activeVersion?.training_date)}</dd></div>
-            <div><dt>Status</dt><dd><StatusBadge status={data.health.status === "ok" ? "Enabled" : "Disabled"} /></dd></div>
-          </dl>
-        )}
+        <dl className="meta">
+          <div><dt>Dataset</dt><dd>Credit card fraud</dd></div>
+          <div>
+            <dt>Active model</dt>
+            <dd>
+              {sections.active?.data?.version ?? (loading ? "…" : "—")}
+              {sections.active?.data && !sections.active.data.deployed_model_matches_registry && (
+                <span className="badge warn" title="The model file used for prediction differs from the registry's selected version">Not the deployed file</span>
+              )}
+            </dd>
+          </div>
+          <div><dt>Evaluation</dt><dd>{noniid ? `${noniid.seeds.length} seeds (${noniid.seeds.join(", ")})` : "—"}</dd></div>
+          <div><dt>Model files</dt><dd><StatusBadge status={modelFiles} /></dd></div>
+        </dl>
       </header>
 
-      {data && (
-        <div className="status-row">
-          <StatusPill tone={data.health.status === "ok" ? "pass" : "warn"}>
-            {data.health.status === "ok" ? "Model service operational" : "Some model components missing"}
-          </StatusPill>
-          <StatusPill tone={data.privacy.raw_records_transmitted === 0 ? "pass" : "fail"}>
-            Raw data remains local
-          </StatusPill>
+      <div className="setting-banner">
+        <strong>Primary evaluation: Non-IID · IID used as controlled baseline</strong>
+        <span>Results are evaluated across quantity, label, feature and combined institutional heterogeneity.</span>
+      </div>
+
+      <div className="scenario-pills" role="group" aria-label="Evaluation scenario">
+        {options.map((o) => (
+          <button key={o.key} type="button" className={`scenario-pill${selected === o.key ? " active" : ""}`}
+            aria-pressed={selected === o.key} onClick={() => setSelected(o.key)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted scenario-description">{noniid ? context : ""}</p>
+
+      {loading ? (
+        <div className="panel"><p className="muted">Loading…</p></div>
+      ) : sections.noniid.error ? (
+        <div className="panel state error card-error" role="alert">
+          <strong>Could not load the evaluation results.</strong>
+          <div>{sections.noniid.error.message}</div>
         </div>
+      ) : (
+        <>
+          <KpiCards scenarios={selected === "all" ? primary : [current]} targets={noniid.targets} single={selected !== "all"} />
+
+          <div className="grid cols-2">
+            <div className="panel">
+              <h3>F1 by scenario</h3>
+              <p className="muted chart-caption">Mean over 3 seeds · <span className="legend-dot fed" /> Federated <span className="legend-dot local" /> Local</p>
+              <F1DotPlot
+                rows={scenarios.map((s) => ({ label: label(s), fed: s.official.federated.f1.mean, local: s.official.local.f1.mean, significant: significantAll(s.official.ci_f1) }))}
+                ariaLabel={`F1 by scenario, federated vs local: ${scenarios.map((s) => `${label(s)} ${num(s.official.federated.f1.mean, 3)} vs ${num(s.official.local.f1.mean, 3)}`).join("; ")}`}
+              />
+              <p className="muted chart-caption">* statistically significant difference based on paired bootstrap 95% CI</p>
+            </div>
+            <div className="panel">
+              <h3>FPR reduction vs Local</h3>
+              <p className="muted chart-caption">Mean over 3 seeds · right = fewer false positives than local · left = more</p>
+              <FprReductionBars
+                rows={scenarios.map((s) => ({ label: label(s), value: s.official.fpr_reduction.mean }))}
+                target={noniid.targets.fpr_reduction_percent}
+                targetLabel={`Target reference: ${noniid.targets.fpr_reduction_percent}%`}
+                ariaLabel={`FPR reduction vs local by scenario: ${scenarios.map((s) => `${label(s)} ${pct(s.official.fpr_reduction.mean, 1)}`).join("; ")}`}
+              />
+              <p className="muted chart-caption">Bank-level and matched-recall analysis is available on the Scenarios page.</p>
+            </div>
+          </div>
+
+          <Takeaway primary={primary} />
+        </>
       )}
-
-      <StateView loading={loading} error={error} empty={!data}>
-        {data && (
-          <>
-            <div className="grid cols-4 primary-metrics">
-              <MetricCard primary label="Federated F1-score" value={federated["F1-score"]} hint="Target ≥ 0.60" />
-              <MetricCard primary label="FPR reduction" value={`${data.validation.objectives["FPR Reduction (%)"]}%`} hint="vs local-only baseline · target ≥ 15%" />
-              <MetricCard primary label="Fraud detected" value={federated.TP} hint="True positives, common test set" />
-              <MetricCard primary label="Anomalies" value={data.anomalies.default_anomaly_count.toLocaleString()} hint="Flagged for investigation" />
-            </div>
-
-            <div className="grid cols-3">
-              <div className="panel">
-                <h3>Model performance trend</h3>
-                <p className="muted chart-caption">Federated F1-score per round (monitoring)</p>
-                {data.history.rounds.length ? <TrendChart rounds={data.history.rounds} /> : <p className="muted">No rounds recorded.</p>}
-              </div>
-              <div className="panel">
-                <h3>Institution distribution</h3>
-                <p className="muted chart-caption">Training Records by Institution</p>
-                <InstitutionBarChart institutions={data.institutions.institutions} />
-              </div>
-              <div className="panel">
-                <h3>Fraud vs Legitimate Transactions</h3>
-                <p className="muted chart-caption">Cleaned Dataset</p>
-                <FraudDonut fraud={data.dataset.fraud_count} legitimate={data.dataset.legitimate_count} />
-              </div>
-            </div>
-
-            <div className="grid cols-2">
-              <div className="panel">
-                <h3>Model Performance Summary</h3>
-                <div className="bank-stat"><span>Precision</span><strong>{federated.Precision}</strong></div>
-                <div className="bank-stat"><span>Recall</span><strong>{federated.Recall}</strong></div>
-                <div className="bank-stat"><span>False-positive rate</span><strong>{federated["False Positive Rate"]}</strong></div>
-                <div className="bank-stat"><span>ROC-AUC</span><strong>{federated["ROC-AUC"]}</strong></div>
-                <div className="bank-stat"><span>Transactions Analysed</span><strong>{data.dataset.cleaned_rows.toLocaleString()}</strong></div>
-              </div>
-              <div className="panel">
-                <h3>Privacy & Security Status</h3>
-                <div className="bank-stat"><span>Raw Transaction Records Shared</span><strong>{data.privacy.raw_records_transmitted}</strong></div>
-                <div className="bank-stat"><span>Secure communication</span><StatusBadge status={data.security.tls_enabled ? "Enabled" : "Disabled"} /></div>
-                <div className="bank-stat"><span>Data Locality Requirement</span><StatusBadge status={data.validation.objectives["Objective 3 Data Locality Pass"]} /></div>
-              </div>
-            </div>
-          </>
-        )}
-      </StateView>
     </div>
   );
 }

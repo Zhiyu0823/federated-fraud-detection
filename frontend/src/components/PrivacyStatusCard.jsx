@@ -14,7 +14,7 @@ export default function PrivacyStatusCard({ privacy }) {
 
   return (
     <div className="panel">
-      <h3>Privacy validation</h3>
+      <h3>Communication summary</h3>
       {items.map(([label, value]) => (
         <div className="bank-stat" key={label}>
           <span>{label}</span>
@@ -22,7 +22,7 @@ export default function PrivacyStatusCard({ privacy }) {
         </div>
       ))}
       <div className="bank-stat">
-        <span>Privacy validation status</span>
+        <span>Raw-record check (communication log)</span>
         <StatusBadge status={privacy.privacy_validation_status} />
       </div>
     </div>

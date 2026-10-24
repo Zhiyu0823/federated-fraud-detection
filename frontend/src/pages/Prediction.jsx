@@ -111,8 +111,16 @@ export default function Prediction() {
   const [filter, setFilter] = useState("all");
   const [scoredFile, setScoredFile] = useState(null);
   const [download, setDownload] = useState({ loading: false, error: null });
+  const [activeModel, setActiveModel] = useState({ data: null, error: null });
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
+
+  useEffect(() => {
+    api.activeModel().then(
+      (data) => setActiveModel({ data, error: null }),
+      (error) => setActiveModel({ data: null, error }),
+    );
+  }, []);
 
   useEffect(() => {
     if (!state.loading) return undefined;
@@ -214,6 +222,28 @@ export default function Prediction() {
         description="Transactions are scored by the final federated model and by the Isolation Forest anomaly detector."
       />
 
+      <div className="panel active-model">
+        {activeModel.error ? (
+          <div className="state error card-error">Could not load the active model: {activeModel.error.message}</div>
+        ) : activeModel.data ? (
+          <dl className="result-meta">
+            <div><dt>Loaded global model</dt><dd>{activeModel.data.version}</dd></div>
+            <div><dt>Trained on</dt><dd>{activeModel.data.trained_on}</dd></div>
+            <div><dt>Selected round</dt><dd>{activeModel.data.selected_round ?? "—"}</dd></div>
+            <div>
+              <dt>Decision threshold</dt>
+              <dd>
+                {activeModel.data.threshold_scale === "log-odds"
+                  ? `log-odds ≥ ${activeModel.data.threshold.toFixed(3)} (probability ≈ ${activeModel.data.threshold_probability.toFixed(3)})`
+                  : `probability ≥ ${activeModel.data.threshold}`}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="muted">Loading model…</p>
+        )}
+      </div>
+
       <div className="mode-tabs" role="tablist" aria-label="Page mode">
         {Object.entries(MODES).map(([key, info]) => (
           <button
@@ -302,7 +332,11 @@ export default function Prediction() {
             </div>
             <div>
               <dt>Decision threshold</dt>
-              <dd>{result.threshold}</dd>
+              <dd>
+                {result.threshold_log_odds !== null && result.threshold_log_odds !== undefined
+                  ? `log-odds ≥ ${result.threshold_log_odds.toFixed(3)} (p ≈ ${result.threshold.toFixed(3)})`
+                  : result.threshold}
+              </dd>
             </div>
             <div>
               <dt>Anomaly detector</dt>
@@ -310,8 +344,9 @@ export default function Prediction() {
             </div>
           </dl>
           <p className="muted">
-            A transaction is classified as fraudulent when its fraud probability is at least {result.threshold}. The
-            threshold was chosen on the validation set.
+            A transaction is classified as fraudulent when the model's log-odds score reaches the threshold (equivalent to a
+            fraud probability of about {result.threshold.toFixed(3)}). The decision uses the log-odds because probabilities of the
+            most suspicious transactions round to exactly 1. The threshold was chosen on the validation set only.
           </p>
 
           <div className="grid cols-4">

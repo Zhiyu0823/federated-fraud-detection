@@ -1,0 +1,72 @@
+// Formatting for the evaluation pages. Values arrive as { mean, sd, n }
+// summaries over seeds (src/api/evaluation_routes.py); nothing is computed
+// from rounded display values here.
+
+export const FED_COLOR = "#2f5578";
+export const LOCAL_COLOR = "#c2620a";
+export const TARGET_COLOR = "#2b8a7e";
+
+const MINUS = "−";
+
+export function num(value, digits = 3) {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  const text = Math.abs(value).toFixed(digits);
+  return value < 0 ? `${MINUS}${text}` : text;
+}
+
+export function signed(value, digits = 3) {
+  if (value === null || value === undefined) return "—";
+  return value >= 0 ? `+${Math.abs(value).toFixed(digits)}` : `${MINUS}${Math.abs(value).toFixed(digits)}`;
+}
+
+export function pct(value, digits = 1, withSign = true) {
+  if (value === null || value === undefined) return "n/a";
+  const text = `${Math.abs(value).toFixed(digits)}%`;
+  if (value < 0) return `${MINUS}${text}`;
+  return withSign && value > 0 ? `+${text}` : text;
+}
+
+export function ms(summary, digits = 3) {
+  if (!summary || summary.mean === null || summary.mean === undefined) return "n/a";
+  return `${num(summary.mean, digits)} ± ${Math.abs(summary.sd ?? 0).toFixed(digits)}`;
+}
+
+export function msPct(summary, digits = 1) {
+  if (!summary || summary.mean === null || summary.mean === undefined) return "n/a";
+  return `${pct(summary.mean, digits)} ± ${Math.abs(summary.sd ?? 0).toFixed(digits)}`;
+}
+
+export function range(values, format) {
+  const finite = values.filter((v) => v !== null && v !== undefined && Number.isFinite(v));
+  if (!finite.length) return "n/a";
+  const lo = Math.min(...finite);
+  const hi = Math.max(...finite);
+  return lo === hi ? format(lo) : `${format(lo)} to ${format(hi)}`;
+}
+
+export function perSeed(perSeedList) {
+  return perSeedList.map((p) => (p.value === null ? "n/a" : pct(p.value, 1))).join(" / ");
+}
+
+export function bankName(id) {
+  const match = /^bank_([a-z])$/i.exec(String(id));
+  return match ? `Bank ${match[1].toUpperCase()}` : id;
+}
+
+// Bootstrap evidence for Federated - Local: which side the 95% CI favours.
+export function ciLabel(ci) {
+  if (!ci || !ci.seeds) return { text: "n/a", tone: "neutral" };
+  if (ci.favours_local > 0) return { text: `Favours local (${ci.favours_local}/${ci.seeds})`, tone: ci.favours_local >= 2 ? "fail" : "warn" };
+  if (ci.favours_federated > 0) return { text: `Favours federated (${ci.favours_federated}/${ci.seeds})`, tone: "pass" };
+  return { text: `Includes 0 (${ci.includes_zero}/${ci.seeds})`, tone: "neutral" };
+}
+
+export const VERDICT_TONE = {
+  "Significant gain": "pass",
+  Gain: "pass",
+  "Gain, more alarms": "warn",
+  "Not significant": "neutral",
+  "No gain": "neutral",
+};
+
+export const MATCHED_TONE = { "CI includes 0": "neutral", "Trade-off": "warn", "Real cost": "fail" };
