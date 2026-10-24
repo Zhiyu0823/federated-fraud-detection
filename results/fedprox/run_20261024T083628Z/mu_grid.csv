@@ -1,0 +1,13 @@
+mu,scenario,validation PR-AUC (selected round)
+0.001,non_iid_quantity,0.835879
+0.001,non_iid_label,0.834659
+0.001,non_iid_feature,0.835362
+0.001,non_iid_combined,0.832164
+0.01,non_iid_quantity,0.8324
+0.01,non_iid_label,0.835174
+0.01,non_iid_feature,0.835553
+0.01,non_iid_combined,0.833377
+0.1,non_iid_quantity,0.828963
+0.1,non_iid_label,0.821534
+0.1,non_iid_feature,0.830545
+0.1,non_iid_combined,0.820743

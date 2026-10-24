@@ -1,0 +1,20 @@
+seed,scenario,level,bank,operating point,metric,Observed difference,CI 2.5%,CI 97.5%,CI excludes 0,Share of resamples > 0
+44,combined,bank,bank_a,official,Delta F1-score (Federated - Local),0.1454545454545454,-0.2666666666666667,0.5833333333333334,False,0.7695
+44,combined,bank,bank_a,official,Delta FPR (Federated - Local),0.0006901906651712536,0.0002588432726024603,0.001207627895560831,True,0.999
+44,combined,bank,bank_a,official,Delta PR-AUC (Federated - Local),0.07098238997173023,-0.06666666666666665,0.26434919449139366,False,0.804
+44,combined,bank,bank_b,official,Delta F1-score (Federated - Local),0.005788153579008304,-0.029558703425158553,0.05002272727272719,False,0.5175
+44,combined,bank,bank_b,official,Delta FPR (Federated - Local),3.540449637103912e-05,0.0,0.0001062435811169742,False,0.6525
+44,combined,bank,bank_b,official,Delta PR-AUC (Federated - Local),-0.014178619685769722,-0.0755053445561241,0.05867394002549051,False,0.308
+44,combined,bank,bank_c,official,Delta F1-score (Federated - Local),0.048238482384823866,-0.015796914616993372,0.12654771022347902,False,0.9125
+44,combined,bank,bank_c,official,Delta FPR (Federated - Local),0.00017841213202497773,0.0,0.0004161959688447589,False,0.9515
+44,combined,bank,bank_c,official,Delta PR-AUC (Federated - Local),-0.026451098140580553,-0.058360198030637724,0.001730896086904087,False,0.0325
+44,combined,pooled,pooled,official,Delta F1-score (Federated - Local),0.02201956557784779,-0.031921534537633536,0.07340807562465451,False,0.792
+44,combined,pooled,pooled,official,Delta FPR (Federated - Local),0.00021182326878607611,0.00010589102666284076,0.00033540475189350235,True,1.0
+44,combined,bank,bank_a,matched recall,Delta F1-score (Federated - Local),-0.11428571428571432,-0.3571428571428571,0.1777777777777778,False,0.169
+44,combined,bank,bank_a,matched recall,Delta FPR (Federated - Local),0.0004313691657320335,8.628127696289905e-05,0.0008625913539720223,True,0.9915
+44,combined,bank,bank_b,matched recall,Delta F1-score (Federated - Local),0.005479452054794609,-0.0409135981404188,0.05116808299200014,False,0.5865
+44,combined,bank,bank_b,matched recall,Delta FPR (Federated - Local),-7.080899274207824e-05,-0.00017705398110844033,0.0,False,0.0
+44,combined,bank,bank_c,matched recall,Delta F1-score (Federated - Local),0.06466371816379446,0.01464985994397765,0.1398354405791113,True,0.984
+44,combined,bank,bank_c,matched recall,Delta FPR (Federated - Local),0.0,0.0,0.0,False,0.0
+44,combined,pooled,pooled,matched recall,Delta F1-score (Federated - Local),0.01699282679852354,-0.02330836756172965,0.0643667864641284,False,0.779
+44,combined,pooled,pooled,matched recall,Delta FPR (Federated - Local),5.2955817196519015e-05,-3.5303878131012686e-05,0.00014124798776899756,False,0.8435

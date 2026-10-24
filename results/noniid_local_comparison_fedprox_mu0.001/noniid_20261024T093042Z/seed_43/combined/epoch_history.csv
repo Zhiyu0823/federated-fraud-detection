@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+43,combined,Local bank_a,1,0.217135,0.918242,0.63257,False
+43,combined,Local bank_a,2,0.215575,0.920854,0.664506,False
+43,combined,Local bank_a,3,0.191127,0.933707,0.679608,False
+43,combined,Local bank_a,4,0.133634,0.919533,0.683053,False
+43,combined,Local bank_a,5,0.10197,0.912503,0.684523,False
+43,combined,Local bank_a,6,0.280171,0.941315,0.674441,False
+43,combined,Local bank_a,7,0.140258,0.927408,0.67723,False
+43,combined,Local bank_a,8,0.176603,0.942614,0.6735,False
+43,combined,Local bank_a,9,0.128271,0.928694,0.666526,False
+43,combined,Local bank_a,10,0.124893,0.923031,0.657611,False
+43,combined,Local bank_a,11,0.292953,0.949801,0.641782,True
+43,combined,Local bank_a,12,0.142731,0.933077,0.638305,False
+43,combined,Local bank_a,13,0.118741,0.92649,0.631258,False
+43,combined,Local bank_a,14,0.205064,0.93648,0.62045,False
+43,combined,Local bank_a,15,0.12116,0.925117,0.616453,False
+43,combined,Local bank_a,16,0.203227,0.947768,0.605946,False
+43,combined,Local bank_a,17,0.195224,0.93815,0.596805,False
+43,combined,Local bank_a,18,0.156773,0.938275,0.589581,False
+43,combined,Local bank_a,19,0.203013,0.942123,0.57722,False
+43,combined,Local bank_a,20,0.159849,0.935257,0.569768,False
+43,combined,Local bank_b,1,0.537728,0.97556,0.053729,False
+43,combined,Local bank_b,2,0.596204,0.974426,0.043996,False
+43,combined,Local bank_b,3,0.635307,0.969665,0.035319,False
+43,combined,Local bank_b,4,0.65644,0.966466,0.029061,False
+43,combined,Local bank_b,5,0.68426,0.963318,0.0305,False
+43,combined,Local bank_b,6,0.706248,0.960545,0.024637,False
+43,combined,Local bank_b,7,0.705741,0.958248,0.028432,False
+43,combined,Local bank_b,8,0.720701,0.957679,0.026601,False
+43,combined,Local bank_b,9,0.730282,0.953779,0.023578,False
+43,combined,Local bank_b,10,0.73008,0.953015,0.024631,False
+43,combined,Local bank_b,11,0.748093,0.951842,0.022353,True
+43,combined,Local bank_b,12,0.732995,0.949283,0.028657,False
+43,combined,Local bank_b,13,0.738799,0.948013,0.021096,False
+43,combined,Local bank_b,14,0.739438,0.945807,0.024056,False
+43,combined,Local bank_b,15,0.709762,0.941265,0.030167,False
+43,combined,Local bank_b,16,0.727051,0.942857,0.028337,False
+43,combined,Local bank_b,17,0.727696,0.937232,0.028591,False
+43,combined,Local bank_b,18,0.732648,0.936847,0.024788,False
+43,combined,Local bank_b,19,0.731278,0.934311,0.027922,False
+43,combined,Local bank_b,20,0.704033,0.932939,0.032342,False
+43,combined,Local bank_c,1,0.755304,0.940774,0.341291,False
+43,combined,Local bank_c,2,0.773972,0.943116,0.290969,False
+43,combined,Local bank_c,3,0.806062,0.945296,0.268285,False
+43,combined,Local bank_c,4,0.768634,0.945414,0.238637,False
+43,combined,Local bank_c,5,0.797685,0.945672,0.206525,False
+43,combined,Local bank_c,6,0.795121,0.944716,0.184735,False
+43,combined,Local bank_c,7,0.745815,0.942367,0.166906,False
+43,combined,Local bank_c,8,0.7865,0.944799,0.145072,False
+43,combined,Local bank_c,9,0.806263,0.945942,0.129868,False
+43,combined,Local bank_c,10,0.803909,0.945137,0.117341,False
+43,combined,Local bank_c,11,0.797133,0.950015,0.126877,False
+43,combined,Local bank_c,12,0.777085,0.948825,0.106772,False
+43,combined,Local bank_c,13,0.796073,0.94926,0.095013,False
+43,combined,Local bank_c,14,0.824366,0.948627,0.079882,False
+43,combined,Local bank_c,15,0.822655,0.949995,0.074469,False
+43,combined,Local bank_c,16,0.826855,0.948643,0.066508,True
+43,combined,Local bank_c,17,0.818306,0.953058,0.065153,False
+43,combined,Local bank_c,18,0.811536,0.950719,0.062609,False
+43,combined,Local bank_c,19,0.82587,0.949847,0.051104,False
+43,combined,Local bank_c,20,0.817565,0.951218,0.048749,False
+43,combined,Centralized,1,0.818368,0.962989,0.013771,False
+43,combined,Centralized,2,0.799062,0.962039,0.013082,False
+43,combined,Centralized,3,0.820104,0.969383,0.011678,False
+43,combined,Centralized,4,0.821746,0.966554,0.010462,False
+43,combined,Centralized,5,0.831485,0.9748,0.008738,False
+43,combined,Centralized,6,0.815093,0.968461,0.015824,False
+43,combined,Centralized,7,0.834621,0.974991,0.008756,True
+43,combined,Centralized,8,0.81517,0.972792,0.009228,False
+43,combined,Centralized,9,0.83317,0.974442,0.009501,False
+43,combined,Centralized,10,0.801249,0.970968,0.011178,False
+43,combined,Centralized,11,0.807474,0.969495,0.008227,False
+43,combined,Centralized,12,0.824519,0.975021,0.010749,False
+43,combined,Centralized,13,0.806203,0.965696,0.009908,False
+43,combined,Centralized,14,0.832143,0.971206,0.010709,False
+43,combined,Centralized,15,0.796961,0.968115,0.011434,False
+43,combined,Centralized,16,0.806002,0.969767,0.010135,False
+43,combined,Centralized,17,0.821871,0.972053,0.011643,False
+43,combined,Centralized,18,0.804134,0.971733,0.01327,False
+43,combined,Centralized,19,0.82572,0.971499,0.011185,False
+43,combined,Centralized,20,0.830671,0.973248,0.009619,False

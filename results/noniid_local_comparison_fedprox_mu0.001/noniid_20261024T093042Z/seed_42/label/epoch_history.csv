@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+42,label,Local bank_a,1,0.780412,0.977422,0.021671,False
+42,label,Local bank_a,2,0.808462,0.967843,0.0132,False
+42,label,Local bank_a,3,0.814671,0.969095,0.010967,False
+42,label,Local bank_a,4,0.768194,0.968456,0.015545,False
+42,label,Local bank_a,5,0.820593,0.971025,0.009471,False
+42,label,Local bank_a,6,0.823373,0.972374,0.008055,False
+42,label,Local bank_a,7,0.820331,0.972003,0.008208,False
+42,label,Local bank_a,8,0.819678,0.971294,0.008837,False
+42,label,Local bank_a,9,0.822962,0.97059,0.007479,False
+42,label,Local bank_a,10,0.828802,0.970618,0.006255,True
+42,label,Local bank_a,11,0.800987,0.968662,0.008546,False
+42,label,Local bank_a,12,0.800877,0.970185,0.009667,False
+42,label,Local bank_a,13,0.817171,0.970107,0.006842,False
+42,label,Local bank_a,14,0.797283,0.971223,0.009483,False
+42,label,Local bank_a,15,0.815808,0.971321,0.007352,False
+42,label,Local bank_a,16,0.827876,0.971051,0.00564,False
+42,label,Local bank_a,17,0.813513,0.971158,0.007825,False
+42,label,Local bank_a,18,0.821351,0.970754,0.00713,False
+42,label,Local bank_a,19,0.792289,0.971283,0.009836,False
+42,label,Local bank_a,20,0.808263,0.971309,0.008112,False
+42,label,Local bank_b,1,0.804745,0.971598,0.029048,False
+42,label,Local bank_b,2,0.809336,0.972616,0.020929,False
+42,label,Local bank_b,3,0.819005,0.972074,0.015616,False
+42,label,Local bank_b,4,0.830735,0.974878,0.013118,False
+42,label,Local bank_b,5,0.825586,0.973736,0.013293,False
+42,label,Local bank_b,6,0.821263,0.974008,0.015396,False
+42,label,Local bank_b,7,0.821223,0.972886,0.011029,False
+42,label,Local bank_b,8,0.809766,0.972551,0.015338,False
+42,label,Local bank_b,9,0.833114,0.973366,0.009055,True
+42,label,Local bank_b,10,0.827205,0.970904,0.00824,False
+42,label,Local bank_b,11,0.81563,0.969879,0.012892,False
+42,label,Local bank_b,12,0.832558,0.970089,0.008517,False
+42,label,Local bank_b,13,0.825195,0.972554,0.010971,False
+42,label,Local bank_b,14,0.819404,0.971826,0.01092,False
+42,label,Local bank_b,15,0.831618,0.970964,0.009746,False
+42,label,Local bank_b,16,0.828497,0.972151,0.010212,False
+42,label,Local bank_b,17,0.824701,0.970798,0.012091,False
+42,label,Local bank_b,18,0.822273,0.970601,0.011072,False
+42,label,Local bank_b,19,0.815825,0.971891,0.012217,False
+42,label,Local bank_b,20,0.814573,0.966767,0.011151,False
+42,label,Local bank_c,1,0.796606,0.977229,0.026551,False
+42,label,Local bank_c,2,0.816067,0.968788,0.016313,False
+42,label,Local bank_c,3,0.825461,0.970014,0.014887,False
+42,label,Local bank_c,4,0.834788,0.973817,0.013385,True
+42,label,Local bank_c,5,0.819923,0.971063,0.015108,False
+42,label,Local bank_c,6,0.814861,0.971599,0.015221,False
+42,label,Local bank_c,7,0.818585,0.972693,0.014504,False
+42,label,Local bank_c,8,0.824904,0.971662,0.012218,False
+42,label,Local bank_c,9,0.816487,0.968207,0.013175,False
+42,label,Local bank_c,10,0.832844,0.96556,0.010232,False
+42,label,Local bank_c,11,0.824946,0.970641,0.012904,False
+42,label,Local bank_c,12,0.81487,0.969635,0.013633,False
+42,label,Local bank_c,13,0.818513,0.971192,0.013302,False
+42,label,Local bank_c,14,0.818535,0.970782,0.014001,False
+42,label,Local bank_c,15,0.828415,0.973641,0.011614,False
+42,label,Local bank_c,16,0.818471,0.968186,0.014477,False
+42,label,Local bank_c,17,0.81836,0.970556,0.014098,False
+42,label,Local bank_c,18,0.828567,0.968943,0.011744,False
+42,label,Local bank_c,19,0.831983,0.971145,0.010461,False
+42,label,Local bank_c,20,0.807828,0.971186,0.016859,False
+42,label,Centralized,1,0.828113,0.96144,0.011065,False
+42,label,Centralized,2,0.815006,0.970157,0.012048,False
+42,label,Centralized,3,0.798749,0.960921,0.010957,False
+42,label,Centralized,4,0.821512,0.971818,0.014127,False
+42,label,Centralized,5,0.820864,0.969691,0.011385,False
+42,label,Centralized,6,0.801769,0.968615,0.017822,False
+42,label,Centralized,7,0.82185,0.968862,0.01158,False
+42,label,Centralized,8,0.806475,0.969124,0.012911,False
+42,label,Centralized,9,0.825543,0.970845,0.008953,False
+42,label,Centralized,10,0.831424,0.972596,0.009996,False
+42,label,Centralized,11,0.814035,0.964428,0.008972,False
+42,label,Centralized,12,0.826006,0.975506,0.011142,False
+42,label,Centralized,13,0.818398,0.971883,0.011889,False
+42,label,Centralized,14,0.836538,0.972284,0.008491,True
+42,label,Centralized,15,0.829001,0.969789,0.007247,False
+42,label,Centralized,16,0.816069,0.964427,0.009695,False
+42,label,Centralized,17,0.819671,0.968348,0.013145,False
+42,label,Centralized,18,0.832555,0.974141,0.007594,False
+42,label,Centralized,19,0.820474,0.967967,0.011699,False
+42,label,Centralized,20,0.836247,0.964786,0.007612,False

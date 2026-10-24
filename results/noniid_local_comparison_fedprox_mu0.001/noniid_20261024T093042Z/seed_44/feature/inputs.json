@@ -1,0 +1,95 @@
+{
+  "seed": 44,
+  "scenario": "feature",
+  "mode": "non_iid_feature",
+  "bank_train_files": {
+    "bank_a": "data/dataset1/scenarios_multiseed/seed_44/non_iid_feature/bank_a_train.csv",
+    "bank_b": "data/dataset1/scenarios_multiseed/seed_44/non_iid_feature/bank_b_train.csv",
+    "bank_c": "data/dataset1/scenarios_multiseed/seed_44/non_iid_feature/bank_c_train.csv"
+  },
+  "scaler": "models/scenarios_multiseed/seed_44/non_iid_feature/shared_scaler.pkl",
+  "scaler_sha256": "ccb610898a9623b6c747ce310b72fdb11effa52ea3e1dd2ba106391dcacf6e99",
+  "federated_model": "models/scenarios_multiseed/seed_44/non_iid_feature_fedprox_mu0.001\\federated_global_sgd.pkl",
+  "federated_model_sha256": "061867052aee5531562edfc989571778f1fe4a0eea0512bead2301fd846bd5e5",
+  "validation": "data/dataset1/processed/validation.csv",
+  "bank_test_dir": "data\\dataset1\\noniid_local_comparison\\seed_44\\non_iid_feature",
+  "bank_test_populations": {
+    "bank_a": {
+      "records": 19523,
+      "fraud": 47,
+      "legitimate": 19476,
+      "fraud_rate_percent": 0.2407,
+      "amount_median": 2.16,
+      "share_of_test_percent": 34.4,
+      "training_share_percent": 33.33,
+      "training_fraud_rate_percent": 0.2391,
+      "training_amount_median": 2.0
+    },
+    "bank_b": {
+      "records": 18564,
+      "fraud": 10,
+      "legitimate": 18554,
+      "fraud_rate_percent": 0.0539,
+      "amount_median": 22.725,
+      "share_of_test_percent": 32.71,
+      "training_share_percent": 33.33,
+      "training_fraud_rate_percent": 0.0651,
+      "training_amount_median": 22.2
+    },
+    "bank_c": {
+      "records": 18659,
+      "fraud": 38,
+      "legitimate": 18621,
+      "fraud_rate_percent": 0.2037,
+      "amount_median": 125.0,
+      "share_of_test_percent": 32.88,
+      "training_share_percent": 33.33,
+      "training_fraud_rate_percent": 0.1952,
+      "training_amount_median": 125.12
+    }
+  },
+  "training": {
+    "bank_a": {
+      "records": 61473,
+      "fraud": 147,
+      "selected_epoch": 20
+    },
+    "bank_b": {
+      "records": 61473,
+      "fraud": 40,
+      "selected_epoch": 20
+    },
+    "bank_c": {
+      "records": 61475,
+      "fraud": 120,
+      "selected_epoch": 12
+    },
+    "centralized": {
+      "records": 184421,
+      "fraud": 307,
+      "selected_epoch": 14
+    }
+  },
+  "thresholds_log_odds": {
+    "local_bank_a": {
+      "official": 10.038963823728379,
+      "matched recall": 5.957848101072129
+    },
+    "local_bank_b": {
+      "official": 10.38806750364122,
+      "matched recall": 6.974953909586045
+    },
+    "local_bank_c": {
+      "official": 3.3551026450687793,
+      "matched recall": 4.636277304797783
+    },
+    "centralized": {
+      "official": 2.2774560082427087,
+      "matched recall": 4.220708571719271
+    },
+    "federated": {
+      "official": 3.4765320573260414,
+      "matched recall": 3.8640396100053014
+    }
+  }
+}

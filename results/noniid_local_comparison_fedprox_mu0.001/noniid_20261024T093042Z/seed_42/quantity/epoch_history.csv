@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+42,quantity,Local bank_a,1,0.799299,0.959841,0.038291,False
+42,quantity,Local bank_a,2,0.803403,0.961869,0.023892,False
+42,quantity,Local bank_a,3,0.805337,0.966997,0.022043,False
+42,quantity,Local bank_a,4,0.794631,0.967531,0.017789,False
+42,quantity,Local bank_a,5,0.82221,0.966854,0.013798,True
+42,quantity,Local bank_a,6,0.819026,0.967897,0.015061,False
+42,quantity,Local bank_a,7,0.811229,0.968856,0.014828,False
+42,quantity,Local bank_a,8,0.801481,0.967564,0.015826,False
+42,quantity,Local bank_a,9,0.813265,0.967623,0.01308,False
+42,quantity,Local bank_a,10,0.79941,0.970265,0.013031,False
+42,quantity,Local bank_a,11,0.80381,0.969439,0.014274,False
+42,quantity,Local bank_a,12,0.786245,0.962209,0.014386,False
+42,quantity,Local bank_a,13,0.760798,0.957662,0.014886,False
+42,quantity,Local bank_a,14,0.808694,0.954511,0.012112,False
+42,quantity,Local bank_a,15,0.796563,0.966372,0.013983,False
+42,quantity,Local bank_a,16,0.811568,0.964115,0.011064,False
+42,quantity,Local bank_a,17,0.815806,0.962529,0.010783,False
+42,quantity,Local bank_a,18,0.801903,0.967682,0.014537,False
+42,quantity,Local bank_a,19,0.80057,0.961973,0.011457,False
+42,quantity,Local bank_a,20,0.794874,0.959663,0.01201,False
+42,quantity,Local bank_b,1,0.811868,0.973501,0.01811,False
+42,quantity,Local bank_b,2,0.831465,0.974965,0.012875,False
+42,quantity,Local bank_b,3,0.824458,0.971729,0.012749,False
+42,quantity,Local bank_b,4,0.818865,0.973012,0.012797,False
+42,quantity,Local bank_b,5,0.830097,0.97583,0.010346,False
+42,quantity,Local bank_b,6,0.814527,0.973648,0.013062,False
+42,quantity,Local bank_b,7,0.834139,0.973065,0.010129,True
+42,quantity,Local bank_b,8,0.814451,0.972686,0.011019,False
+42,quantity,Local bank_b,9,0.799554,0.97044,0.014494,False
+42,quantity,Local bank_b,10,0.819765,0.972016,0.010858,False
+42,quantity,Local bank_b,11,0.818827,0.967031,0.010693,False
+42,quantity,Local bank_b,12,0.815222,0.969059,0.012847,False
+42,quantity,Local bank_b,13,0.822337,0.971063,0.012479,False
+42,quantity,Local bank_b,14,0.828661,0.97078,0.009103,False
+42,quantity,Local bank_b,15,0.817645,0.972787,0.011266,False
+42,quantity,Local bank_b,16,0.820999,0.969012,0.011981,False
+42,quantity,Local bank_b,17,0.825609,0.972323,0.010802,False
+42,quantity,Local bank_b,18,0.825437,0.973455,0.01124,False
+42,quantity,Local bank_b,19,0.800323,0.973191,0.011194,False
+42,quantity,Local bank_b,20,0.820772,0.971565,0.012055,False
+42,quantity,Local bank_c,1,0.799628,0.966208,0.029221,False
+42,quantity,Local bank_c,2,0.816939,0.96933,0.017126,False
+42,quantity,Local bank_c,3,0.813734,0.968054,0.014801,False
+42,quantity,Local bank_c,4,0.82477,0.969525,0.013446,False
+42,quantity,Local bank_c,5,0.833762,0.972176,0.010469,False
+42,quantity,Local bank_c,6,0.837736,0.971164,0.009974,True
+42,quantity,Local bank_c,7,0.825401,0.969942,0.009971,False
+42,quantity,Local bank_c,8,0.809279,0.968537,0.011937,False
+42,quantity,Local bank_c,9,0.826187,0.970931,0.009376,False
+42,quantity,Local bank_c,10,0.826065,0.970514,0.010153,False
+42,quantity,Local bank_c,11,0.817667,0.965981,0.009521,False
+42,quantity,Local bank_c,12,0.825107,0.967534,0.008645,False
+42,quantity,Local bank_c,13,0.8324,0.968872,0.008666,False
+42,quantity,Local bank_c,14,0.837209,0.968626,0.007397,False
+42,quantity,Local bank_c,15,0.828567,0.967728,0.007752,False
+42,quantity,Local bank_c,16,0.812288,0.968701,0.010043,False
+42,quantity,Local bank_c,17,0.830324,0.969305,0.008444,False
+42,quantity,Local bank_c,18,0.835995,0.968548,0.007679,False
+42,quantity,Local bank_c,19,0.828495,0.969493,0.008805,False
+42,quantity,Local bank_c,20,0.824394,0.970485,0.009006,False
+42,quantity,Centralized,1,0.821971,0.96753,0.015675,False
+42,quantity,Centralized,2,0.820663,0.967666,0.009733,False
+42,quantity,Centralized,3,0.818431,0.979035,0.010874,False
+42,quantity,Centralized,4,0.832864,0.977763,0.010252,True
+42,quantity,Centralized,5,0.832308,0.971924,0.009092,False
+42,quantity,Centralized,6,0.824177,0.97333,0.011874,False
+42,quantity,Centralized,7,0.822938,0.973968,0.009978,False
+42,quantity,Centralized,8,0.810712,0.966376,0.013154,False
+42,quantity,Centralized,9,0.782831,0.969957,0.013898,False
+42,quantity,Centralized,10,0.826754,0.971482,0.008949,False
+42,quantity,Centralized,11,0.823206,0.974573,0.012061,False
+42,quantity,Centralized,12,0.814484,0.970388,0.013673,False
+42,quantity,Centralized,13,0.822471,0.97347,0.010314,False
+42,quantity,Centralized,14,0.8032,0.96663,0.010899,False
+42,quantity,Centralized,15,0.828527,0.972713,0.010507,False
+42,quantity,Centralized,16,0.813874,0.973894,0.011903,False
+42,quantity,Centralized,17,0.829458,0.970365,0.008509,False
+42,quantity,Centralized,18,0.805539,0.971315,0.011314,False
+42,quantity,Centralized,19,0.827988,0.96782,0.010606,False
+42,quantity,Centralized,20,0.82409,0.974373,0.010529,False

@@ -1,0 +1,61 @@
+scenario,operating point,comparison,metric,seeds,mean observed difference,CI above 0 (seeds),CI below 0 (seeds)
+iid,official,FedProx - Control (mu=0),Delta F1-score,3,-0.0008140008140008111,0,0
+iid,official,FedProx - Control (mu=0),Delta FPR,3,-5.88397968850211e-06,0,0
+iid,official,Control (mu=0) - FedAvg,Delta F1-score,3,-0.002599287117104665,0,0
+iid,official,Control (mu=0) - FedAvg,Delta FPR,3,2.9419898442510585e-05,1,0
+iid,official,FedProx - FedAvg,Delta F1-score,3,-0.0034132879311054762,0,0
+iid,official,FedProx - FedAvg,Delta FPR,3,2.3535918754008474e-05,1,0
+iid,matched recall,FedProx - Control (mu=0),Delta F1-score,3,0.005309853474929442,0,0
+iid,matched recall,FedProx - Control (mu=0),Delta FPR,3,-1.1767959377004229e-05,0,0
+iid,matched recall,Control (mu=0) - FedAvg,Delta F1-score,3,-0.006783175021690384,0,0
+iid,matched recall,Control (mu=0) - FedAvg,Delta FPR,3,1.765193906550634e-05,1,0
+iid,matched recall,FedProx - FedAvg,Delta F1-score,3,-0.0014733215467609417,0,0
+iid,matched recall,FedProx - FedAvg,Delta FPR,3,5.88397968850211e-06,0,0
+quantity,official,FedProx - Control (mu=0),Delta F1-score,3,0.0,0,0
+quantity,official,FedProx - Control (mu=0),Delta FPR,3,0.0,0,0
+quantity,official,Control (mu=0) - FedAvg,Delta F1-score,3,-0.0015255182802624463,0,0
+quantity,official,Control (mu=0) - FedAvg,Delta FPR,3,-1.1767959377004237e-05,0,0
+quantity,official,FedProx - FedAvg,Delta F1-score,3,-0.0015255182802624463,0,0
+quantity,official,FedProx - FedAvg,Delta FPR,3,-1.1767959377004237e-05,0,0
+quantity,matched recall,FedProx - Control (mu=0),Delta F1-score,3,-0.0024309138860222346,0,0
+quantity,matched recall,FedProx - Control (mu=0),Delta FPR,3,0.0,0,0
+quantity,matched recall,Control (mu=0) - FedAvg,Delta F1-score,3,-0.0005446307514352192,0,0
+quantity,matched recall,Control (mu=0) - FedAvg,Delta FPR,3,-1.765193906550634e-05,0,0
+quantity,matched recall,FedProx - FedAvg,Delta F1-score,3,-0.0029755446374574537,0,0
+quantity,matched recall,FedProx - FedAvg,Delta FPR,3,-1.765193906550634e-05,0,0
+label,official,FedProx - Control (mu=0),Delta F1-score,3,0.0,0,0
+label,official,FedProx - Control (mu=0),Delta FPR,3,0.0,0,0
+label,official,Control (mu=0) - FedAvg,Delta F1-score,3,0.0,0,0
+label,official,Control (mu=0) - FedAvg,Delta FPR,3,0.0,0,0
+label,official,FedProx - FedAvg,Delta F1-score,3,0.0,0,0
+label,official,FedProx - FedAvg,Delta FPR,3,0.0,0,0
+label,matched recall,FedProx - Control (mu=0),Delta F1-score,3,0.0014970059880239361,0,0
+label,matched recall,FedProx - Control (mu=0),Delta FPR,3,-5.88397968850211e-06,0,0
+label,matched recall,Control (mu=0) - FedAvg,Delta F1-score,3,-0.003416869706462452,0,0
+label,matched recall,Control (mu=0) - FedAvg,Delta FPR,3,-5.8839796885021185e-06,0,0
+label,matched recall,FedProx - FedAvg,Delta F1-score,3,-0.0019198637184385154,0,0
+label,matched recall,FedProx - FedAvg,Delta FPR,3,-1.1767959377004229e-05,0,0
+feature,official,FedProx - Control (mu=0),Delta F1-score,3,-0.00148877941981392,0,0
+feature,official,FedProx - Control (mu=0),Delta FPR,3,5.88397968850211e-06,0,0
+feature,official,Control (mu=0) - FedAvg,Delta F1-score,3,0.006537513835911761,0,0
+feature,official,Control (mu=0) - FedAvg,Delta FPR,3,1.1767959377004237e-05,0,0
+feature,official,FedProx - FedAvg,Delta F1-score,3,0.00504873441609784,0,0
+feature,official,FedProx - FedAvg,Delta FPR,3,1.7651939065506346e-05,0,0
+feature,matched recall,FedProx - Control (mu=0),Delta F1-score,3,0.0014677215915606112,0,0
+feature,matched recall,FedProx - Control (mu=0),Delta FPR,3,-5.88397968850211e-06,0,0
+feature,matched recall,Control (mu=0) - FedAvg,Delta F1-score,3,0.0015201402198306013,0,0
+feature,matched recall,Control (mu=0) - FedAvg,Delta FPR,3,-5.8839796885021185e-06,0,0
+feature,matched recall,FedProx - FedAvg,Delta F1-score,3,0.0029878618113912125,0,0
+feature,matched recall,FedProx - FedAvg,Delta FPR,3,-1.1767959377004229e-05,0,0
+combined,official,FedProx - Control (mu=0),Delta F1-score,3,-0.005751866830978132,0,1
+combined,official,FedProx - Control (mu=0),Delta FPR,3,5.295581719651901e-05,1,0
+combined,official,Control (mu=0) - FedAvg,Delta F1-score,3,0.017039692114177662,1,0
+combined,official,Control (mu=0) - FedAvg,Delta FPR,3,-2.353591875400844e-05,0,0
+combined,official,FedProx - FedAvg,Delta F1-score,3,0.01128782528319953,0,0
+combined,official,FedProx - FedAvg,Delta FPR,3,2.9419898442510568e-05,1,0
+combined,matched recall,FedProx - Control (mu=0),Delta F1-score,3,-0.0023678529145483664,0,0
+combined,matched recall,FedProx - Control (mu=0),Delta FPR,3,2.9419898442510568e-05,1,0
+combined,matched recall,Control (mu=0) - FedAvg,Delta F1-score,3,0.0014326650203289788,0,0
+combined,matched recall,Control (mu=0) - FedAvg,Delta FPR,3,-3.5303878131012686e-05,0,1
+combined,matched recall,FedProx - FedAvg,Delta F1-score,3,-0.0009351878942193877,0,0
+combined,matched recall,FedProx - FedAvg,Delta FPR,3,-5.8839796885021185e-06,0,0

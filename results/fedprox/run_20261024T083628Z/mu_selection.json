@@ -1,0 +1,9 @@
+{
+  "rule": "highest mean validation PR-AUC over the non-IID scenarios, seed 42; ties within 0.001 go to the smaller mu",
+  "mean_validation_pr_auc": {
+    "0.001": 0.834516,
+    "0.01": 0.834126,
+    "0.1": 0.8254462499999999
+  },
+  "selected_mu": 0.001
+}

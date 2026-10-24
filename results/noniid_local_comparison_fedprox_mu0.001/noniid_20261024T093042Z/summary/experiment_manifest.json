@@ -1,0 +1,62 @@
+{
+  "run_id": "noniid_20261024T093042Z",
+  "finished": "2026-10-24T09:40:40.696639+00:00",
+  "code": {
+    "git_commit": "8badca26909c518879267ec5e82727b925e71305",
+    "uncommitted_changes": true
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "scenarios": [
+    "iid",
+    "non_iid_quantity",
+    "non_iid_label",
+    "non_iid_feature",
+    "non_iid_combined"
+  ],
+  "design": {
+    "training": "existing scenario bank partitions (unchanged)",
+    "validation": "shared validation.csv for every model (existing protocol)",
+    "test": "bank-specific populations from the scenario rule applied to common_test; common_test supplementary",
+    "federated": "existing validation-selected models reused, not retrained",
+    "pooled_local": "micro-pooled counts, each bank's model on its own test population",
+    "objective2_denominator": "pooled Local (Centralized is context only)"
+  },
+  "configuration": {
+    "federated_strategy": "fedprox",
+    "fedprox_mu": 0.001,
+    "sgd_hyperparameters": {
+      "loss": "log_loss",
+      "penalty": "l2",
+      "alpha": 0.0001,
+      "learning_rate": "constant",
+      "eta0": 0.001,
+      "random_state": 42
+    },
+    "class_weight_method": "sqrt_dampened_balanced",
+    "max_epochs": 20,
+    "selection": "best validation PR-AUC",
+    "threshold": "validation F1-optimal on the PR curve, log-odds",
+    "matched_recall_target": 0.75,
+    "bootstrap_iterations": 2000,
+    "target_f1": 0.6,
+    "target_fpr_reduction_percent": 15.0
+  },
+  "consistency_checks_all_pass": true,
+  "outputs": [
+    "bank_level_results.csv",
+    "bootstrap_results.csv",
+    "common_test_results.csv",
+    "consistency_checks.csv",
+    "experiment_manifest.json",
+    "matched_recall_results.csv",
+    "multiseed_bank_mean_sd.csv",
+    "multiseed_pooled_mean_sd.csv",
+    "objective2_by_bank.csv",
+    "objective2_by_scenario.csv",
+    "pooled_results.csv"
+  ]
+}

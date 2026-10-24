@@ -1,0 +1,181 @@
+seed,scenario,operating point,comparison,metric,observed,CI 2.5%,CI 97.5%,CI excludes 0
+42,iid,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,iid,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,iid,official,Control (mu=0) - FedAvg,Delta F1-score,-0.008947874129233702,-0.03171424245261201,0.009143996505611802,False
+42,iid,official,Control (mu=0) - FedAvg,Delta FPR,-1.765193906550633e-05,-5.2970801170527526e-05,0.0,False
+42,iid,official,FedProx - FedAvg,Delta F1-score,-0.008947874129233702,-0.03171424245261201,0.009143996505611802,False
+42,iid,official,FedProx - FedAvg,Delta FPR,-1.765193906550633e-05,-5.2970801170527526e-05,0.0,False
+42,iid,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,iid,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,iid,matched recall,Control (mu=0) - FedAvg,Delta F1-score,-0.010233918128654929,-0.0352078387605433,0.009065950484089967,False
+42,iid,matched recall,Control (mu=0) - FedAvg,Delta FPR,-1.7651939065506356e-05,-5.2967995413374086e-05,0.0,False
+42,iid,matched recall,FedProx - FedAvg,Delta F1-score,-0.010233918128654929,-0.0352078387605433,0.009065950484089967,False
+42,iid,matched recall,FedProx - FedAvg,Delta FPR,-1.7651939065506356e-05,-5.2967995413374086e-05,0.0,False
+42,quantity,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,quantity,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,quantity,official,Control (mu=0) - FedAvg,Delta F1-score,-0.006678404468459687,-0.022951453998922934,0.0,False
+42,quantity,official,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,quantity,official,FedProx - FedAvg,Delta F1-score,-0.006678404468459687,-0.022951453998922934,0.0,False
+42,quantity,official,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,quantity,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,quantity,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,quantity,matched recall,Control (mu=0) - FedAvg,Delta F1-score,-0.014705882352941124,-0.03913468656835871,0.0,False
+42,quantity,matched recall,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,quantity,matched recall,FedProx - FedAvg,Delta F1-score,-0.014705882352941124,-0.03913468656835871,0.0,False
+42,quantity,matched recall,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,label,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,label,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,label,official,Control (mu=0) - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+42,label,official,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,label,official,FedProx - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+42,label,official,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,label,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,label,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,label,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+42,label,matched recall,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,label,matched recall,FedProx - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+42,label,matched recall,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,feature,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,feature,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,feature,official,Control (mu=0) - FedAvg,Delta F1-score,-0.001762735765908685,-0.01938870842888911,0.01787481700441514,False
+42,feature,official,Control (mu=0) - FedAvg,Delta FPR,3.530387813101271e-05,0.0,8.82784726791717e-05,False
+42,feature,official,FedProx - FedAvg,Delta F1-score,-0.001762735765908685,-0.01938870842888911,0.01787481700441514,False
+42,feature,official,FedProx - FedAvg,Delta FPR,3.530387813101271e-05,0.0,8.82784726791717e-05,False
+42,feature,matched recall,FedProx - Control (mu=0),Delta F1-score,0.004403164774681834,0.0,0.014583629298660649,False
+42,feature,matched recall,FedProx - Control (mu=0),Delta FPR,-1.765193906550633e-05,-5.297264845584727e-05,0.0,False
+42,feature,matched recall,Control (mu=0) - FedAvg,Delta F1-score,-0.004403164774681834,-0.014583629298660656,0.0,False
+42,feature,matched recall,Control (mu=0) - FedAvg,Delta FPR,1.765193906550633e-05,0.0,5.297264845584727e-05,False
+42,feature,matched recall,FedProx - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+42,feature,matched recall,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+42,combined,official,FedProx - Control (mu=0),Delta F1-score,0.014576231338897405,-0.013641555457366223,0.045601351152515034,False
+42,combined,official,FedProx - Control (mu=0),Delta FPR,5.295581719651899e-05,0.0,0.0001235679904191235,False
+42,combined,official,Control (mu=0) - FedAvg,Delta F1-score,0.008211816562509355,0.0,0.022284772990363005,False
+42,combined,official,Control (mu=0) - FedAvg,Delta FPR,-3.530387813101266e-05,-8.828466861754586e-05,0.0,False
+42,combined,official,FedProx - FedAvg,Delta F1-score,0.02278804790140676,-0.001766010582187613,0.05227992572061736,False
+42,combined,official,FedProx - FedAvg,Delta FPR,1.765193906550633e-05,0.0,5.2970801170527526e-05,False
+42,combined,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+42,combined,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+42,combined,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.0,-0.012166086508952258,0.012653564704097738,False
+42,combined,matched recall,Control (mu=0) - FedAvg,Delta FPR,0.0,-5.2953947716802285e-05,5.294929795889774e-05,False
+42,combined,matched recall,FedProx - FedAvg,Delta F1-score,0.0,-0.012166086508952258,0.012653564704097738,False
+42,combined,matched recall,FedProx - FedAvg,Delta FPR,0.0,-5.2953947716802285e-05,5.294929795889774e-05,False
+43,iid,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,iid,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,iid,official,Control (mu=0) - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+43,iid,official,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,iid,official,FedProx - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+43,iid,official,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,iid,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,iid,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,iid,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+43,iid,matched recall,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,iid,matched recall,FedProx - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+43,iid,matched recall,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,quantity,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,quantity,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,quantity,official,Control (mu=0) - FedAvg,Delta F1-score,-0.008947874129233702,-0.03160800563411893,0.00895983565885037,False
+43,quantity,official,Control (mu=0) - FedAvg,Delta FPR,-1.765193906550633e-05,-5.296612507372745e-05,0.0,False
+43,quantity,official,FedProx - FedAvg,Delta F1-score,-0.008947874129233702,-0.03160800563411893,0.00895983565885037,False
+43,quantity,official,FedProx - FedAvg,Delta FPR,-1.765193906550633e-05,-5.296612507372745e-05,0.0,False
+43,quantity,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,quantity,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,quantity,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.001376083665886929,-0.019383445453330032,0.018972332015810278,False
+43,quantity,matched recall,Control (mu=0) - FedAvg,Delta FPR,-3.5303878131012686e-05,-8.826592758663299e-05,0.0,False
+43,quantity,matched recall,FedProx - FedAvg,Delta F1-score,0.001376083665886929,-0.019383445453330032,0.018972332015810278,False
+43,quantity,matched recall,FedProx - FedAvg,Delta FPR,-3.5303878131012686e-05,-8.826592758663299e-05,0.0,False
+43,label,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,label,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,label,official,Control (mu=0) - FedAvg,Delta F1-score,0.004358502148557375,0.0,0.013995792626470716,False
+43,label,official,Control (mu=0) - FedAvg,Delta FPR,-1.7651939065506383e-05,-5.2964254866162276e-05,0.0,False
+43,label,official,FedProx - FedAvg,Delta F1-score,0.004358502148557375,0.0,0.013995792626470716,False
+43,label,official,FedProx - FedAvg,Delta FPR,-1.7651939065506383e-05,-5.2964254866162276e-05,0.0,False
+43,label,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,label,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,label,matched recall,Control (mu=0) - FedAvg,Delta F1-score,-0.00730943264879913,-0.02553745853770173,0.0,False
+43,label,matched recall,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,label,matched recall,FedProx - FedAvg,Delta F1-score,-0.00730943264879913,-0.02553745853770173,0.0,False
+43,label,matched recall,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,feature,official,FedProx - Control (mu=0),Delta F1-score,-0.00446633825944176,-0.01525501791366754,0.0,False
+43,feature,official,FedProx - Control (mu=0),Delta FPR,1.765193906550633e-05,0.0,5.297080117052758e-05,False
+43,feature,official,Control (mu=0) - FedAvg,Delta F1-score,0.021375277273643967,-0.002419924461666689,0.049550322633846705,False
+43,feature,official,Control (mu=0) - FedAvg,Delta FPR,0.0,-5.295397108488625e-05,5.295210173551013e-05,False
+43,feature,official,FedProx - FedAvg,Delta F1-score,0.016908939014202207,-0.005599647142103201,0.04426717760633083,False
+43,feature,official,FedProx - FedAvg,Delta FPR,1.765193906550633e-05,0.0,5.2968907251443404e-05,False
+43,feature,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,feature,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,feature,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.004455273233553769,-0.016642164069391414,0.027590256783611884,False
+43,feature,matched recall,Control (mu=0) - FedAvg,Delta FPR,-1.7651939065506356e-05,-5.296423148900111e-05,0.0,False
+43,feature,matched recall,FedProx - FedAvg,Delta F1-score,0.004455273233553769,-0.016642164069391414,0.027590256783611884,False
+43,feature,matched recall,FedProx - FedAvg,Delta FPR,-1.7651939065506356e-05,-5.296423148900111e-05,0.0,False
+43,combined,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,combined,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,combined,official,Control (mu=0) - FedAvg,Delta F1-score,0.013732833957553092,0.0,0.03523027092891685,False
+43,combined,official,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,combined,official,FedProx - FedAvg,Delta F1-score,0.013732833957553092,0.0,0.03523027092891685,False
+43,combined,official,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+43,combined,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+43,combined,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+43,combined,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.001496089765385955,-0.019406896976455066,0.018764816901052087,False
+43,combined,matched recall,Control (mu=0) - FedAvg,Delta FPR,-3.5303878131012686e-05,-8.82596953275317e-05,0.0,False
+43,combined,matched recall,FedProx - FedAvg,Delta F1-score,0.001496089765385955,-0.019406896976455066,0.018764816901052087,False
+43,combined,matched recall,FedProx - FedAvg,Delta FPR,-3.5303878131012686e-05,-8.82596953275317e-05,0.0,False
+44,iid,official,FedProx - Control (mu=0),Delta F1-score,-0.0024420024420024333,-0.020456825836838898,0.010990760572094874,False
+44,iid,official,FedProx - Control (mu=0),Delta FPR,-1.765193906550633e-05,-5.296610169491523e-05,0.0,False
+44,iid,official,Control (mu=0) - FedAvg,Delta F1-score,0.0011500127779197067,-0.030718754994349787,0.04087695082018459,False
+44,iid,official,Control (mu=0) - FedAvg,Delta FPR,0.00010591163439303808,3.529950082120204e-05,0.00019421598318237164,True
+44,iid,official,FedProx - FedAvg,Delta F1-score,-0.0012919896640827266,-0.029864817473661782,0.031790271180936025,False
+44,iid,official,FedProx - FedAvg,Delta FPR,8.825969532753175e-05,1.765224287204807e-05,0.00017650404614669109,True
+44,iid,matched recall,FedProx - Control (mu=0),Delta F1-score,0.015929560424788325,0.0,0.03616944798619963,False
+44,iid,matched recall,FedProx - Control (mu=0),Delta FPR,-3.5303878131012686e-05,-8.826752474536778e-05,0.0,False
+44,iid,matched recall,Control (mu=0) - FedAvg,Delta F1-score,-0.010115606936416222,-0.03178141905060701,0.012217674280147172,False
+44,iid,matched recall,Control (mu=0) - FedAvg,Delta FPR,7.060775626202537e-05,1.76475700841496e-05,0.00014124561863677857,True
+44,iid,matched recall,FedProx - FedAvg,Delta F1-score,0.005813953488372103,-0.016163487457596853,0.03234610473935201,False
+44,iid,matched recall,FedProx - FedAvg,Delta FPR,3.5303878131012686e-05,0.0,8.827383603826854e-05,False
+44,quantity,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+44,quantity,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+44,quantity,official,Control (mu=0) - FedAvg,Delta F1-score,0.011049723756906049,0.0,0.029221447202747636,False
+44,quantity,official,Control (mu=0) - FedAvg,Delta FPR,-1.7651939065506383e-05,-5.296893063273239e-05,0.0,False
+44,quantity,official,FedProx - FedAvg,Delta F1-score,0.011049723756906049,0.0,0.029221447202747636,False
+44,quantity,official,FedProx - FedAvg,Delta FPR,-1.7651939065506383e-05,-5.296893063273239e-05,0.0,False
+44,quantity,matched recall,FedProx - Control (mu=0),Delta F1-score,-0.007292741658066704,-0.025864915782582015,0.0,False
+44,quantity,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+44,quantity,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.011695906432748537,0.0,0.0317311725925945,False
+44,quantity,matched recall,Control (mu=0) - FedAvg,Delta FPR,-1.765193906550633e-05,-5.296423148900108e-05,0.0,False
+44,quantity,matched recall,FedProx - FedAvg,Delta F1-score,0.004403164774681834,-0.018722369584438563,0.02668097842060332,False
+44,quantity,matched recall,FedProx - FedAvg,Delta FPR,-1.765193906550633e-05,-5.296423148900108e-05,0.0,False
+44,label,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+44,label,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+44,label,official,Control (mu=0) - FedAvg,Delta F1-score,-0.004358502148557375,-0.014404751012409078,0.0,False
+44,label,official,Control (mu=0) - FedAvg,Delta FPR,1.7651939065506383e-05,0.0,5.29642548661623e-05,False
+44,label,official,FedProx - FedAvg,Delta F1-score,-0.004358502148557375,-0.014404751012409078,0.0,False
+44,label,official,FedProx - FedAvg,Delta FPR,1.7651939065506383e-05,0.0,5.29642548661623e-05,False
+44,label,matched recall,FedProx - Control (mu=0),Delta F1-score,0.004491017964071808,0.0,0.014675125129400687,False
+44,label,matched recall,FedProx - Control (mu=0),Delta FPR,-1.765193906550633e-05,-5.296423148900108e-05,0.0,False
+44,label,matched recall,Control (mu=0) - FedAvg,Delta F1-score,-0.002941176470588225,-0.02203037414554322,0.011864321855321379,False
+44,label,matched recall,Control (mu=0) - FedAvg,Delta FPR,-1.7651939065506356e-05,-5.29642548661623e-05,0.0,False
+44,label,matched recall,FedProx - FedAvg,Delta F1-score,0.0015498414934835836,-0.018572810327842464,0.019362502953008082,False
+44,label,matched recall,FedProx - FedAvg,Delta FPR,-3.5303878131012686e-05,-8.826752474536778e-05,0.0,False
+44,feature,official,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+44,feature,official,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+44,feature,official,Control (mu=0) - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+44,feature,official,Control (mu=0) - FedAvg,Delta FPR,0.0,0.0,0.0,False
+44,feature,official,FedProx - FedAvg,Delta F1-score,0.0,0.0,0.0,False
+44,feature,official,FedProx - FedAvg,Delta FPR,0.0,0.0,0.0,False
+44,feature,matched recall,FedProx - Control (mu=0),Delta F1-score,0.0,0.0,0.0,False
+44,feature,matched recall,FedProx - Control (mu=0),Delta FPR,0.0,0.0,0.0,False
+44,feature,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.004508312200619868,0.0,0.014970258634854986,False
+44,feature,matched recall,Control (mu=0) - FedAvg,Delta FPR,-1.765193906550633e-05,-5.2966125073727424e-05,0.0,False
+44,feature,matched recall,FedProx - FedAvg,Delta F1-score,0.004508312200619868,0.0,0.014970258634854986,False
+44,feature,matched recall,FedProx - FedAvg,Delta FPR,-1.765193906550633e-05,-5.2966125073727424e-05,0.0,False
+44,combined,official,FedProx - Control (mu=0),Delta F1-score,-0.0318318318318318,-0.0649872857107695,-0.0018106771552528853,True
+44,combined,official,FedProx - Control (mu=0),Delta FPR,0.00010591163439303803,3.529889337969256e-05,0.00019420929672403768,True
+44,combined,official,Control (mu=0) - FedAvg,Delta F1-score,0.02917442582247054,0.006267609683169417,0.05950344351250178,True
+44,combined,official,Control (mu=0) - FedAvg,Delta FPR,-3.530387813101266e-05,-8.828307083833605e-05,0.0,False
+44,combined,official,FedProx - FedAvg,Delta F1-score,-0.002657406009361263,-0.026754410752730492,0.023403042576869367,False
+44,combined,official,FedProx - FedAvg,Delta FPR,7.060775626202537e-05,1.764820076593192e-05,0.00014124792542109538,True
+44,combined,matched recall,FedProx - Control (mu=0),Delta F1-score,-0.0071035587436451,-0.03411269356036806,0.023463879147612065,False
+44,combined,matched recall,FedProx - Control (mu=0),Delta FPR,8.82596953275317e-05,1.765224287204807e-05,0.00017653193308338113,True
+44,combined,matched recall,Control (mu=0) - FedAvg,Delta F1-score,0.0028019052956009816,-0.026596743751590258,0.028346383231167737,False
+44,combined,matched recall,Control (mu=0) - FedAvg,Delta FPR,-7.060775626202537e-05,-0.00014124543159307188,-1.7648815919012978e-05,True
+44,combined,matched recall,FedProx - FedAvg,Delta F1-score,-0.004301653448044118,-0.015135082522619811,0.0,False
+44,combined,matched recall,FedProx - FedAvg,Delta FPR,1.765193906550633e-05,0.0,7.05829623402094e-05,False

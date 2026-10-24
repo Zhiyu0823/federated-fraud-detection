@@ -1,0 +1,19 @@
+{
+  "Model": "Federated SGD (non_iid_label)",
+  "Accuracy": 0.9993,
+  "Precision": 0.8415,
+  "Recall": 0.7263,
+  "F1-score": 0.7797,
+  "False Positive Rate": 0.000229,
+  "TP": 69.0,
+  "TN": 56638.0,
+  "FP": 13.0,
+  "FN": 26.0,
+  "Threshold": 2.825243807473047,
+  "ROC-AUC": 0.9492,
+  "PR-AUC": 0.6935,
+  "Score": "log-odds",
+  "Threshold (probability)": 0.9440248056006307,
+  "Selected Round": 9.0,
+  "Selection Metric": "validation PR-AUC"
+}

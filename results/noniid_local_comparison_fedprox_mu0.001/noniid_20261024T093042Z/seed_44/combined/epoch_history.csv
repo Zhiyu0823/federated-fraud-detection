@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+44,combined,Local bank_a,1,0.439541,0.936839,0.625721,True
+44,combined,Local bank_a,2,0.210821,0.93113,0.656927,False
+44,combined,Local bank_a,3,0.250921,0.935904,0.671566,False
+44,combined,Local bank_a,4,0.259601,0.943814,0.673731,False
+44,combined,Local bank_a,5,0.193591,0.931236,0.676888,False
+44,combined,Local bank_a,6,0.285677,0.940196,0.672753,False
+44,combined,Local bank_a,7,0.226531,0.940305,0.675156,False
+44,combined,Local bank_a,8,0.385916,0.952375,0.669409,False
+44,combined,Local bank_a,9,0.178015,0.935282,0.666464,False
+44,combined,Local bank_a,10,0.302268,0.942347,0.654148,False
+44,combined,Local bank_a,11,0.125035,0.936614,0.655341,False
+44,combined,Local bank_a,12,0.326081,0.946744,0.638004,False
+44,combined,Local bank_a,13,0.222851,0.948753,0.633532,False
+44,combined,Local bank_a,14,0.116573,0.933614,0.630235,False
+44,combined,Local bank_a,15,0.283736,0.941166,0.614562,False
+44,combined,Local bank_a,16,0.127854,0.931715,0.612494,False
+44,combined,Local bank_a,17,0.207745,0.941757,0.599448,False
+44,combined,Local bank_a,18,0.099973,0.923889,0.594276,False
+44,combined,Local bank_a,19,0.193521,0.942078,0.580049,False
+44,combined,Local bank_a,20,0.096364,0.922848,0.574864,False
+44,combined,Local bank_b,1,0.56976,0.974865,0.057657,False
+44,combined,Local bank_b,2,0.610668,0.972131,0.044409,False
+44,combined,Local bank_b,3,0.63506,0.969193,0.032355,False
+44,combined,Local bank_b,4,0.652172,0.966217,0.030849,False
+44,combined,Local bank_b,5,0.692973,0.963737,0.027847,False
+44,combined,Local bank_b,6,0.708705,0.960941,0.024115,False
+44,combined,Local bank_b,7,0.711755,0.958518,0.025985,False
+44,combined,Local bank_b,8,0.722369,0.956222,0.026005,False
+44,combined,Local bank_b,9,0.736996,0.955118,0.024743,False
+44,combined,Local bank_b,10,0.740706,0.952474,0.023833,False
+44,combined,Local bank_b,11,0.73824,0.951378,0.025511,False
+44,combined,Local bank_b,12,0.733057,0.95105,0.027612,False
+44,combined,Local bank_b,13,0.737534,0.94788,0.025509,False
+44,combined,Local bank_b,14,0.732325,0.945613,0.025876,False
+44,combined,Local bank_b,15,0.749429,0.944409,0.023334,True
+44,combined,Local bank_b,16,0.726065,0.942817,0.029656,False
+44,combined,Local bank_b,17,0.728625,0.939726,0.026262,False
+44,combined,Local bank_b,18,0.727324,0.936406,0.026562,False
+44,combined,Local bank_b,19,0.72609,0.936745,0.028491,False
+44,combined,Local bank_b,20,0.733429,0.936251,0.029405,False
+44,combined,Local bank_c,1,0.747413,0.939472,0.349148,False
+44,combined,Local bank_c,2,0.77894,0.943473,0.299299,False
+44,combined,Local bank_c,3,0.771506,0.943913,0.273399,False
+44,combined,Local bank_c,4,0.785499,0.945964,0.240056,False
+44,combined,Local bank_c,5,0.753505,0.944725,0.225575,False
+44,combined,Local bank_c,6,0.77638,0.943277,0.192724,False
+44,combined,Local bank_c,7,0.810103,0.947354,0.171699,False
+44,combined,Local bank_c,8,0.795083,0.94678,0.15867,False
+44,combined,Local bank_c,9,0.80508,0.944904,0.135822,False
+44,combined,Local bank_c,10,0.800446,0.946531,0.126862,False
+44,combined,Local bank_c,11,0.792587,0.948178,0.11647,False
+44,combined,Local bank_c,12,0.799282,0.95063,0.102906,False
+44,combined,Local bank_c,13,0.759269,0.943333,0.089151,False
+44,combined,Local bank_c,14,0.822449,0.948866,0.07492,False
+44,combined,Local bank_c,15,0.824142,0.951279,0.073382,False
+44,combined,Local bank_c,16,0.786799,0.947763,0.065778,False
+44,combined,Local bank_c,17,0.810554,0.950978,0.065167,False
+44,combined,Local bank_c,18,0.830471,0.949232,0.053359,True
+44,combined,Local bank_c,19,0.814011,0.949679,0.050572,False
+44,combined,Local bank_c,20,0.812925,0.950696,0.048933,False
+44,combined,Centralized,1,0.834313,0.96889,0.013304,False
+44,combined,Centralized,2,0.809158,0.96953,0.01288,False
+44,combined,Centralized,3,0.818511,0.973498,0.016166,False
+44,combined,Centralized,4,0.835159,0.973836,0.010265,False
+44,combined,Centralized,5,0.834394,0.973959,0.0087,False
+44,combined,Centralized,6,0.823115,0.968948,0.009905,False
+44,combined,Centralized,7,0.826587,0.97356,0.010606,False
+44,combined,Centralized,8,0.821016,0.97202,0.012519,False
+44,combined,Centralized,9,0.816491,0.971703,0.011338,False
+44,combined,Centralized,10,0.838983,0.973744,0.007133,True
+44,combined,Centralized,11,0.797485,0.968551,0.012959,False
+44,combined,Centralized,12,0.837806,0.97392,0.007327,False
+44,combined,Centralized,13,0.822326,0.971095,0.012224,False
+44,combined,Centralized,14,0.800188,0.967576,0.012969,False
+44,combined,Centralized,15,0.821073,0.972451,0.012365,False
+44,combined,Centralized,16,0.831007,0.974363,0.010031,False
+44,combined,Centralized,17,0.823388,0.971057,0.016976,False
+44,combined,Centralized,18,0.820383,0.972212,0.010318,False
+44,combined,Centralized,19,0.823432,0.975594,0.010267,False
+44,combined,Centralized,20,0.838584,0.974039,0.008219,False

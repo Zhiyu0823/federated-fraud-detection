@@ -1,0 +1,20 @@
+seed,scenario,level,bank,operating point,metric,Observed difference,CI 2.5%,CI 97.5%,CI excludes 0,Share of resamples > 0
+44,label,bank,bank_a,official,Delta F1-score (Federated - Local),-0.023333333333333317,-0.0862162263024332,0.0,False,0.0
+44,label,bank,bank_a,official,Delta FPR (Federated - Local),5.289885738468051e-05,0.0,0.00015873015873015873,False,0.625
+44,label,bank,bank_a,official,Delta PR-AUC (Federated - Local),0.030960157295642277,-0.002249460805842587,0.10012313865545859,False,0.9275
+44,label,bank,bank_b,official,Delta F1-score (Federated - Local),0.02580645161290329,0.0,0.06818505261342077,False,0.8535
+44,label,bank,bank_b,official,Delta FPR (Federated - Local),-0.0001059265928711403,-0.00026485891629488863,0.0,False,0.0
+44,label,bank,bank_b,official,Delta PR-AUC (Federated - Local),0.013905170150147694,-0.011877203150600629,0.04252641734300952,False,0.8725
+44,label,bank,bank_c,official,Delta F1-score (Federated - Local),0.0,0.0,0.0,False,0.0
+44,label,bank,bank_c,official,Delta FPR (Federated - Local),0.0,0.0,0.0,False,0.0
+44,label,bank,bank_c,official,Delta PR-AUC (Federated - Local),-0.00026347724275466167,-0.02270821320007432,0.023113519000043214,False,0.536
+44,label,pooled,pooled,official,Delta F1-score (Federated - Local),0.004310606520551263,-0.009405003224912467,0.019767909408193892,False,0.6055
+44,label,pooled,pooled,official,Delta FPR (Federated - Local),-1.765193906550633e-05,-7.063156984820292e-05,3.5311981355273846e-05,False,0.1835
+44,label,bank,bank_a,matched recall,Delta F1-score (Federated - Local),0.030303030303030276,0.0,0.10720938375350099,False,0.624
+44,label,bank,bank_a,matched recall,Delta FPR (Federated - Local),-5.2898857384680486e-05,-0.0001587217607533993,0.0,False,0.0
+44,label,bank,bank_b,matched recall,Delta F1-score (Federated - Local),-0.02289562289562297,-0.10899639045825481,0.05166666666666664,False,0.1855
+44,label,bank,bank_b,matched recall,Delta FPR (Federated - Local),0.0,0.0,0.0,False,0.0
+44,label,bank,bank_c,matched recall,Delta F1-score (Federated - Local),-0.021739130434782594,-0.07003631286241681,0.024142408343002887,False,0.1535
+44,label,bank,bank_c,matched recall,Delta FPR (Federated - Local),5.3005406551468256e-05,0.0,0.00015911785067972142,False,0.606
+44,label,pooled,pooled,matched recall,Delta F1-score (Federated - Local),-0.014739751266697465,-0.05336458661624117,0.020389293868859803,False,0.205
+44,label,pooled,pooled,matched recall,Delta FPR (Federated - Local),0.0,-5.294929795889774e-05,5.295768680824022e-05,False,0.3165

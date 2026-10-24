@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+43,label,Local bank_a,1,0.797246,0.959201,0.0268,False
+43,label,Local bank_a,2,0.817301,0.962221,0.019563,False
+43,label,Local bank_a,3,0.824267,0.964206,0.013919,False
+43,label,Local bank_a,4,0.830307,0.963387,0.012659,False
+43,label,Local bank_a,5,0.829209,0.964835,0.013224,False
+43,label,Local bank_a,6,0.833106,0.966875,0.011299,True
+43,label,Local bank_a,7,0.823619,0.965936,0.011895,False
+43,label,Local bank_a,8,0.822055,0.953726,0.010952,False
+43,label,Local bank_a,9,0.811272,0.958251,0.012815,False
+43,label,Local bank_a,10,0.791028,0.9624,0.011516,False
+43,label,Local bank_a,11,0.81506,0.962977,0.011718,False
+43,label,Local bank_a,12,0.815259,0.962738,0.014372,False
+43,label,Local bank_a,13,0.804125,0.965447,0.013875,False
+43,label,Local bank_a,14,0.821191,0.964769,0.00969,False
+43,label,Local bank_a,15,0.820663,0.963109,0.008841,False
+43,label,Local bank_a,16,0.822199,0.965748,0.008459,False
+43,label,Local bank_a,17,0.832628,0.964914,0.008013,False
+43,label,Local bank_a,18,0.813455,0.952142,0.010556,False
+43,label,Local bank_a,19,0.818883,0.950426,0.009202,False
+43,label,Local bank_a,20,0.827274,0.953775,0.008939,False
+43,label,Local bank_b,1,0.799285,0.969715,0.024329,False
+43,label,Local bank_b,2,0.803085,0.976858,0.016229,False
+43,label,Local bank_b,3,0.799121,0.977737,0.014257,False
+43,label,Local bank_b,4,0.795841,0.974953,0.013273,False
+43,label,Local bank_b,5,0.817818,0.972812,0.011324,False
+43,label,Local bank_b,6,0.807989,0.97509,0.012667,False
+43,label,Local bank_b,7,0.814758,0.972636,0.010219,False
+43,label,Local bank_b,8,0.827275,0.971109,0.00862,False
+43,label,Local bank_b,9,0.819818,0.972396,0.010166,False
+43,label,Local bank_b,10,0.811615,0.970559,0.008949,False
+43,label,Local bank_b,11,0.826347,0.971497,0.008645,False
+43,label,Local bank_b,12,0.813877,0.97247,0.010731,False
+43,label,Local bank_b,13,0.812543,0.969329,0.009839,False
+43,label,Local bank_b,14,0.819723,0.969876,0.008735,False
+43,label,Local bank_b,15,0.813885,0.97176,0.010325,False
+43,label,Local bank_b,16,0.828071,0.969484,0.008657,True
+43,label,Local bank_b,17,0.808613,0.971139,0.012554,False
+43,label,Local bank_b,18,0.807831,0.969495,0.008705,False
+43,label,Local bank_b,19,0.818503,0.968849,0.009056,False
+43,label,Local bank_b,20,0.813129,0.969641,0.009787,False
+43,label,Local bank_c,1,0.801223,0.975919,0.030788,False
+43,label,Local bank_c,2,0.823597,0.967829,0.017522,False
+43,label,Local bank_c,3,0.829331,0.97525,0.015115,False
+43,label,Local bank_c,4,0.827334,0.973136,0.015971,False
+43,label,Local bank_c,5,0.830221,0.970791,0.013769,False
+43,label,Local bank_c,6,0.832487,0.971268,0.014353,False
+43,label,Local bank_c,7,0.832135,0.971716,0.012627,False
+43,label,Local bank_c,8,0.817561,0.971697,0.016363,False
+43,label,Local bank_c,9,0.819144,0.969544,0.014736,False
+43,label,Local bank_c,10,0.823329,0.970333,0.016354,False
+43,label,Local bank_c,11,0.829638,0.973821,0.014048,False
+43,label,Local bank_c,12,0.833929,0.973829,0.010857,False
+43,label,Local bank_c,13,0.824344,0.97144,0.015685,False
+43,label,Local bank_c,14,0.832959,0.971486,0.013548,False
+43,label,Local bank_c,15,0.83385,0.970465,0.012076,False
+43,label,Local bank_c,16,0.835304,0.973574,0.011838,True
+43,label,Local bank_c,17,0.808078,0.967994,0.013252,False
+43,label,Local bank_c,18,0.825847,0.970804,0.011204,False
+43,label,Local bank_c,19,0.831903,0.970577,0.011505,False
+43,label,Local bank_c,20,0.828375,0.972642,0.012815,False
+43,label,Centralized,1,0.820361,0.970829,0.014025,False
+43,label,Centralized,2,0.840164,0.977079,0.010127,True
+43,label,Centralized,3,0.828742,0.972072,0.009115,False
+43,label,Centralized,4,0.813538,0.975194,0.011626,False
+43,label,Centralized,5,0.825197,0.97645,0.010613,False
+43,label,Centralized,6,0.832791,0.973774,0.011569,False
+43,label,Centralized,7,0.82891,0.975774,0.01122,False
+43,label,Centralized,8,0.810436,0.972538,0.014667,False
+43,label,Centralized,9,0.82971,0.976606,0.010019,False
+43,label,Centralized,10,0.829238,0.970664,0.009721,False
+43,label,Centralized,11,0.835313,0.973915,0.009995,False
+43,label,Centralized,12,0.82824,0.973207,0.009046,False
+43,label,Centralized,13,0.826073,0.975228,0.010556,False
+43,label,Centralized,14,0.812484,0.970183,0.010262,False
+43,label,Centralized,15,0.8147,0.973841,0.012247,False
+43,label,Centralized,16,0.835449,0.975592,0.011175,False
+43,label,Centralized,17,0.814858,0.973981,0.011709,False
+43,label,Centralized,18,0.824888,0.97266,0.01282,False
+43,label,Centralized,19,0.838482,0.967418,0.007597,False
+43,label,Centralized,20,0.822482,0.969431,0.011102,False

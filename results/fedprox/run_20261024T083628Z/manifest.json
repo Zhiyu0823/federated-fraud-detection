@@ -1,0 +1,28 @@
+{
+  "run_id": "run_20261024T083628Z",
+  "mu": 0.001,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "scenarios": [
+    "iid",
+    "non_iid_quantity",
+    "non_iid_label",
+    "non_iid_feature",
+    "non_iid_combined"
+  ],
+  "local_baseline_from": "noniid_20261017T105048Z",
+  "bootstrap_iterations": 2000,
+  "variants": {
+    "FedAvg": "",
+    "Control (mu=0)": "_fedprox_mu0",
+    "FedProx": "_fedprox_mu0.001"
+  },
+  "comparisons": [
+    "FedProx - Control (mu=0)",
+    "Control (mu=0) - FedAvg",
+    "FedProx - FedAvg"
+  ]
+}
