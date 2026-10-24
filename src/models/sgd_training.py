@@ -126,6 +126,48 @@ def rebuild_model(parameter_arrays):
     return model
 
 
+def train_one_epoch_proximal(model, X, y, epoch, stream, global_parameters, mu, chunk_rows):
+    """
+    FedProx local epoch: the same shuffled pass as train_one_epoch, with the
+    proximal term mu/2 * ||w - w_global||^2 added to the local objective.
+
+    sklearn's SGD cannot add a custom term inside its per-row updates, so the
+    pass runs in chunks of `chunk_rows` rows and after each chunk the
+    parameters are pulled toward the global model by the exact factor that
+    per-row proximal steps would apply, (1 - eta0 * mu) ** rows: a
+    proximal-splitting approximation of FedProx.
+
+    partial_fit normally reshuffles the rows it is given with the model's own
+    random state, so chunked calls would reorder the data differently from
+    one whole-epoch call. Here that internal shuffle is switched off and the
+    epoch follows only the fixed (seed, stream, epoch) permutation, so
+    chunking alone changes nothing and mu is the only difference between
+    runs. The matched control is therefore this same procedure with mu = 0
+    (scripts/run_fedprox.py), not the official FedAvg run, whose rows were
+    additionally reshuffled inside partial_fit (tests/test_fedprox.py).
+    """
+    if SGD_BASE_PARAMS.get("learning_rate") != "constant":
+        raise ValueError("The proximal pull assumes a constant SGD learning rate.")
+    eta = SGD_BASE_PARAMS["eta0"]
+    global_coef = np.asarray(global_parameters[0], dtype=np.float64)
+    global_intercept = np.asarray(global_parameters[1], dtype=np.float64)
+
+    shuffle = model.shuffle
+    model.shuffle = False
+    try:
+        order = np.random.default_rng([RANDOM_STATE, stream, epoch]).permutation(len(y))
+        for start in range(0, len(order), chunk_rows):
+            rows = order[start:start + chunk_rows]
+            model.partial_fit(X[rows], y[rows], classes=CLASSES)
+            if mu > 0:
+                keep = (1.0 - eta * mu) ** len(rows)
+                model.coef_ = (global_coef + (model.coef_ - global_coef) * keep).astype(model.coef_.dtype)
+                model.intercept_ = global_intercept + (model.intercept_ - global_intercept) * keep
+    finally:
+        model.shuffle = shuffle
+    return model
+
+
 def validation_scores(model, X_val, y_val):
     # Rankings use the log-odds: predict_proba saturates at 1.0 and would
     # turn the most suspicious transactions into ties (evaluation.fraud_scores).

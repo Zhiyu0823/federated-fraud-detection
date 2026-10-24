@@ -65,7 +65,9 @@ from src.utils.evaluation import (
 )
 from src.utils.imbalance import compute_dampened_class_weight
 
-OUT_ROOT = os.path.join("results", "noniid_local_comparison")
+# FedProx extension runs (FL_STRATEGY=fedprox) get their own root, so the
+# official comparison the dashboard reads is never mistaken for them.
+OUT_ROOT = os.path.join("results", f"noniid_local_comparison{cfg.STRATEGY_SUFFIX}")
 SHORT = {"iid": "iid", "non_iid_quantity": "quantity", "non_iid_label": "label",
          "non_iid_feature": "feature", "non_iid_combined": "combined"}
 POINTS = ("official", "matched recall")
@@ -250,7 +252,7 @@ def run_worker(run_dir, iterations):
     # ---- consistency checks ---------------------------------------
     checks = []
     stored_dir = os.path.join(cfg.SCENARIO_RESULTS_DIR, mode)
-    stored_fed = pd.read_csv(os.path.join(stored_dir, "federated_final_results.csv")).iloc[0]
+    stored_fed = pd.read_csv(os.path.join(cfg.FL_RESULTS_DIR, "federated_final_results.csv")).iloc[0]
     fed_common = next(r for r in common_rows if r["model"] == "Federated" and r["operating point"] == "official")
     checks.append({**labels, "check": "reused federated model reproduces stored threshold and common-test counts",
                    "pass": bool(np.isclose(thresholds["federated"]["official"], stored_fed["Threshold"])
@@ -447,6 +449,7 @@ def summarise(run_dir, run_id):
                 "objective2_denominator": "pooled Local (Centralized is context only)",
             },
             "configuration": {
+                "federated_strategy": cfg.FL_STRATEGY, "fedprox_mu": cfg.FEDPROX_MU,
                 "sgd_hyperparameters": cfg.SGD_BASE_PARAMS, "class_weight_method": cfg.CLASS_WEIGHT_METHOD,
                 "max_epochs": cfg.MAX_EPOCHS, "selection": f"best validation {cfg.CHECKPOINT_SELECTION_METRIC}",
                 "threshold": "validation F1-optimal on the PR curve, log-odds",

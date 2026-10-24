@@ -143,14 +143,37 @@ if MODEL_FAMILY not in ("sgd", "mlp"):
 FAMILY_LABEL = MODEL_FAMILY.upper()
 FAMILY_SUFFIX = "" if MODEL_FAMILY == "sgd" else f"_{MODEL_FAMILY}"
 
-if FL_SCENARIO == "official":
+# Federated optimisation strategy:
+#   "fedavg" (default) - the official runs.
+#   "fedprox"          - extension experiment: each bank adds the proximal
+#                        term mu/2 * ||w - w_global||^2 to its local objective
+#                        (src/models/sgd_training.py). Aggregation is still
+#                        FedAvg. Writes only to its own "_fedprox_mu<mu>"
+#                        folders; mu is chosen on validation by
+#                        scripts/run_fedprox.py from FEDPROX_MU_GRID.
+FL_STRATEGY = os.environ.get("FL_STRATEGY", "fedavg")
+if FL_STRATEGY not in ("fedavg", "fedprox"):
+    raise ValueError(f"Unknown FL_STRATEGY {FL_STRATEGY!r}")
+FEDPROX_MU_GRID = [0.001, 0.01, 0.1]
+FEDPROX_MU = float(os.environ["FEDPROX_MU"]) if FL_STRATEGY == "fedprox" else 0.0
+# Rows per partial_fit chunk between proximal pulls (see train_one_epoch_proximal).
+FEDPROX_CHUNK_ROWS = 256
+STRATEGY_SUFFIX = "" if FL_STRATEGY == "fedavg" else f"_fedprox_mu{FEDPROX_MU:g}"
+
+if FL_SCENARIO == "official" and FL_STRATEGY != "fedavg":
+    # FedProx is a scenario-run extension; a process without a scenario (e.g.
+    # an experiment driver) gets isolated folders so nothing official is touched.
+    FL_RESULTS_DIR = f"{RESULTS_DIR}/official{STRATEGY_SUFFIX}"
+    FL_MODELS_DIR = f"{MODELS_DIR}/official{STRATEGY_SUFFIX}"
+    FL_LOGS_DIR = f"{LOGS_DIR}/official{STRATEGY_SUFFIX}"
+elif FL_SCENARIO == "official":
     FL_RESULTS_DIR = RESULTS_DIR if MODEL_FAMILY == "sgd" else f"{RESULTS_DIR}/{MODEL_FAMILY}"
     FL_MODELS_DIR = MODELS_DIR if MODEL_FAMILY == "sgd" else f"{MODELS_DIR}/{MODEL_FAMILY}"
     FL_LOGS_DIR = LOGS_DIR if MODEL_FAMILY == "sgd" else f"{LOGS_DIR}/{MODEL_FAMILY}"
 else:
-    FL_RESULTS_DIR = f"{SCENARIO_RESULTS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}"
-    FL_MODELS_DIR = f"{SCENARIO_MODELS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}"
-    FL_LOGS_DIR = f"{SCENARIO_LOGS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}"
+    FL_RESULTS_DIR = f"{SCENARIO_RESULTS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}{STRATEGY_SUFFIX}"
+    FL_MODELS_DIR = f"{SCENARIO_MODELS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}{STRATEGY_SUFFIX}"
+    FL_LOGS_DIR = f"{SCENARIO_LOGS_DIR}/{FL_SCENARIO}{RUN_SUFFIX}{FAMILY_SUFFIX}{STRATEGY_SUFFIX}"
 
 COMMUNICATION_LOG_PATH = f"{FL_LOGS_DIR}/communication_log.csv"
 AUDIT_LOG_PATH = f"{FL_LOGS_DIR}/audit_log.csv"

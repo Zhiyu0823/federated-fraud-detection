@@ -18,13 +18,20 @@ from config.config import (
     USE_TLS,
     TLS_CA_CERT_PATH,
     CLASS_WEIGHT_MODE,
+    FL_STRATEGY,
+    FEDPROX_MU,
+    FEDPROX_CHUNK_ROWS,
+    MODEL_FAMILY,
 )
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.imbalance import compute_dampened_class_weight
 from src.utils.client_auth import load_own_key, sign_update
 from src.federated.class_weight_coordination import load_global_class_weight
 from src.models.model_family import trainer
-from src.models.sgd_training import bank_stream
+from src.models.sgd_training import bank_stream, train_one_epoch_proximal
+
+if FL_STRATEGY == "fedprox" and MODEL_FAMILY != "sgd":
+    raise ValueError("The FedProx extension is implemented for the SGD family only.")
 from src.federated.flwr_util import (
     create_initialized_model,
     get_model_parameters,
@@ -71,7 +78,15 @@ class FraudClient(fl.client.NumPyClient):
         # One shuffled pass over the local data; round r uses the same
         # order as this bank's local-only epoch r (sgd_training.py).
         server_round = int(config.get("server_round", 0))
-        trainer.train_one_epoch(self.model, self.X_train, self.y_train, server_round, self.stream)
+        if FL_STRATEGY == "fedprox":
+            # Extension experiment: same pass, pulled toward the global model
+            # it started from (sgd_training.train_one_epoch_proximal).
+            train_one_epoch_proximal(
+                self.model, self.X_train, self.y_train, server_round, self.stream,
+                global_parameters=parameters, mu=FEDPROX_MU, chunk_rows=FEDPROX_CHUNK_ROWS,
+            )
+        else:
+            trainer.train_one_epoch(self.model, self.X_train, self.y_train, server_round, self.stream)
 
         print(f"{self.bank_name} completed local training")
 

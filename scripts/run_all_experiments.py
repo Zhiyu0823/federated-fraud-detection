@@ -43,7 +43,7 @@ sys.path.insert(0, ROOT)
 
 EXPERIMENT_VARIABLES = ["EXP_SEED", "FL_SCENARIO", "FL_RUN_TAG", "CLASS_WEIGHT_MODE",
                         "SECURE_AGGREGATION", "RUN_ID", "EXPERIMENT_OUTPUT_ROOT", "FL_NUM_ROUNDS",
-                        "MODEL_FAMILY"]
+                        "MODEL_FAMILY", "FL_STRATEGY", "FEDPROX_MU"]
 SCENARIO_MODES = ["iid", "non_iid_quantity", "non_iid_label", "non_iid_feature", "non_iid_combined"]
 GLOBAL_WEIGHT_MODES = ["iid", "non_iid_label", "non_iid_combined"]
 BANKS = ["bank_a", "bank_b", "bank_c"]
