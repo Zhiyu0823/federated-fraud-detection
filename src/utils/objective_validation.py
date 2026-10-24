@@ -51,12 +51,20 @@ def _pooled_row(df):
     return df[df["Model"] == POOLED_LABEL].iloc[0]
 
 
+ACCEPTED_EVENTS = {"MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"}
+
+
 def check_data_locality():
     """
-    Objective 3 evidence: the communication log must show every
-    MODEL_UPDATE_SENT event with raw_records_shared == False, and
-    only "model_parameters" / "aggregate_metrics" payload types -
-    never raw transaction data.
+    Objective 3 evidence from the communication log. Every payload the
+    server ACCEPTED must have passed server-side payload validation
+    (payload_check == "PASS": exact parameter structure, aggregate-only
+    metrics - src/federated/payload_validation.py), and only
+    "model_parameters" / "aggregate_metrics" payload types may appear.
+    Rejected payloads never reached aggregation; they are counted.
+
+    This verifies the communication FORMAT. It does not show that model
+    parameters reveal nothing about the training data.
     """
 
     if not os.path.exists(COMMUNICATION_LOG_PATH):
@@ -67,16 +75,21 @@ def check_data_locality():
     if comm_log.empty:
         return False, "communication log is empty"
 
-    raw_shared = comm_log["raw_records_shared"].astype(str).str.lower()
-    any_raw_shared = (raw_shared == "true").any()
+    if "payload_check" not in comm_log.columns:
+        return False, "log predates payload validation - raw-record absence asserted, not verified"
+
+    accepted = comm_log[comm_log["event_type"].isin(ACCEPTED_EVENTS)]
+    unverified = int((accepted["payload_check"].astype(str) != "PASS").sum())
+    rejected = int((~comm_log["event_type"].isin(ACCEPTED_EVENTS)).sum())
 
     allowed_payloads = {"model_parameters", "aggregate_metrics"}
     unexpected_payloads = set(comm_log["payload_type"].unique()) - allowed_payloads
 
-    passed = (not any_raw_shared) and (not unexpected_payloads)
+    passed = unverified == 0 and not unexpected_payloads and len(accepted) > 0
 
     details = (
-        f"raw_records_shared ever True: {any_raw_shared}; "
+        f"accepted payloads: {len(accepted)}, all passed validation: {unverified == 0}; "
+        f"rejected payloads: {rejected}; "
         f"unexpected payload types: {unexpected_payloads or 'none'}"
     )
 

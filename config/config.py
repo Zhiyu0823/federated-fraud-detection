@@ -225,6 +225,13 @@ TLS_SERVER_CERT_PATH = "config/certs/server.pem"
 TLS_SERVER_KEY_PATH = "config/certs/server.key"
 USE_TLS = True  # certificates generated via scripts/generate_certs.py
 
+# Payload validation (src/federated/payload_validation.py): the largest
+# accepted L2 distance between a bank's returned parameters and the global
+# model it started the round from. Measured one-round updates are <= ~2
+# (first round from initialisation ~5), so 25 only stops extreme or
+# malformed updates - a basic safeguard, not poisoning protection.
+MAX_UPDATE_DELTA_NORM = 25.0
+
 # ============================================================
 # Model hyperparameters
 # ============================================================

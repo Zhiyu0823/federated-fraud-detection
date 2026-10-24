@@ -30,6 +30,7 @@ from config.config import (
 from src.utils.evaluation import metrics_from_confusion_counts
 from src.utils.logging_utils import log_communication_event, log_audit_event
 from src.utils.client_auth import load_client_keys, verify_update
+from src.federated.payload_validation import validate_evaluate_payload, validate_fit_payload
 from src.models.model_family import FEDERATED_LABEL, trainer
 
 CLIENT_KEYS = load_client_keys()
@@ -122,17 +123,43 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
        registered as a version (evaluate_federated_final.py).
     2. Saves aggregated (pooled, not averaged) in-sample training
        metrics after every round.
-    3. Writes communication-log and audit-log entries so that data
-       locality / Objective 3 can be checked programmatically
-       (steps 17-19).
+    3. Validates every incoming payload (payload_validation.py) and its
+       signature before aggregation, rejecting anything outside the
+       permitted format, and writes communication-log and audit-log
+       entries recording each result, so data locality / Objective 3 is
+       backed by checks rather than assertions.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         self.round_results = []
+        # The global model each round starts from; updates are validated
+        # against its structure and their distance from it.
+        self.global_parameters = parameters_to_ndarrays(kwargs["initial_parameters"])
+        self.expected_shapes = [array.shape for array in self.global_parameters]
 
         log_audit_event("TRAINING_STARTED", details=f"clients={NUM_CLIENTS}, rounds={NUM_ROUNDS}")
+
+    def _reject(self, server_round, client_id, event_type, payload_type, reason):
+        # Audit details are "key=value, ..." pairs, so commas are replaced.
+        reason = str(reason).replace(",", ";")
+        log_communication_event(
+            round_number=server_round,
+            client_id=client_id,
+            event_type=event_type,
+            model_version="in-progress",
+            payload_type=payload_type,
+            parameter_count=0,
+            raw_records_shared="not accepted",
+            payload_check=f"REJECTED: {reason}",
+        )
+        log_audit_event(
+            "UPDATE_REJECTED",
+            round_number=server_round,
+            details=f"client={client_id}, reason={reason}",
+        )
+        print(f"Round {server_round}: rejected {payload_type} from {client_id}: {reason}")
 
     def aggregate_fit(self, server_round, results, failures):
         # Client results arrive in whatever order the OS/network
@@ -151,16 +178,35 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
         for client_proxy, fit_res in results:
             client_id = fit_res.metrics.get("client_id", str(client_proxy.cid))
             update = parameters_to_ndarrays(fit_res.parameters)
-            tag = fit_res.metrics.get("auth_tag")
-            if verify_update(CLIENT_KEYS, client_id, server_round, update, tag):
-                accepted.append((client_proxy, fit_res))
-            else:
-                log_audit_event(
-                    "UPDATE_REJECTED",
-                    round_number=server_round,
-                    details=f"client={client_id}, reason=signature verification failed",
-                )
-                print(f"Round {server_round}: rejected unauthenticated update from {client_id}")
+
+            # 1. The payload must match the permitted format exactly.
+            reason = validate_fit_payload(
+                update, fit_res.num_examples, dict(fit_res.metrics),
+                self.expected_shapes, self.global_parameters,
+            )
+            # 2. It must be signed by the bank it claims to come from.
+            if reason is None and not verify_update(
+                CLIENT_KEYS, client_id, server_round, update, fit_res.metrics.get("auth_tag"),
+            ):
+                reason = "signature verification failed"
+
+            if reason is not None:
+                self._reject(server_round, client_id, "MODEL_UPDATE_REJECTED", "model_parameters", reason)
+                continue
+            accepted.append((client_proxy, fit_res))
+
+            # Only now is "no raw records shared" established, by the
+            # validation above rather than asserted.
+            log_communication_event(
+                round_number=server_round,
+                client_id=client_id,
+                event_type="MODEL_UPDATE_SENT",
+                model_version="in-progress",
+                payload_type="model_parameters",
+                parameter_count=int(sum(array.size for array in update)),
+                raw_records_shared=False,
+                payload_check="PASS",
+            )
 
         if not accepted:
             return None
@@ -168,19 +214,6 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
 
         for client_proxy, fit_res in results:
             client_id = fit_res.metrics.get("client_id", client_proxy.cid)
-            parameter_count = sum(
-                arr.size for arr in parameters_to_ndarrays(fit_res.parameters)
-            )
-
-            log_communication_event(
-                round_number=server_round,
-                client_id=client_id,
-                event_type="MODEL_UPDATE_SENT",
-                model_version="in-progress",
-                payload_type="model_parameters",
-                parameter_count=parameter_count,
-                raw_records_shared=False,
-            )
 
             log_audit_event(
                 "CLIENT_TRAINING_COMPLETED",
@@ -196,8 +229,10 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
 
         aggregated_parameters, aggregated_metrics = aggregated_result
 
+        parameter_arrays = parameters_to_ndarrays(aggregated_parameters)
+        self.global_parameters = parameter_arrays
+
         try:
-            parameter_arrays = parameters_to_ndarrays(aggregated_parameters)
             federated_model = rebuild_federated_model(parameter_arrays)
 
             # Every round is kept. Selecting and registering the final
@@ -232,8 +267,15 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             key=lambda item: item[1].metrics.get("client_id", str(item[0].cid)),
         )
 
+        accepted = []
         for client_proxy, evaluate_res in results:
             client_id = evaluate_res.metrics.get("client_id", client_proxy.cid)
+
+            reason = validate_evaluate_payload(evaluate_res.num_examples, dict(evaluate_res.metrics))
+            if reason is not None:
+                self._reject(server_round, client_id, "EVALUATION_METRICS_REJECTED", "aggregate_metrics", reason)
+                continue
+            accepted.append((client_proxy, evaluate_res))
 
             log_communication_event(
                 round_number=server_round,
@@ -243,9 +285,12 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
                 payload_type="aggregate_metrics",
                 parameter_count=0,
                 raw_records_shared=False,
+                payload_check="PASS",
             )
 
-        aggregated_result = super().aggregate_evaluate(server_round, results, failures)
+        if not accepted:
+            return None
+        aggregated_result = super().aggregate_evaluate(server_round, accepted, failures)
 
         if aggregated_result is None:
             print(f"\nRound {server_round}: No evaluation results were aggregated.")

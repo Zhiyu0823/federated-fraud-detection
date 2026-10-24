@@ -139,10 +139,12 @@ def _wait_for_port(server, timeout=60):
     raise RuntimeError("Flower server did not open its port in time")
 
 
-def archive_logs(runner, only_mlp=False):
+def archive_logs(runner, only_mlp=False, only_official=False):
     """
     Moves existing CSV logs under logs/ to logs/archive/<run_id>/. An MLP-only
-    run archives only the MLP logs, leaving the official SGD logs in place.
+    run archives only the MLP logs, leaving the official SGD logs in place;
+    an official-only run (scenarios and multi-seed skipped) archives only the
+    top-level official logs, leaving the scenario logs in place.
     """
     logs_root = runner._path("logs")
     archive = os.path.join(logs_root, "archive", runner.run_id)
@@ -153,6 +155,8 @@ def archive_logs(runner, only_mlp=False):
             continue
         parts = relative.split(os.sep)
         if only_mlp and not (parts[0] == "mlp" or any(p.endswith("_mlp") for p in parts)):
+            continue
+        if only_official and len(parts) > 1:
             continue
         destination = os.path.join(archive, relative)
         os.makedirs(os.path.dirname(destination), exist_ok=True)
@@ -375,7 +379,8 @@ def main():
 
     status, error = "completed", None
     try:
-        archive_logs(runner, only_mlp=args.only_mlp)
+        archive_logs(runner, only_mlp=args.only_mlp,
+                     only_official=args.skip_scenarios and args.skip_multiseed)
         runner.run("keys", "scripts/generate_client_keys.py", runner.env())
         if args.only_mlp:
             mlp_pipeline(runner, args.seeds)

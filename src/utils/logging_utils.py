@@ -27,6 +27,9 @@ COMMUNICATION_LOG_FIELDS = [
     "payload_type",
     "parameter_count",
     "raw_records_shared",
+    # Result of server-side payload validation (PASS or "REJECTED: reason");
+    # raw_records_shared=False is only written for payloads that passed it.
+    "payload_check",
 ]
 
 AUDIT_LOG_FIELDS = [
@@ -64,7 +67,8 @@ def log_communication_event(
     model_version,
     payload_type,
     parameter_count,
-    raw_records_shared=False,
+    raw_records_shared,
+    payload_check,
 ):
     _ensure_log(COMMUNICATION_LOG_PATH, COMMUNICATION_LOG_FIELDS)
 
@@ -80,6 +84,7 @@ def log_communication_event(
             "payload_type": payload_type,
             "parameter_count": parameter_count,
             "raw_records_shared": raw_records_shared,
+            "payload_check": payload_check,
         })
 
 
