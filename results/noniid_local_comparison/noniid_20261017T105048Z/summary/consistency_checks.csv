@@ -1,0 +1,25 @@
+seed,scenario,check,pass
+42,iid,reused federated model reproduces stored threshold and common-test counts,True
+42,iid,Local bank_a reproduces batch-2 epoch and threshold,True
+42,iid,Local bank_b reproduces batch-2 epoch and threshold,True
+42,iid,Local bank_c reproduces batch-2 epoch and threshold,True
+42,quantity,reused federated model reproduces stored threshold and common-test counts,True
+42,label,reused federated model reproduces stored threshold and common-test counts,True
+42,feature,reused federated model reproduces stored threshold and common-test counts,True
+42,combined,reused federated model reproduces stored threshold and common-test counts,True
+43,iid,reused federated model reproduces stored threshold and common-test counts,True
+43,iid,Local bank_a reproduces batch-2 epoch and threshold,True
+43,iid,Local bank_b reproduces batch-2 epoch and threshold,True
+43,iid,Local bank_c reproduces batch-2 epoch and threshold,True
+43,quantity,reused federated model reproduces stored threshold and common-test counts,True
+43,label,reused federated model reproduces stored threshold and common-test counts,True
+43,feature,reused federated model reproduces stored threshold and common-test counts,True
+43,combined,reused federated model reproduces stored threshold and common-test counts,True
+44,iid,reused federated model reproduces stored threshold and common-test counts,True
+44,iid,Local bank_a reproduces batch-2 epoch and threshold,True
+44,iid,Local bank_b reproduces batch-2 epoch and threshold,True
+44,iid,Local bank_c reproduces batch-2 epoch and threshold,True
+44,quantity,reused federated model reproduces stored threshold and common-test counts,True
+44,label,reused federated model reproduces stored threshold and common-test counts,True
+44,feature,reused federated model reproduces stored threshold and common-test counts,True
+44,combined,reused federated model reproduces stored threshold and common-test counts,True

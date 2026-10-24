@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+44,feature,Local bank_a,1,0.354612,0.95055,0.475061,False
+44,feature,Local bank_a,2,0.321,0.95403,0.454262,False
+44,feature,Local bank_a,3,0.366984,0.957871,0.429086,False
+44,feature,Local bank_a,4,0.374834,0.960837,0.405196,False
+44,feature,Local bank_a,5,0.483836,0.96166,0.377504,False
+44,feature,Local bank_a,6,0.437429,0.961498,0.348328,False
+44,feature,Local bank_a,7,0.460395,0.961787,0.325268,False
+44,feature,Local bank_a,8,0.515223,0.963143,0.299608,False
+44,feature,Local bank_a,9,0.449782,0.960674,0.279845,False
+44,feature,Local bank_a,10,0.379986,0.954747,0.259021,False
+44,feature,Local bank_a,11,0.413072,0.952135,0.240002,False
+44,feature,Local bank_a,12,0.455494,0.954696,0.222979,False
+44,feature,Local bank_a,13,0.493209,0.955118,0.20568,False
+44,feature,Local bank_a,14,0.498682,0.952992,0.195065,False
+44,feature,Local bank_a,15,0.522153,0.952887,0.177851,False
+44,feature,Local bank_a,16,0.556343,0.952624,0.164226,False
+44,feature,Local bank_a,17,0.516036,0.953793,0.15452,False
+44,feature,Local bank_a,18,0.573428,0.953436,0.141998,False
+44,feature,Local bank_a,19,0.54573,0.954314,0.136163,False
+44,feature,Local bank_a,20,0.592562,0.954289,0.126414,True
+44,feature,Local bank_b,1,0.56549,0.962859,0.075483,False
+44,feature,Local bank_b,2,0.596658,0.961422,0.054112,False
+44,feature,Local bank_b,3,0.578143,0.957184,0.046033,False
+44,feature,Local bank_b,4,0.581078,0.954059,0.046851,False
+44,feature,Local bank_b,5,0.580849,0.952852,0.047234,False
+44,feature,Local bank_b,6,0.588646,0.953741,0.047392,False
+44,feature,Local bank_b,7,0.588385,0.952215,0.044716,False
+44,feature,Local bank_b,8,0.599134,0.953173,0.043239,False
+44,feature,Local bank_b,9,0.607139,0.950555,0.045504,False
+44,feature,Local bank_b,10,0.619789,0.952291,0.040731,False
+44,feature,Local bank_b,11,0.623806,0.950571,0.040022,False
+44,feature,Local bank_b,12,0.621984,0.951398,0.038218,False
+44,feature,Local bank_b,13,0.628295,0.950939,0.037997,False
+44,feature,Local bank_b,14,0.646723,0.95125,0.037899,False
+44,feature,Local bank_b,15,0.650072,0.950975,0.039275,False
+44,feature,Local bank_b,16,0.635396,0.950921,0.038697,False
+44,feature,Local bank_b,17,0.643919,0.95058,0.038378,False
+44,feature,Local bank_b,18,0.643221,0.950012,0.037239,False
+44,feature,Local bank_b,19,0.640885,0.95093,0.036927,False
+44,feature,Local bank_b,20,0.654104,0.951605,0.036632,True
+44,feature,Local bank_c,1,0.749815,0.941405,0.286008,False
+44,feature,Local bank_c,2,0.786252,0.945404,0.232734,False
+44,feature,Local bank_c,3,0.792254,0.946515,0.186487,False
+44,feature,Local bank_c,4,0.793492,0.950969,0.164354,False
+44,feature,Local bank_c,5,0.802594,0.950739,0.128417,False
+44,feature,Local bank_c,6,0.790129,0.947731,0.110544,False
+44,feature,Local bank_c,7,0.794607,0.954784,0.101638,False
+44,feature,Local bank_c,8,0.804343,0.952031,0.07206,False
+44,feature,Local bank_c,9,0.800232,0.95309,0.068591,False
+44,feature,Local bank_c,10,0.826626,0.956285,0.053481,False
+44,feature,Local bank_c,11,0.827436,0.958821,0.04709,False
+44,feature,Local bank_c,12,0.836497,0.960226,0.035097,True
+44,feature,Local bank_c,13,0.834017,0.959604,0.032124,False
+44,feature,Local bank_c,14,0.834945,0.961727,0.02734,False
+44,feature,Local bank_c,15,0.823774,0.962333,0.026012,False
+44,feature,Local bank_c,16,0.819962,0.965284,0.025921,False
+44,feature,Local bank_c,17,0.806827,0.964642,0.025938,False
+44,feature,Local bank_c,18,0.822947,0.967263,0.020223,False
+44,feature,Local bank_c,19,0.814394,0.967327,0.018026,False
+44,feature,Local bank_c,20,0.829094,0.96978,0.016237,False
+44,feature,Centralized,1,0.825187,0.975309,0.012003,False
+44,feature,Centralized,2,0.837468,0.974336,0.010643,False
+44,feature,Centralized,3,0.826846,0.971894,0.012205,False
+44,feature,Centralized,4,0.832239,0.972973,0.011321,False
+44,feature,Centralized,5,0.812536,0.972216,0.012443,False
+44,feature,Centralized,6,0.820504,0.967679,0.011241,False
+44,feature,Centralized,7,0.818479,0.968442,0.01156,False
+44,feature,Centralized,8,0.820994,0.969267,0.013173,False
+44,feature,Centralized,9,0.800564,0.97176,0.011729,False
+44,feature,Centralized,10,0.835941,0.974532,0.008304,False
+44,feature,Centralized,11,0.816302,0.972733,0.013229,False
+44,feature,Centralized,12,0.826461,0.975534,0.008307,False
+44,feature,Centralized,13,0.816216,0.973501,0.00999,False
+44,feature,Centralized,14,0.837833,0.974364,0.008252,True
+44,feature,Centralized,15,0.815211,0.973582,0.011315,False
+44,feature,Centralized,16,0.823147,0.973638,0.013613,False
+44,feature,Centralized,17,0.801168,0.970549,0.01364,False
+44,feature,Centralized,18,0.824617,0.97448,0.011272,False
+44,feature,Centralized,19,0.799413,0.970925,0.014052,False
+44,feature,Centralized,20,0.8332,0.976144,0.009376,False

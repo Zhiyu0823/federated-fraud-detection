@@ -1,0 +1,81 @@
+seed,scenario,model,Epoch,PR-AUC,ROC-AUC,Loss,Selected
+43,feature,Local bank_a,1,0.364246,0.952907,0.474874,False
+43,feature,Local bank_a,2,0.281502,0.951399,0.454518,False
+43,feature,Local bank_a,3,0.402395,0.958305,0.428211,False
+43,feature,Local bank_a,4,0.334648,0.955899,0.396673,False
+43,feature,Local bank_a,5,0.382693,0.960308,0.371743,False
+43,feature,Local bank_a,6,0.459261,0.961867,0.342338,False
+43,feature,Local bank_a,7,0.467801,0.961565,0.316298,False
+43,feature,Local bank_a,8,0.471556,0.959993,0.297134,False
+43,feature,Local bank_a,9,0.428616,0.959752,0.284541,False
+43,feature,Local bank_a,10,0.424037,0.957906,0.261229,False
+43,feature,Local bank_a,11,0.393633,0.952508,0.246825,False
+43,feature,Local bank_a,12,0.397617,0.952819,0.223736,False
+43,feature,Local bank_a,13,0.559668,0.95928,0.205505,False
+43,feature,Local bank_a,14,0.51098,0.953711,0.196601,False
+43,feature,Local bank_a,15,0.504245,0.952355,0.180467,False
+43,feature,Local bank_a,16,0.493852,0.952771,0.167219,False
+43,feature,Local bank_a,17,0.552891,0.953012,0.155584,False
+43,feature,Local bank_a,18,0.55878,0.952997,0.147212,False
+43,feature,Local bank_a,19,0.594987,0.955005,0.13553,True
+43,feature,Local bank_a,20,0.582595,0.953638,0.127934,False
+43,feature,Local bank_b,1,0.519458,0.960497,0.05688,False
+43,feature,Local bank_b,2,0.515508,0.957322,0.050215,False
+43,feature,Local bank_b,3,0.544185,0.959929,0.047891,False
+43,feature,Local bank_b,4,0.579748,0.95689,0.047377,False
+43,feature,Local bank_b,5,0.580333,0.954275,0.043245,False
+43,feature,Local bank_b,6,0.587272,0.954487,0.04485,False
+43,feature,Local bank_b,7,0.597506,0.953121,0.044249,False
+43,feature,Local bank_b,8,0.614438,0.952355,0.044871,False
+43,feature,Local bank_b,9,0.615573,0.950628,0.039642,False
+43,feature,Local bank_b,10,0.624295,0.949627,0.040206,False
+43,feature,Local bank_b,11,0.630134,0.952571,0.041322,False
+43,feature,Local bank_b,12,0.630005,0.951858,0.041412,False
+43,feature,Local bank_b,13,0.623652,0.952406,0.037007,False
+43,feature,Local bank_b,14,0.626349,0.952464,0.037308,False
+43,feature,Local bank_b,15,0.634039,0.952825,0.037463,False
+43,feature,Local bank_b,16,0.635841,0.951665,0.037549,False
+43,feature,Local bank_b,17,0.646459,0.952005,0.037715,False
+43,feature,Local bank_b,18,0.648592,0.950965,0.036078,False
+43,feature,Local bank_b,19,0.651765,0.952001,0.037064,False
+43,feature,Local bank_b,20,0.654415,0.951194,0.034722,True
+43,feature,Local bank_c,1,0.771247,0.94288,0.279776,False
+43,feature,Local bank_c,2,0.800269,0.947021,0.223968,False
+43,feature,Local bank_c,3,0.80314,0.948396,0.194383,False
+43,feature,Local bank_c,4,0.811579,0.949174,0.155174,False
+43,feature,Local bank_c,5,0.817955,0.952213,0.133065,False
+43,feature,Local bank_c,6,0.818695,0.954912,0.112435,False
+43,feature,Local bank_c,7,0.814935,0.953758,0.095619,False
+43,feature,Local bank_c,8,0.792556,0.949156,0.074247,False
+43,feature,Local bank_c,9,0.807058,0.954393,0.068213,False
+43,feature,Local bank_c,10,0.823141,0.956173,0.057887,False
+43,feature,Local bank_c,11,0.816736,0.956588,0.049916,False
+43,feature,Local bank_c,12,0.828628,0.959606,0.038546,False
+43,feature,Local bank_c,13,0.806143,0.958314,0.036904,False
+43,feature,Local bank_c,14,0.82931,0.962642,0.026887,False
+43,feature,Local bank_c,15,0.796103,0.964016,0.03058,False
+43,feature,Local bank_c,16,0.820425,0.967826,0.023061,False
+43,feature,Local bank_c,17,0.825163,0.966859,0.02146,False
+43,feature,Local bank_c,18,0.832294,0.97304,0.018619,True
+43,feature,Local bank_c,19,0.809565,0.969816,0.018191,False
+43,feature,Local bank_c,20,0.828382,0.97483,0.015342,False
+43,feature,Centralized,1,0.821711,0.967578,0.012763,False
+43,feature,Centralized,2,0.825585,0.972795,0.013204,False
+43,feature,Centralized,3,0.827923,0.969883,0.011382,False
+43,feature,Centralized,4,0.81137,0.969445,0.012887,False
+43,feature,Centralized,5,0.826786,0.972499,0.010733,False
+43,feature,Centralized,6,0.81883,0.970823,0.013096,False
+43,feature,Centralized,7,0.825597,0.972213,0.011409,False
+43,feature,Centralized,8,0.825273,0.970013,0.010555,False
+43,feature,Centralized,9,0.809844,0.970298,0.010487,False
+43,feature,Centralized,10,0.830265,0.974758,0.009438,False
+43,feature,Centralized,11,0.802885,0.974485,0.013862,False
+43,feature,Centralized,12,0.830225,0.977415,0.009805,False
+43,feature,Centralized,13,0.815001,0.968722,0.010403,False
+43,feature,Centralized,14,0.797482,0.972056,0.011937,False
+43,feature,Centralized,15,0.836687,0.97381,0.007277,True
+43,feature,Centralized,16,0.82885,0.976106,0.010248,False
+43,feature,Centralized,17,0.830775,0.971619,0.009601,False
+43,feature,Centralized,18,0.818158,0.973962,0.010532,False
+43,feature,Centralized,19,0.833222,0.973417,0.008877,False
+43,feature,Centralized,20,0.822293,0.975958,0.010123,False

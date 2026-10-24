@@ -1,0 +1,5 @@
+seed,scenario,check,pass
+42,iid,reused federated model reproduces stored threshold and common-test counts,True
+42,iid,Local bank_a reproduces batch-2 epoch and threshold,True
+42,iid,Local bank_b reproduces batch-2 epoch and threshold,True
+42,iid,Local bank_c reproduces batch-2 epoch and threshold,True
