@@ -47,6 +47,19 @@ router = APIRouter(prefix="/evaluation")
 NONIID_ROOT = os.path.join(RESULTS_DIR, "noniid_local_comparison")
 MULTISEED_ROOT = os.path.join(RESULTS_DIR, "scenarios_multiseed")
 SECURITY_TESTS_PATH = os.path.join(RESULTS_DIR, "security_test_results.json")
+SECURE_AGGREGATION_TEST_PATH = os.path.join(RESULTS_DIR, "secure_aggregation_test.json")
+
+
+def secure_aggregation_status():
+    """
+    (status label, evidence or None). "Implemented (opt-in)" only when the
+    secure-aggregation test evidence exists and passed.
+    """
+    if not os.path.exists(SECURE_AGGREGATION_TEST_PATH):
+        return "Not implemented", None
+    with open(SECURE_AGGREGATION_TEST_PATH) as f:
+        evidence = json.load(f)
+    return ("Implemented (opt-in)" if evidence.get("passed") else "Test failed"), evidence
 PARTITION_MANIFEST = os.path.join("data", "dataset1", "scenarios_multiseed", "seed_{seed}", "{mode}", "manifest.json")
 
 SCENARIOS = [
@@ -553,6 +566,46 @@ def active_model():
 
 
 # ------------------------------------------------------------
+# /evaluation/dp (differential-privacy extension experiment)
+# ------------------------------------------------------------
+
+DP_ROOT = os.path.join(RESULTS_DIR, "dp")
+
+
+@router.get("/dp")
+def differential_privacy():
+    """Latest privacy-utility run (scripts/run_dp.py): F1 and FPR per epsilon, mean ± SD over seeds."""
+    runs = sorted(d for d in os.listdir(DP_ROOT) if os.path.exists(os.path.join(DP_ROOT, d, "dp_summary.csv"))) \
+        if os.path.isdir(DP_ROOT) else []
+    if not runs:
+        return _unavailable("Differential-privacy results not found (python -m scripts.run_dp).")
+    folder = os.path.join(DP_ROOT, runs[-1])
+    summary = pd.read_csv(os.path.join(folder, "dp_summary.csv"))
+    with open(os.path.join(folder, "manifest.json")) as f:
+        manifest = json.load(f)
+
+    def ms_of(row, metric):
+        return {"mean": row[f"{metric} mean"], "sd": row[f"{metric} sd"]}
+
+    points = []
+    for _, row in summary.iterrows():
+        points.append({
+            "epsilon": None if row["epsilon"] == "no DP" else float(row["epsilon"]),
+            "noise_multiplier": None if pd.isna(row["noise multiplier z"]) else float(row["noise multiplier z"]),
+            "f1": ms_of(row, "F1-score"), "recall": ms_of(row, "Recall"), "fpr": ms_of(row, "False Positive Rate"),
+            "fp": ms_of(row, "FP"), "pr_auc": ms_of(row, "PR-AUC"),
+            "rejected_updates": None if pd.isna(row.get("Rejected updates (total)", np.nan)) else int(row["Rejected updates (total)"]),
+        })
+    return _clean({
+        "success": True, "run_id": runs[-1], "status": "Extension experiment",
+        "scenario": manifest["scenario"], "seeds": manifest["seeds"], "delta": manifest["delta"],
+        "clip_norm": manifest["clip_norm"], "rounds": manifest["rounds"],
+        "privacy_unit": manifest["privacy_unit"], "points": points,
+        "note": "Not used by the deployed model; record-level (per-transaction) DP would need DP-SGD and is future work.",
+    })
+
+
+# ------------------------------------------------------------
 # /evaluation/privacy
 # ------------------------------------------------------------
 
@@ -578,7 +631,7 @@ def privacy():
         "raw_records_sent": raw_sent,
         "raw_records_basis": (
             "verified: every accepted payload passed server-side validation"
-            if validated and (accepted["payload_check"].astype(str) == "PASS").all() else "by design"
+            if validated and accepted["payload_check"].astype(str).str.startswith("PASS").all() else "by design"
         ),
         "payload_validation_logged": validated,
         "rejected_payloads": int((~log["event_type"].isin(["MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"])).sum()),
@@ -586,7 +639,9 @@ def privacy():
         "parameters_basis": "measured from the communication log",
         "server_authentication": "TLS (one-way)",
         "client_authentication": "HMAC-SHA256",
-        "secure_aggregation": "Future work",
-        "differential_privacy": "Future work",
+        "secure_aggregation": secure_aggregation_status()[0],
+        "secure_aggregation_evidence": secure_aggregation_status()[1],
+        "secure_aggregation_in_official_runs": False,
+        "differential_privacy": "Extension experiment" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Future work",
         "security_tests": security,
     })

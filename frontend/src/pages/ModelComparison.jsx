@@ -1,4 +1,5 @@
 import Section from "../components/Section";
+import EpsilonCurveChart from "../components/EpsilonCurveChart";
 import { api } from "../services/api";
 import { useSections } from "../services/useSections";
 import { ciLabel, ms, msPct, num } from "../evaluationFormat";
@@ -7,6 +8,7 @@ const LOADERS = {
   noniid: api.evaluationNonIid,
   iid: api.evaluationIid,
   mlp: api.evaluationMlp,
+  dp: api.differentialPrivacy,
 };
 
 function Badge({ tone, children }) {
@@ -122,6 +124,48 @@ function MlpCard({ data }) {
   );
 }
 
+function DpCard({ data }) {
+  const reference = data.points.find((p) => p.epsilon === null);
+  const dp = data.points.filter((p) => p.epsilon !== null).sort((a, b) => a.epsilon - b.epsilon);
+  const rejected = dp.reduce((sum, p) => sum + (p.rejected_updates ?? 0), 0);
+  return (
+    <>
+      <div className="panel-head"><h3>Extension · differential privacy ({data.scenario.toUpperCase()})</h3><Badge tone="warn">{data.status}</Badge></div>
+      <p className="muted">
+        Each bank clips its update to L2 norm {data.clip_norm} and adds Gaussian noise calibrated to (ε, δ = {data.delta}) over{" "}
+        {data.rounds} rounds. Privacy unit: {data.privacy_unit}. Mean ± SD over seeds {data.seeds.join(", ")}.
+      </p>
+      <EpsilonCurveChart points={data.points} />
+      <div className="table-scroll" role="region" aria-label="Differential privacy results" tabIndex={0}>
+        <table>
+          <thead>
+            <tr><th>ε</th><th>Noise multiplier z</th><th>F1</th><th>Recall</th><th>FP per test set</th><th>PR-AUC</th></tr>
+          </thead>
+          <tbody>
+            {dp.map((p) => (
+              <tr key={p.epsilon}>
+                <th scope="row">{p.epsilon}</th>
+                <td>{num(p.noise_multiplier, 2)}</td>
+                <td>{ms(p.f1)}</td>
+                <td>{num(p.recall.mean, 3)}</td>
+                <td>{num(p.fp.mean, 1)}</td>
+                <td>{num(p.pr_auc.mean, 3)}</td>
+              </tr>
+            ))}
+            {reference && (
+              <tr className="baseline-row">
+                <th scope="row">No DP</th><td>—</td><td>{ms(reference.f1)}</td><td>{num(reference.recall.mean, 3)}</td>
+                <td>{num(reference.fp.mean, 1)}</td><td>{num(reference.pr_auc.mean, 3)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted table-note">{data.note} Updates rejected by payload validation across all DP runs: {rejected}.</p>
+    </>
+  );
+}
+
 export default function ModelComparison() {
   const { loading, sections } = useSections(LOADERS);
 
@@ -143,6 +187,8 @@ export default function ModelComparison() {
         <Section section={sections.iid} loading={loading} title="IID baseline">{(data) => <IidCard data={data} />}</Section>
         <Section section={sections.mlp} loading={loading} title="MLP extension">{(data) => <MlpCard data={data} />}</Section>
       </div>
+
+      <Section section={sections.dp} loading={loading} title="Differential privacy extension">{(data) => <DpCard data={data} />}</Section>
 
       <div className="panel">
         <h3>How to read these results</h3>

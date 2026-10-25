@@ -98,6 +98,7 @@ export const api = {
   evaluationPrivacy: () => request("/evaluation/privacy"),
   trainingCurves: () => request("/evaluation/training-curves"),
   partitions: () => request("/evaluation/partitions"),
+  differentialPrivacy: () => request("/evaluation/dp"),
   activeModel: () => request("/evaluation/active-model"),
   // mode: "prediction" (labels ignored) or "evaluation" (Class column required).
   predictBatch: (file, mode, signal) => {

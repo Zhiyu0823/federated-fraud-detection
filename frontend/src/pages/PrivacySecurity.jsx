@@ -47,9 +47,46 @@ function PayloadValidation({ data }) {
       </p>
       <div className="callout-text residual-risk">
         <strong>Residual risk.</strong> Validation proves the transmitted format contains no raw records. It does not prove the
-        model parameters reveal nothing about the training data; that protection would need secure aggregation or differential
-        privacy ({data.secure_aggregation.toLowerCase()}).
+        model parameters reveal nothing about the training data. Secure aggregation hides each bank's update from the server
+        (implemented, opt-in); differential privacy would limit what the final model reveals ({data.differential_privacy.toLowerCase()}).
       </div>
+    </>
+  );
+}
+
+function SecureAggregation({ data }) {
+  const e = data.secure_aggregation_evidence;
+  return (
+    <>
+      <div className="panel-head">
+        <h3>Secure aggregation</h3>
+        <StatusBadge status={data.secure_aggregation} />
+      </div>
+      <p className="muted">
+        Each bank sends its sample-weighted update as fixed-point integers under pairwise masks (modulo 2<sup>64</sup>). The
+        masks cancel only in the sum of all three banks, so the server learns the FedAvg average but no single bank's update.
+        Switched on with <code>SECURE_AGGREGATION=1</code>; the official results on this dashboard were trained without it.
+      </p>
+      {e ? (
+        <>
+          <div className="bank-stat"><span>Aggregate vs plain FedAvg (unit test)</span><strong>max error {e.unit_max_error_vs_fedavg?.toExponential(1)}</strong></div>
+          <div className="bank-stat"><span>Live run, {e.live_rounds} rounds: global model difference</span><strong>{e.live_max_parameter_difference?.toExponential(1)}</strong></div>
+          <div className="bank-stat"><span>Masked updates accepted in the live run</span><strong>{e.live_masked_updates_accepted}</strong></div>
+          {e.key_agreement && <div className="bank-stat"><span>Pair keys</span><strong>{e.key_agreement}</strong></div>}
+          <div className="bank-stat"><span>Evidence</span><span className="field-hint">{e.run} · {e.evidence_dir}</span></div>
+        </>
+      ) : (
+        <p className="muted">No test evidence yet (python -m unittest tests.test_secure_aggregation).</p>
+      )}
+      <ul className="explanation-notes muted">
+        <li>Every bank must take part in every round; if one is missing the masks do not cancel and that round is skipped.</li>
+        <li>The server can no longer check each bank's update size; the size check applies to the aggregate instead.</li>
+        <li>Sample counts are still sent in clear, as in plain FedAvg.</li>
+        <li>
+          Each pair of banks agrees its mask secret by Diffie–Hellman, so no party holds another pair's secret. The public keys
+          are assumed to reach the banks over an authenticated channel; a relay that could swap them could sit in the middle.
+        </li>
+      </ul>
     </>
   );
 }
@@ -124,6 +161,7 @@ export default function PrivacySecurity() {
         <Section section={sections.evidence} loading={loading} title="Payload validation">{(data) => <PayloadValidation data={data} />}</Section>
         <Section section={sections.security} loading={loading} title="Secure communication">{(data) => <SecureCommunication security={data} />}</Section>
       </div>
+      <Section section={sections.evidence} loading={loading} title="Secure aggregation">{(data) => <SecureAggregation data={data} />}</Section>
       <Section section={sections.evidence} loading={loading} title="Automated attack tests">{(data) => <AttackTests data={data} />}</Section>
       {sections.privacy?.data && !loading ? <PrivacyStatusCard privacy={sections.privacy.data} /> : (
         <Section section={sections.privacy} loading={loading} title="Communication summary">{() => null}</Section>

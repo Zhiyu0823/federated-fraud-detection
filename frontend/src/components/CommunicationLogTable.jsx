@@ -30,8 +30,8 @@ const COLUMNS = [
     render: (v) =>
       v === null || v === undefined ? (
         <span className="muted">not logged</span>
-      ) : v === "PASS" ? (
-        <span className="badge pass">Passed</span>
+      ) : String(v).startsWith("PASS") ? (
+        <span className="badge pass">{v === "PASS" ? "Passed" : "Passed (masked)"}</span>
       ) : (
         <span className="badge fail" title={v}>Rejected</span>
       ),

@@ -572,6 +572,12 @@ def explain_linear():
     }
 
 
+def _secure_aggregation_status():
+    from src.api.evaluation_routes import secure_aggregation_status
+
+    return secure_aggregation_status()[0]
+
+
 @router.get("/security/status")
 def security_status():
     certificates = {
@@ -619,8 +625,10 @@ def security_status():
             else {"result": "Not recorded", "evidence": None}
         ),
         "future_privacy_enhancements": {
-            "secure_aggregation": "Not implemented",
-            "differential_privacy": "Not implemented",
+            "secure_aggregation": _secure_aggregation_status(),
+            "differential_privacy": (
+                "Extension experiment" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Not implemented"
+            ),
         },
     }
 
