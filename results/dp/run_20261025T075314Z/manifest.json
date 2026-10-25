@@ -1,0 +1,237 @@
+{
+  "run_id": "run_20261025T075314Z",
+  "started": "2026-10-25T07:53:14.611080+00:00",
+  "finished": "2026-10-25T08:02:21.297536+00:00",
+  "scenario": "iid",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "epsilon_grid": [
+    1,
+    3,
+    10,
+    30,
+    100,
+    300,
+    1000
+  ],
+  "delta": 1e-05,
+  "clip_norm": 1.0,
+  "rounds": 20,
+  "privacy_unit": "bank-level: any change to one bank's whole partition, over all rounds (not record-level)",
+  "mechanism": "clip update delta to C, add N(0, (z*2C)^2) per coordinate at the bank; RDP accountant",
+  "steps": [
+    {
+      "step": "dp eps=1 seed 42 federated",
+      "status": "ok",
+      "seconds": 18.5
+    },
+    {
+      "step": "dp eps=1 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 6.0
+    },
+    {
+      "step": "dp eps=1 seed 43 federated",
+      "status": "ok",
+      "seconds": 18.7
+    },
+    {
+      "step": "dp eps=1 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 5.5
+    },
+    {
+      "step": "dp eps=1 seed 44 federated",
+      "status": "ok",
+      "seconds": 19.5
+    },
+    {
+      "step": "dp eps=1 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.3
+    },
+    {
+      "step": "dp eps=3 seed 42 federated",
+      "status": "ok",
+      "seconds": 18.8
+    },
+    {
+      "step": "dp eps=3 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 5.6
+    },
+    {
+      "step": "dp eps=3 seed 43 federated",
+      "status": "ok",
+      "seconds": 18.6
+    },
+    {
+      "step": "dp eps=3 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 5.7
+    },
+    {
+      "step": "dp eps=3 seed 44 federated",
+      "status": "ok",
+      "seconds": 19.4
+    },
+    {
+      "step": "dp eps=3 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.8
+    },
+    {
+      "step": "dp eps=10 seed 42 federated",
+      "status": "ok",
+      "seconds": 18.0
+    },
+    {
+      "step": "dp eps=10 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 5.6
+    },
+    {
+      "step": "dp eps=10 seed 43 federated",
+      "status": "ok",
+      "seconds": 18.8
+    },
+    {
+      "step": "dp eps=10 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 32.1
+    },
+    {
+      "step": "dp eps=10 seed 44 federated",
+      "status": "ok",
+      "seconds": 22.7
+    },
+    {
+      "step": "dp eps=10 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.5
+    },
+    {
+      "step": "dp eps=30 seed 42 federated",
+      "status": "ok",
+      "seconds": 18.6
+    },
+    {
+      "step": "dp eps=30 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 5.5
+    },
+    {
+      "step": "dp eps=30 seed 43 federated",
+      "status": "ok",
+      "seconds": 18.1
+    },
+    {
+      "step": "dp eps=30 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 5.5
+    },
+    {
+      "step": "dp eps=30 seed 44 federated",
+      "status": "ok",
+      "seconds": 17.8
+    },
+    {
+      "step": "dp eps=30 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.4
+    },
+    {
+      "step": "dp eps=100 seed 42 federated",
+      "status": "ok",
+      "seconds": 17.7
+    },
+    {
+      "step": "dp eps=100 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 5.2
+    },
+    {
+      "step": "dp eps=100 seed 43 federated",
+      "status": "ok",
+      "seconds": 18.5
+    },
+    {
+      "step": "dp eps=100 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 5.5
+    },
+    {
+      "step": "dp eps=100 seed 44 federated",
+      "status": "ok",
+      "seconds": 18.4
+    },
+    {
+      "step": "dp eps=100 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.4
+    },
+    {
+      "step": "dp eps=300 seed 42 federated",
+      "status": "ok",
+      "seconds": 18.6
+    },
+    {
+      "step": "dp eps=300 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 5.6
+    },
+    {
+      "step": "dp eps=300 seed 43 federated",
+      "status": "ok",
+      "seconds": 18.6
+    },
+    {
+      "step": "dp eps=300 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 5.9
+    },
+    {
+      "step": "dp eps=300 seed 44 federated",
+      "status": "ok",
+      "seconds": 18.8
+    },
+    {
+      "step": "dp eps=300 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.8
+    },
+    {
+      "step": "dp eps=1000 seed 42 federated",
+      "status": "ok",
+      "seconds": 19.7
+    },
+    {
+      "step": "dp eps=1000 seed 42 evaluation",
+      "status": "ok",
+      "seconds": 5.9
+    },
+    {
+      "step": "dp eps=1000 seed 43 federated",
+      "status": "ok",
+      "seconds": 19.5
+    },
+    {
+      "step": "dp eps=1000 seed 43 evaluation",
+      "status": "ok",
+      "seconds": 6.2
+    },
+    {
+      "step": "dp eps=1000 seed 44 federated",
+      "status": "ok",
+      "seconds": 21.1
+    },
+    {
+      "step": "dp eps=1000 seed 44 evaluation",
+      "status": "ok",
+      "seconds": 5.7
+    }
+  ]
+}

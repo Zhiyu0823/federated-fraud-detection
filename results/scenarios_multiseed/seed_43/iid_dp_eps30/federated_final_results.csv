@@ -1,0 +1,2 @@
+Model,Accuracy,Precision,Recall,F1-score,False Positive Rate,TP,TN,FP,FN,Threshold,ROC-AUC,PR-AUC,Score,Threshold (probability),Selected Round,Selection Metric
+Federated SGD (iid),0.9982,0.4471,0.4,0.4222,0.00083,38,56604,47,57,40.87953162213647,0.8843,0.3144,log-odds,1.0,20,validation PR-AUC

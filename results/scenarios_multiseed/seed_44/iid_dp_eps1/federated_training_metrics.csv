@@ -1,0 +1,21 @@
+Round,Model,Threshold,Accuracy,Precision,Recall,F1-score,False Positive Rate,Loss,TP,TN,FP,FN
+1,Federated SGD Logistic Regression,in-sample 0.5,0.5391,0.0006,0.1661,0.0012,0.460296,14.8391,51,99367,84747,256
+2,Federated SGD Logistic Regression,in-sample 0.5,0.4315,0.0008,0.2573,0.0015,0.568175,18.9401,79,79505,104609,228
+3,Federated SGD Logistic Regression,in-sample 0.5,0.4866,0.0005,0.1498,0.001,0.512872,17.1427,46,89687,94427,261
+4,Federated SGD Logistic Regression,in-sample 0.5,0.4724,0.0005,0.1564,0.001,0.527038,17.5782,48,87079,97035,259
+5,Federated SGD Logistic Regression,in-sample 0.5,0.5301,0.0006,0.1629,0.0012,0.46928,15.8213,50,97713,86401,257
+6,Federated SGD Logistic Regression,in-sample 0.5,0.5018,0.0006,0.1759,0.0012,0.49767,16.922,54,92486,91628,253
+7,Federated SGD Logistic Regression,in-sample 0.5,0.5201,0.0005,0.1531,0.0011,0.479241,16.3001,47,95879,88235,260
+8,Federated SGD Logistic Regression,in-sample 0.5,0.4981,0.0005,0.1433,0.0009,0.501325,17.1769,44,91813,92301,263
+9,Federated SGD Logistic Regression,in-sample 0.5,0.4772,0.0006,0.202,0.0013,0.522345,18.018,62,87943,96171,245
+10,Federated SGD Logistic Regression,in-sample 0.5,0.4732,0.0008,0.2443,0.0015,0.526424,18.357,75,87192,96922,232
+11,Federated SGD Logistic Regression,in-sample 0.5,0.4835,0.0008,0.2476,0.0016,0.516153,18.0754,76,89083,95031,231
+12,Federated SGD Logistic Regression,in-sample 0.5,0.4925,0.0009,0.2801,0.0018,0.50718,17.7437,86,90735,93379,221
+13,Federated SGD Logistic Regression,in-sample 0.5,0.4838,0.0008,0.2541,0.0016,0.515805,18.2002,78,89147,94967,229
+14,Federated SGD Logistic Regression,in-sample 0.5,0.4576,0.0007,0.2345,0.0014,0.542077,19.1564,72,84310,99804,235
+15,Federated SGD Logistic Regression,in-sample 0.5,0.4517,0.0007,0.2248,0.0014,0.5479,19.3591,69,83238,100876,238
+16,Federated SGD Logistic Regression,in-sample 0.5,0.4756,0.0008,0.2476,0.0016,0.523991,18.4622,76,87640,96474,231
+17,Federated SGD Logistic Regression,in-sample 0.5,0.4744,0.0008,0.241,0.0015,0.525213,18.4842,74,87415,96699,233
+18,Federated SGD Logistic Regression,in-sample 0.5,0.4993,0.0007,0.2215,0.0015,0.500255,17.5846,68,92010,92104,239
+19,Federated SGD Logistic Regression,in-sample 0.5,0.4673,0.0007,0.2085,0.0013,0.532273,18.7924,64,86115,97999,243
+20,Federated SGD Logistic Regression,in-sample 0.5,0.4761,0.0006,0.1824,0.0012,0.523447,18.4758,56,87740,96374,251
