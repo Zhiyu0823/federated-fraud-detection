@@ -112,6 +112,7 @@ export default function Prediction() {
   const [scoredFile, setScoredFile] = useState(null);
   const [download, setDownload] = useState({ loading: false, error: null });
   const [activeModel, setActiveModel] = useState({ data: null, error: null });
+  const [detector, setDetector] = useState(null);
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
 
@@ -120,6 +121,7 @@ export default function Prediction() {
       (data) => setActiveModel({ data, error: null }),
       (error) => setActiveModel({ data: null, error }),
     );
+    api.anomalyDetector().then(setDetector, () => setDetector(null));
   }, []);
 
   useEffect(() => {
@@ -219,7 +221,7 @@ export default function Prediction() {
     <div>
       <PageHeader
         title="Fraud Prediction"
-        description="Transactions are scored by the final federated model and by the Isolation Forest anomaly detector."
+        description={`Transactions are scored by the final federated model and by the ${detector?.kind === "federated_ae" ? "federated autoencoder" : "Isolation Forest (central baseline)"} anomaly detector.`}
       />
 
       <div className="panel active-model">
@@ -238,6 +240,15 @@ export default function Prediction() {
                   : `probability ≥ ${activeModel.data.threshold}`}
               </dd>
             </div>
+            {detector && (
+              <div>
+                <dt>Anomaly detector</dt>
+                <dd>
+                  {detector.name} · {detector.training}
+                  {detector.kind === "federated_ae" && ` · flags error > ${detector.threshold.toPrecision(4)} (alert budget ${(detector.alert_budget * 100).toFixed(2)}%) · post-hoc design change`}
+                </dd>
+              </div>
+            )}
           </dl>
         ) : (
           <p className="muted">Loading model…</p>
@@ -347,7 +358,7 @@ export default function Prediction() {
             </div>
             <div>
               <dt>Anomaly detector</dt>
-              <dd>{result.anomaly_detector}</dd>
+              <dd>{result.anomaly_detector?.name ?? result.anomaly_detector}</dd>
             </div>
           </dl>
           <p className="muted">
@@ -359,7 +370,7 @@ export default function Prediction() {
           <div className="grid cols-4">
             <MetricCard label="Rows scored" value={result.rows_scored.toLocaleString()} />
             <MetricCard label="Predicted fraudulent" value={result.fraud_count.toLocaleString()} hint="Federated model" />
-            <MetricCard label="Flagged as anomaly" value={result.anomaly_count.toLocaleString()} hint="Isolation Forest" />
+            <MetricCard label="Flagged as anomaly" value={result.anomaly_count.toLocaleString()} hint={result.anomaly_detector?.name ?? "Anomaly detector"} />
             <MetricCard
               label="Fraud + anomaly"
               value={result.fraud_and_anomaly_count.toLocaleString()}

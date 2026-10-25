@@ -1,0 +1,157 @@
+{
+  "run_id": "anomaly_ae_20261025T102227Z",
+  "federated_training_run_id": "run_20261025T095734Z",
+  "finished": "2026-10-25T10:51:58.934970+00:00",
+  "status": "POST-HOC DESIGN CHANGE - the anomaly detector was originally a central Isolation Forest; the federated AE was added afterwards (results/anomaly_ae/PLAN.md)",
+  "plan": "results\\anomaly_ae\\PLAN.md",
+  "plan_sha256": "25870935460ceb05ee1f44ba79b8e151854007b169a2f81c699eeb72a2bcd516",
+  "code": {
+    "git_commit": "144521f126ceadce64baa15a1acaec16d05f547e",
+    "uncommitted_changes": true
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "scenarios": [
+    "iid",
+    "non_iid_quantity",
+    "non_iid_label",
+    "non_iid_feature",
+    "non_iid_combined"
+  ],
+  "configuration": {
+    "bottleneck_grid": [
+      4,
+      8
+    ],
+    "hidden": 16,
+    "params": {
+      "activation": "relu",
+      "solver": "adam",
+      "learning_rate_init": 0.001,
+      "batch_size": 256,
+      "alpha": 0.0001
+    },
+    "max_rounds_or_epochs": 40,
+    "monitor_share": 0.2,
+    "target_flag_rate": 0.037301,
+    "histogram_edges": [
+      0.0001,
+      10000.0,
+      1601
+    ],
+    "bootstrap_iterations": 2000,
+    "payload_size_limit": 25.0
+  },
+  "labels": "never used for training, selection or thresholds; final evaluation only",
+  "deployment_decision": {
+    "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Federated AE - Central IF) > -0.02",
+    "per_scenario": {
+      "quantity": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.091,
+          "43": -0.0805,
+          "44": -0.1038
+        }
+      },
+      "label": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.0911,
+          "43": -0.0882,
+          "44": -0.0985
+        }
+      },
+      "feature": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.0871,
+          "43": -0.0945,
+          "44": -0.0791
+        }
+      },
+      "combined": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.0868,
+          "43": -0.0884,
+          "44": -0.0972
+        }
+      }
+    },
+    "deploy_federated_ae": false
+  },
+  "deployed": {
+    "run_id": "anomaly_ae_20261025T102227Z",
+    "run_dir": "results/anomaly_ae/anomaly_ae_20261025T102227Z",
+    "post_hoc_design_change": true,
+    "plan": "results\\anomaly_ae\\PLAN.md",
+    "decision": {
+      "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Federated AE - Central IF) > -0.02",
+      "per_scenario": {
+        "quantity": {
+          "seeds_passing": 0,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": -0.091,
+            "43": -0.0805,
+            "44": -0.1038
+          }
+        },
+        "label": {
+          "seeds_passing": 0,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": -0.0911,
+            "43": -0.0882,
+            "44": -0.0985
+          }
+        },
+        "feature": {
+          "seeds_passing": 0,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": -0.0871,
+            "43": -0.0945,
+            "44": -0.0791
+          }
+        },
+        "combined": {
+          "seeds_passing": 0,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": -0.0868,
+            "43": -0.0884,
+            "44": -0.0972
+          }
+        }
+      },
+      "deploy_federated_ae": false
+    },
+    "target_flag_rate": 0.037301,
+    "active": "central_if",
+    "detector": "Isolation Forest (central baseline)",
+    "training": "Central: trained on the pooled training data of all banks"
+  },
+  "integrity": {
+    "protected_files": 37,
+    "changed": [],
+    "pass": true
+  },
+  "outputs": [
+    "bootstrap_pooled.csv",
+    "bootstrap_results.csv",
+    "detector_results.csv",
+    "review_priority.csv",
+    "selection.csv",
+    "summary_bank_pr_auc.csv",
+    "summary_pooled_mean_sd.csv"
+  ]
+}

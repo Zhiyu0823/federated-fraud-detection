@@ -43,7 +43,7 @@ sys.path.insert(0, ROOT)
 
 EXPERIMENT_VARIABLES = ["EXP_SEED", "FL_SCENARIO", "FL_RUN_TAG", "CLASS_WEIGHT_MODE",
                         "SECURE_AGGREGATION", "RUN_ID", "EXPERIMENT_OUTPUT_ROOT", "FL_NUM_ROUNDS",
-                        "MODEL_FAMILY", "FL_STRATEGY", "FEDPROX_MU"]
+                        "MODEL_FAMILY", "FL_STRATEGY", "FEDPROX_MU", "AE_BOTTLENECK"]
 SCENARIO_MODES = ["iid", "non_iid_quantity", "non_iid_label", "non_iid_feature", "non_iid_combined"]
 GLOBAL_WEIGHT_MODES = ["iid", "non_iid_label", "non_iid_combined"]
 BANKS = ["bank_a", "bank_b", "bank_c"]
@@ -91,14 +91,15 @@ class Runner:
         if result.returncode != 0:
             raise RuntimeError(f"Step '{name}' failed - see {log.name}")
 
-    def federated(self, name, env):
+    def federated(self, name, env, server_module="src.federated.flwr_server",
+                  client_module="src.federated.flwr_customer"):
         """One federated training run: TLS server plus one process per bank."""
         started = time.time()
         logs, processes = [], []
         try:
             server_log = self._log_file(f"{name}_server")
             logs.append(server_log)
-            server = subprocess.Popen([sys.executable, "-m", "src.federated.flwr_server"],
+            server = subprocess.Popen([sys.executable, "-m", server_module],
                                       cwd=ROOT, env=env, stdout=server_log, stderr=subprocess.STDOUT)
             processes.append(server)
             _wait_for_port(server)
@@ -106,7 +107,7 @@ class Runner:
                 client_log = open(server_log.name.replace("_server.log", f"_{bank}.log"), "w", encoding="utf-8")
                 logs.append(client_log)
                 processes.append(subprocess.Popen(
-                    [sys.executable, "-m", "src.federated.flwr_customer", bank],
+                    [sys.executable, "-m", client_module, bank],
                     cwd=ROOT, env=env, stdout=client_log, stderr=subprocess.STDOUT,
                 ))
             server.wait(timeout=FEDERATED_TIMEOUT_SECONDS)

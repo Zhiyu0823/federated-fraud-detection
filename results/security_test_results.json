@@ -1,5 +1,5 @@
 {
-  "run": "security_test_20261024T064121Z",
+  "run": "security_test_20261025T112017Z",
   "rounds_per_test": 2,
   "all_passed": true,
   "tests": [
@@ -8,9 +8,9 @@
       "attack": "Plain (non-TLS) connection to the TLS server",
       "expected": "connection refused; no update accepted",
       "passed": true,
-      "observed": "client exit code 1 after 4s, transport error reported: True, updates accepted: 0",
-      "evidence": "logs\\security_tests\\20261024T064121Z\\no_tls\\bank_c_no_tls.log",
-      "timestamp": "2026-10-24T06:41:28.864122+00:00"
+      "observed": "client exit code 1 after 3s, transport error reported: True, updates accepted: 0",
+      "evidence": "logs\\security_tests\\20261025T112017Z\\no_tls\\bank_c_no_tls.log",
+      "timestamp": "2026-10-25T11:20:54.230608+00:00"
     },
     {
       "test": "oversized_update",
@@ -18,8 +18,8 @@
       "expected": "every bank_c payload rejected (exceeds limit); training continues with the honest banks",
       "passed": true,
       "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
-      "evidence": "logs\\security_tests\\20261024T064121Z\\oversized_update\\logs\\audit_log.csv",
-      "timestamp": "2026-10-24T06:41:37.352933+00:00"
+      "evidence": "logs\\security_tests\\20261025T112017Z\\oversized_update\\logs\\audit_log.csv",
+      "timestamp": "2026-10-25T11:21:02.337722+00:00"
     },
     {
       "test": "extra_array",
@@ -27,8 +27,8 @@
       "expected": "every bank_c payload rejected (parameter arrays); training continues with the honest banks",
       "passed": true,
       "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
-      "evidence": "logs\\security_tests\\20261024T064121Z\\extra_array\\logs\\audit_log.csv",
-      "timestamp": "2026-10-24T06:41:46.464949+00:00"
+      "evidence": "logs\\security_tests\\20261025T112017Z\\extra_array\\logs\\audit_log.csv",
+      "timestamp": "2026-10-25T11:21:10.219229+00:00"
     },
     {
       "test": "extra_metric",
@@ -36,8 +36,8 @@
       "expected": "every bank_c payload rejected (unexpected metric fields); training continues with the honest banks",
       "passed": true,
       "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
-      "evidence": "logs\\security_tests\\20261024T064121Z\\extra_metric\\logs\\audit_log.csv",
-      "timestamp": "2026-10-24T06:41:56.672343+00:00"
+      "evidence": "logs\\security_tests\\20261025T112017Z\\extra_metric\\logs\\audit_log.csv",
+      "timestamp": "2026-10-25T11:21:18.237403+00:00"
     },
     {
       "test": "leaky_evaluation",
@@ -45,8 +45,8 @@
       "expected": "every bank_c payload rejected (unexpected metric fields); training continues with the honest banks",
       "passed": true,
       "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
-      "evidence": "logs\\security_tests\\20261024T064121Z\\leaky_evaluation\\logs\\audit_log.csv",
-      "timestamp": "2026-10-24T06:42:06.079223+00:00"
+      "evidence": "logs\\security_tests\\20261025T112017Z\\leaky_evaluation\\logs\\audit_log.csv",
+      "timestamp": "2026-10-25T11:21:26.623468+00:00"
     },
     {
       "test": "wrong_key",
@@ -54,8 +54,8 @@
       "expected": "every bank_c payload rejected (signature verification failed); training continues with the honest banks",
       "passed": true,
       "observed": "2/2 rounds rejected, attacker payloads accepted: 0, rounds completed: [1, 2]",
-      "evidence": "logs\\security_tests\\20261024T064121Z\\wrong_key\\logs\\audit_log.csv",
-      "timestamp": "2026-10-24T06:42:14.652232+00:00"
+      "evidence": "logs\\security_tests\\20261025T112017Z\\wrong_key\\logs\\audit_log.csv",
+      "timestamp": "2026-10-25T11:21:35.118900+00:00"
     }
   ]
 }

@@ -12,8 +12,8 @@ import {
   YAxis,
 } from "recharts";
 
-const BIN_WIDTH = 0.01;
-const TICK_STEP = 0.05;
+const DEFAULT_BIN_WIDTH = 0.01;
+const DEFAULT_TICK_STEP = 0.05;
 const NORMAL_COLOR = "#375A7F";
 const FRAUD_COLOR = "#B42318";
 const THRESHOLD_COLOR = "#B54708";
@@ -24,7 +24,7 @@ const round = (value) => Math.round(value * 10000) / 10000;
 // Rounded, fixed-width bins. Each bin stores raw counts and each class's
 // share (% of that class), so the very rare fraud class can be compared
 // with the normal class by shape rather than by raw count.
-function buildBins(scores, labels) {
+function buildBins(scores, labels, BIN_WIDTH, TICK_STEP) {
   const min = scores.reduce((lo, s) => (s < lo ? s : lo), Infinity);
   const max = scores.reduce((hi, s) => (s > hi ? s : hi), -Infinity);
   const start = round(Math.floor(min / BIN_WIDTH) * BIN_WIDTH);
@@ -69,7 +69,7 @@ function buildBins(scores, labels) {
   return { bins, start, end, ticks };
 }
 
-function HistogramTooltip({ active, payload }) {
+function HistogramTooltip({ active, payload, formatTick }) {
   if (!active || !payload?.length) return null;
   const bin = payload[0].payload;
   if (bin.closing) return null;
@@ -77,7 +77,7 @@ function HistogramTooltip({ active, payload }) {
   return (
     <div className="chart-tooltip">
       <div className="chart-tooltip-title">
-        Score {bin.x.toFixed(2)} to {bin.end.toFixed(2)}
+        Score {formatTick(bin.x)} to {formatTick(bin.end)}
       </div>
       <div>
         Legitimate: <strong>{bin.normal.toLocaleString()}</strong> ({bin.normalShare.toFixed(2)}% of legitimate)
@@ -93,12 +93,20 @@ function HistogramTooltip({ active, payload }) {
   );
 }
 
+const fixed2 = (t) => t.toFixed(2);
+
 // scale: "share" plots each class as a % of its own total (shapes are
 // comparable despite the imbalance); "count" plots raw transaction counts.
-export default function AnomalyScoreChart({ scores, labels, threshold, scale = "share" }) {
+// scores and threshold are on the axis scale (e.g. log10 of a reconstruction
+// error); formatTick turns an axis value back into the label shown.
+export default function AnomalyScoreChart({
+  scores, labels, threshold, scale = "share", binWidth = DEFAULT_BIN_WIDTH, tickStep = DEFAULT_TICK_STEP,
+  formatTick = fixed2, axisLabel = "Anomaly score (higher = more unusual)",
+}) {
   const isShare = scale === "share";
   // Rebuilt only when the data changes, not on every threshold slider move.
-  const { bins, start, end, ticks } = useMemo(() => buildBins(scores, labels), [scores, labels]);
+  const { bins, start, end, ticks } = useMemo(
+    () => buildBins(scores, labels, binWidth, tickStep), [scores, labels, binWidth, tickStep]);
 
   const showThreshold = threshold !== undefined && threshold >= start && threshold <= end;
 
@@ -111,10 +119,10 @@ export default function AnomalyScoreChart({ scores, labels, threshold, scale = "
           dataKey="x"
           domain={[start, end]}
           ticks={ticks}
-          tickFormatter={(t) => t.toFixed(2)}
+          tickFormatter={formatTick}
           tick={{ fontSize: 11 }}
           label={{
-            value: "Anomaly score (higher = more unusual)",
+            value: axisLabel,
             position: "insideBottom",
             offset: -15,
             style: { fontSize: 12 },
@@ -130,7 +138,7 @@ export default function AnomalyScoreChart({ scores, labels, threshold, scale = "
             style: { fontSize: 12 },
           }}
         />
-        <Tooltip content={<HistogramTooltip />} />
+        <Tooltip content={<HistogramTooltip formatTick={formatTick} />} />
         <Legend verticalAlign="top" iconSize={10} wrapperStyle={{ fontSize: 12, top: 0 }} />
 
         {showThreshold && (
@@ -170,7 +178,7 @@ export default function AnomalyScoreChart({ scores, labels, threshold, scale = "
             strokeWidth={2}
             strokeDasharray="5 3"
             label={{
-              value: `Anomaly threshold ${threshold.toFixed(4)}`,
+              value: `Anomaly threshold ${formatTick(threshold)}`,
               position: "top",
               fill: THRESHOLD_COLOR,
               fontSize: 11,

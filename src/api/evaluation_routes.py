@@ -10,6 +10,8 @@ files and derived here - nothing is hard-coded:
                              and seed, bank-level and pooled, bootstrap CIs)
   /evaluation/iid-paradigms  batch-2 IID multi-seed results (three paradigms)
   /evaluation/mlp            MLP extension results (IID, post-hoc extension)
+  /evaluation/anomaly        federated autoencoder vs Local / Central AE vs central
+                             Isolation Forest (post-hoc design change)
   /evaluation/privacy        communication log + security test evidence
 
 FPR reductions are recomputed per seed from raw FP/TN counts, then
@@ -606,6 +608,82 @@ def differential_privacy():
 
 
 # ------------------------------------------------------------
+# /evaluation/anomaly (federated autoencoder, post-hoc design change)
+# ------------------------------------------------------------
+
+ANOMALY_AE_ROOT = os.path.join(RESULTS_DIR, "anomaly_ae")
+ANOMALY_DETECTORS = ["Federated AE", "Local AE", "Central AE", "Central IF"]
+
+
+@router.get("/anomaly")
+def anomaly_detection():
+    """
+    Federated AE vs Local AE vs Central AE vs the central Isolation Forest
+    (src/experiments/anomaly_ae_experiment.py, plan results/anomaly_ae/PLAN.md),
+    pooled over the bank test slices, mean ± SD over seeds, the pre-registered
+    deployment decision and the active detector.
+    """
+    from src.api.phase1_routes import _detector_summary, active_anomaly_detector
+
+    latest = os.path.join(ANOMALY_AE_ROOT, "latest.json")
+    if not os.path.exists(latest):
+        return _unavailable("Federated autoencoder results not found (python -m scripts.run_anomaly_ae).")
+    with open(latest) as f:
+        run_dir = json.load(f)["run_dir"]
+    summary = os.path.join(run_dir, "summary")
+    with open(os.path.join(run_dir, "run_manifest.json")) as f:
+        manifest = json.load(f)
+    results = pd.read_csv(os.path.join(summary, "detector_results.csv"))
+    tiers = pd.read_csv(os.path.join(summary, "review_priority.csv"))
+    boot = pd.read_csv(os.path.join(summary, "bootstrap_pooled.csv"))
+    merged = results.merge(tiers, on=["seed", "scenario", "detector", "bank"])
+
+    scenarios = []
+    for key, _, label, role in SCENARIOS:
+        pooled = merged[(merged["scenario"] == key) & (merged["bank"] == "pooled")]
+        detectors = []
+        for name in ANOMALY_DETECTORS:
+            sub = pooled[pooled["detector"] == name]
+            detectors.append({
+                "detector": name, "seeds": int(sub["seed"].nunique()),
+                "pr_auc": _ms(sub["PR-AUC"]), "roc_auc": _ms(sub["ROC-AUC"]),
+                "critical_precision": _ms(sub["Critical precision"]), "flag_rate": _ms(sub["Flag rate"]),
+                "recall": _ms(sub["Recall"]), "fpr": _ms(sub["False Positive Rate"]),
+                "critical_frauds": _ms(sub["Critical frauds"]), "critical_false_alarms": _ms(sub["Critical false alarms"]),
+            })
+        comparisons = []
+        for (comparison, metric), sub in boot[boot["scenario"] == key].groupby(["comparison", "metric"], sort=False):
+            comparisons.append({
+                "comparison": comparison, "metric": metric, "observed": _ms(sub["Observed difference"]),
+                "ci_lower": [float(v) for v in sub["CI 2.5%"]], "ci_upper": [float(v) for v in sub["CI 97.5%"]],
+                "seeds_better": int((sub["CI 2.5%"] > 0).sum()), "seeds_worse": int((sub["CI 97.5%"] < 0).sum()),
+                "seeds": int(len(sub)),
+            })
+        banks = []
+        for bank in BANK_NAMES:
+            rows = merged[(merged["scenario"] == key) & (merged["bank"] == bank)]
+            banks.append({"bank": bank, "test_frauds": _ms(rows[rows["detector"] == "Local AE"]["Frauds"]),
+                          **{name: _ms(rows[rows["detector"] == name]["PR-AUC"]) for name in ANOMALY_DETECTORS}})
+        scenarios.append({"key": key, "label": label, "role": role, "detectors": detectors,
+                          "comparisons": comparisons, "banks": banks})
+
+    detector = active_anomaly_detector()
+    curve = None
+    curve_path = (manifest.get("deployed") or {}).get("monitor_curve")
+    if curve_path and os.path.exists(curve_path):
+        curve = pd.read_csv(curve_path).to_dict(orient="records")
+    return _clean({
+        "success": True, "run_id": manifest["run_id"], "status": "Post-hoc design change",
+        "status_note": manifest["status"], "seeds": manifest["seeds"],
+        "alert_budget": manifest["configuration"]["target_flag_rate"],
+        "labels": manifest["labels"], "decision": manifest["deployment_decision"],
+        "integrity": manifest["integrity"], "active_detector": _detector_summary(detector),
+        "deployed_selected_round": (manifest.get("deployed") or {}).get("selected_round"),
+        "monitor_curve": curve, "scenarios": scenarios,
+    })
+
+
+# ------------------------------------------------------------
 # /evaluation/privacy
 # ------------------------------------------------------------
 
@@ -644,4 +722,21 @@ def privacy():
         "secure_aggregation_in_official_runs": False,
         "differential_privacy": "Extension experiment" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Future work",
         "security_tests": security,
+        "anomaly_detector": _anomaly_privacy(),
     })
+
+
+def _anomaly_privacy():
+    """How the active anomaly detector was trained and what each bank shares for it."""
+    from src.api.phase1_routes import _detector_summary, active_anomaly_detector
+
+    detector = _detector_summary(active_anomaly_detector())
+    if detector["kind"] == "federated_ae":
+        shared = ["autoencoder weights and biases each round (signed, payload-validated)",
+                  "monitor reconstruction-loss sum and row count each round",
+                  "one histogram of reconstruction-error counts on fixed bins (for the threshold)"]
+        not_shared = ["transaction rows", "fraud labels (the autoencoder never reads them)", "individual errors"]
+    else:
+        shared = ["not federated: the baseline is trained centrally on the pooled training data"]
+        not_shared = []
+    return {**detector, "shared": shared, "not_shared": not_shared}

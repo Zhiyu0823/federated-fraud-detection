@@ -1,0 +1,40 @@
+{
+  "seed": 43,
+  "scenario": "feature",
+  "mode": "non_iid_feature",
+  "bank_train_files": {
+    "bank_a": "data/dataset1/scenarios_multiseed/seed_43\\non_iid_feature\\bank_a_train.csv",
+    "bank_b": "data/dataset1/scenarios_multiseed/seed_43\\non_iid_feature\\bank_b_train.csv",
+    "bank_c": "data/dataset1/scenarios_multiseed/seed_43\\non_iid_feature\\bank_c_train.csv"
+  },
+  "scaler": "models\\scenarios_multiseed\\seed_43\\non_iid_feature\\shared_scaler.pkl",
+  "federated_selection": {
+    "bottleneck": 8,
+    "round": 40,
+    "monitor_loss": 0.5418509916802223,
+    "rounds_run": 40,
+    "checkpoint": "models\\scenarios_multiseed\\seed_43\\non_iid_feature_ae_b8\\checkpoints\\ae_round_40.pkl"
+  },
+  "federated_threshold": 1.4125375446227555,
+  "local_thresholds": {
+    "bank_a": 0.9332543007969915,
+    "bank_b": 0.9772372209558111,
+    "bank_c": 1.2589254117941662
+  },
+  "central_threshold": 1.188502227437019,
+  "central_selection": {
+    "bottleneck": 8,
+    "epoch": 40
+  },
+  "training_flag_rates": {
+    "Federated AE": 0.037219188704106364,
+    "Central AE": 0.037083629304688726,
+    "Local AE": 0.036595615466785233
+  },
+  "target_flag_rate": 0.037301,
+  "classifier": "models\\scenarios_multiseed\\seed_43\\non_iid_feature\\federated_global_sgd.pkl",
+  "classifier_threshold_log_odds": 3.995759163287692,
+  "isolation_forest": "models\\isolation_forest.pkl",
+  "bank_test_dir": "data\\dataset1\\noniid_local_comparison\\seed_43\\non_iid_feature",
+  "labels_used_for": "final evaluation only (this worker's evaluation section)"
+}

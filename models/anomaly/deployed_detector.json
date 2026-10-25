@@ -1,0 +1,52 @@
+{
+  "run_id": "anomaly_ae_20261025T102227Z",
+  "run_dir": "results/anomaly_ae/anomaly_ae_20261025T102227Z",
+  "post_hoc_design_change": true,
+  "plan": "results\\anomaly_ae\\PLAN.md",
+  "decision": {
+    "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Federated AE - Central IF) > -0.02",
+    "per_scenario": {
+      "quantity": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.091,
+          "43": -0.0805,
+          "44": -0.1038
+        }
+      },
+      "label": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.0911,
+          "43": -0.0882,
+          "44": -0.0985
+        }
+      },
+      "feature": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.0871,
+          "43": -0.0945,
+          "44": -0.0791
+        }
+      },
+      "combined": {
+        "seeds_passing": 0,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": -0.0868,
+          "43": -0.0884,
+          "44": -0.0972
+        }
+      }
+    },
+    "deploy_federated_ae": false
+  },
+  "target_flag_rate": 0.037301,
+  "active": "central_if",
+  "detector": "Isolation Forest (central baseline)",
+  "training": "Central: trained on the pooled training data of all banks"
+}

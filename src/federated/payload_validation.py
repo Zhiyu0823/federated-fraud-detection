@@ -103,6 +103,32 @@ def check_update_size(parameters, global_parameters, limit=MAX_UPDATE_DELTA_NORM
     return None
 
 
+AE_EVALUATE_FIELDS = {"client_id", "monitor_loss_sum", "monitor_count"}
+
+
+def validate_ae_evaluate_payload(num_examples, metrics):
+    """
+    Autoencoder evaluation report: only the bank's summed reconstruction loss on
+    its unlabelled monitor rows and their count - aggregates, never row values.
+    """
+    extra = set(metrics) - AE_EVALUATE_FIELDS
+    if extra:
+        return f"unexpected metric fields {sorted(extra)}"
+    if set(metrics) != AE_EVALUATE_FIELDS:
+        return f"missing metric fields {sorted(AE_EVALUATE_FIELDS - set(metrics))}"
+    reason = _check_client_id(metrics)
+    if reason:
+        return reason
+    if not _is_number(metrics["monitor_loss_sum"]) or metrics["monitor_loss_sum"] < 0:
+        return "monitor_loss_sum is not a non-negative number"
+    count = metrics["monitor_count"]
+    if not _is_number(count) or count <= 0 or int(count) != count:
+        return "monitor_count is not a positive count"
+    if not (isinstance(num_examples, (int, np.integer)) and num_examples > 0):
+        return f"invalid num_examples {num_examples!r}"
+    return None
+
+
 def validate_evaluate_payload(num_examples, metrics):
     """Returns None if the evaluation report is acceptable, else the reason."""
     extra = set(metrics) - EVALUATE_METRIC_FIELDS

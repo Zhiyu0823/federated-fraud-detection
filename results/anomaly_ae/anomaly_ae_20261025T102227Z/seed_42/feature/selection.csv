@@ -1,0 +1,11 @@
+seed,scenario,detector,bank,bottleneck,selected unit,monitor loss,chosen
+42,feature,Federated AE,all,4,40,0.6201341320574082,False
+42,feature,Federated AE,all,8,40,0.5741771166929307,True
+42,feature,Local AE,bank_a,4,40,0.39052674174308777,False
+42,feature,Local AE,bank_a,8,40,0.3389221429824829,True
+42,feature,Local AE,bank_b,4,40,0.4479506015777588,False
+42,feature,Local AE,bank_b,8,40,0.3648344576358795,True
+42,feature,Local AE,bank_c,4,40,0.6358590126037598,False
+42,feature,Local AE,bank_c,8,40,0.47649943828582764,True
+42,feature,Central AE,all,4,40,0.563052773475647,False
+42,feature,Central AE,all,8,40,0.5052394270896912,True

@@ -84,6 +84,7 @@ export const api = {
   modelVersions: () => request("/model-versions"),
   federatedHistory: () => request("/federated/history"),
   anomalyScores: () => request("/anomaly/scores"),
+  anomalyDetector: () => request("/anomaly/detector"),
   explainLinear: () => request("/explain/linear"),
   securityStatus: () => request("/security/status"),
   trainingConfig: () => request("/training/config"),
@@ -99,6 +100,7 @@ export const api = {
   trainingCurves: () => request("/evaluation/training-curves"),
   partitions: () => request("/evaluation/partitions"),
   differentialPrivacy: () => request("/evaluation/dp"),
+  evaluationAnomaly: () => request("/evaluation/anomaly"),
   activeModel: () => request("/evaluation/active-model"),
   // mode: "prediction" (labels ignored) or "evaluation" (Class column required).
   predictBatch: (file, mode, signal) => {

@@ -124,7 +124,7 @@ export default function TestTransactionDemo() {
               <Item label="Outcome">
                 <span className={`badge ${OUTCOME_TONE[d.outcome] ?? "neutral"}`}>{d.outcome}</span>
               </Item>
-              <Item label="Anomaly status" subtitle="Isolation Forest">
+              <Item label="Anomaly status" subtitle={d.anomaly_detector?.name ?? "Anomaly detector"}>
                 <StatusBadge status={d.anomaly_flag ? "Anomaly" : "Normal"} />
               </Item>
               <Item label="Review priority">

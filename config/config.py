@@ -138,11 +138,26 @@ SECURE_AGGREGATION = os.environ.get("SECURE_AGGREGATION") == "1"
 #                     results were known and reported in full, never as a
 #                     replacement). Writes only to its own folders, so the
 #                     SGD results, logs and registry are never touched.
+#   "ae"            - federated autoencoder anomaly detector (post-hoc design
+#                     change, results/anomaly_ae/PLAN.md); unsupervised, run
+#                     with AE_BOTTLENECK set, writes to "<scenario>_ae_b<k>".
 MODEL_FAMILY = os.environ.get("MODEL_FAMILY", "sgd")
-if MODEL_FAMILY not in ("sgd", "mlp"):
+if MODEL_FAMILY not in ("sgd", "mlp", "ae"):
     raise ValueError(f"Unknown MODEL_FAMILY {MODEL_FAMILY!r}")
 FAMILY_LABEL = MODEL_FAMILY.upper()
-FAMILY_SUFFIX = "" if MODEL_FAMILY == "sgd" else f"_{MODEL_FAMILY}"
+AE_BOTTLENECK = int(os.environ["AE_BOTTLENECK"]) if MODEL_FAMILY == "ae" else None
+FAMILY_SUFFIX = "" if MODEL_FAMILY == "sgd" else (
+    f"_ae_b{AE_BOTTLENECK}" if MODEL_FAMILY == "ae" else f"_{MODEL_FAMILY}")
+
+# Autoencoder settings, fixed in results/anomaly_ae/PLAN.md before any AE run.
+AE_HIDDEN = 16
+AE_BOTTLENECK_GRID = [4, 8]
+AE_PARAMS = dict(activation="relu", solver="adam", learning_rate_init=0.001, batch_size=256, alpha=0.0001)
+AE_MAX_ROUNDS = 40
+AE_MONITOR_SHARE = 0.2
+# Alert budget: the central Isolation Forest's default flag rate on train.csv.
+AE_TARGET_FLAG_RATE = 0.037301
+AE_HISTOGRAM_EDGES = (1e-4, 1e4, 1601)  # log-spaced, 200 per decade
 
 # Federated optimisation strategy:
 #   "fedavg" (default) - the official runs.
@@ -173,7 +188,7 @@ DP_EPSILON_GRID = [1, 3, 10, 30, 100, 300, 1000]
 if DP_EPSILON is not None:
     STRATEGY_SUFFIX += f"_dp_eps{DP_EPSILON:g}"
 
-if FL_SCENARIO == "official" and (FL_STRATEGY != "fedavg" or DP_EPSILON is not None):
+if FL_SCENARIO == "official" and (FL_STRATEGY != "fedavg" or DP_EPSILON is not None or MODEL_FAMILY == "ae"):
     # FedProx is a scenario-run extension; a process without a scenario (e.g.
     # an experiment driver) gets isolated folders so nothing official is touched.
     FL_RESULTS_DIR = f"{RESULTS_DIR}/official{STRATEGY_SUFFIX}"

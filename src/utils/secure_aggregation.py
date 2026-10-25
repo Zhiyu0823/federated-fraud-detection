@@ -113,6 +113,25 @@ def _pair_mask(secret, server_round, shapes):
     return [rng.integers(0, UINT64_MAX, size=shape, dtype=np.uint64, endpoint=True) for shape in shapes]
 
 
+def clip_update(parameters, global_parameters, max_norm):
+    """
+    Bank side, before masking: limits ||w_local - w_global|| to max_norm, since
+    the server can no longer check a single bank's update. Returns
+    (parameters, original update norm). This contains honest-but-faulty
+    updates (bugs, numerical blow-ups); a malicious bank could skip it, and
+    proving the bound without revealing the update would need zero-knowledge
+    range proofs (future work).
+    """
+    deltas = [np.asarray(p, dtype=np.float64) - np.asarray(g, dtype=np.float64)
+              for p, g in zip(parameters, global_parameters)]
+    norm = float(np.sqrt(sum((d ** 2).sum() for d in deltas)))
+    if norm <= max_norm:
+        return parameters, norm
+    scale = max_norm / norm
+    clipped = [np.asarray(g, dtype=np.float64) + d * scale for g, d in zip(global_parameters, deltas)]
+    return [c.astype(np.asarray(p).dtype) for c, p in zip(clipped, parameters)], norm
+
+
 def encode(parameters, weight):
     """weight * parameters as fixed-point int64, reinterpreted as uint64 (mod 2^64)."""
     return [np.round(np.asarray(p, dtype=np.float64) * weight * SCALE).astype(np.int64).view(np.uint64)

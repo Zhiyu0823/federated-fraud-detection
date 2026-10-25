@@ -1,0 +1,164 @@
+{
+  "run_id": "run_20261025T095734Z",
+  "started": "2026-10-25T09:57:34.390151+00:00",
+  "finished": "2026-10-25T10:51:59.239524+00:00",
+  "post_hoc_design_change": true,
+  "secure_aggregation": false,
+  "steps": [
+    {
+      "step": "federated AE b=4 seed 42 iid",
+      "status": "ok",
+      "seconds": 45.0
+    },
+    {
+      "step": "federated AE b=8 seed 42 iid",
+      "status": "ok",
+      "seconds": 57.6
+    },
+    {
+      "step": "federated AE b=4 seed 42 non_iid_quantity",
+      "status": "ok",
+      "seconds": 41.5
+    },
+    {
+      "step": "federated AE b=8 seed 42 non_iid_quantity",
+      "status": "ok",
+      "seconds": 83.6
+    },
+    {
+      "step": "federated AE b=4 seed 42 non_iid_label",
+      "status": "ok",
+      "seconds": 50.4
+    },
+    {
+      "step": "federated AE b=8 seed 42 non_iid_label",
+      "status": "ok",
+      "seconds": 25.5
+    },
+    {
+      "step": "federated AE b=4 seed 42 non_iid_feature",
+      "status": "ok",
+      "seconds": 24.1
+    },
+    {
+      "step": "federated AE b=8 seed 42 non_iid_feature",
+      "status": "ok",
+      "seconds": 25.6
+    },
+    {
+      "step": "federated AE b=4 seed 42 non_iid_combined",
+      "status": "ok",
+      "seconds": 55.6
+    },
+    {
+      "step": "federated AE b=8 seed 42 non_iid_combined",
+      "status": "ok",
+      "seconds": 57.1
+    },
+    {
+      "step": "federated AE b=4 seed 43 iid",
+      "status": "ok",
+      "seconds": 49.9
+    },
+    {
+      "step": "federated AE b=8 seed 43 iid",
+      "status": "ok",
+      "seconds": 49.1
+    },
+    {
+      "step": "federated AE b=4 seed 43 non_iid_quantity",
+      "status": "ok",
+      "seconds": 183.3
+    },
+    {
+      "step": "federated AE b=8 seed 43 non_iid_quantity",
+      "status": "ok",
+      "seconds": 61.2
+    },
+    {
+      "step": "federated AE b=4 seed 43 non_iid_label",
+      "status": "ok",
+      "seconds": 54.5
+    },
+    {
+      "step": "federated AE b=8 seed 43 non_iid_label",
+      "status": "ok",
+      "seconds": 50.9
+    },
+    {
+      "step": "federated AE b=4 seed 43 non_iid_feature",
+      "status": "ok",
+      "seconds": 50.9
+    },
+    {
+      "step": "federated AE b=8 seed 43 non_iid_feature",
+      "status": "ok",
+      "seconds": 50.7
+    },
+    {
+      "step": "federated AE b=4 seed 43 non_iid_combined",
+      "status": "ok",
+      "seconds": 61.2
+    },
+    {
+      "step": "federated AE b=8 seed 43 non_iid_combined",
+      "status": "ok",
+      "seconds": 60.9
+    },
+    {
+      "step": "federated AE b=4 seed 44 iid",
+      "status": "ok",
+      "seconds": 53.1
+    },
+    {
+      "step": "federated AE b=8 seed 44 iid",
+      "status": "ok",
+      "seconds": 51.2
+    },
+    {
+      "step": "federated AE b=4 seed 44 non_iid_quantity",
+      "status": "ok",
+      "seconds": 63.2
+    },
+    {
+      "step": "federated AE b=8 seed 44 non_iid_quantity",
+      "status": "ok",
+      "seconds": 44.3
+    },
+    {
+      "step": "federated AE b=4 seed 44 non_iid_label",
+      "status": "ok",
+      "seconds": 35.8
+    },
+    {
+      "step": "federated AE b=8 seed 44 non_iid_label",
+      "status": "ok",
+      "seconds": 24.0
+    },
+    {
+      "step": "federated AE b=4 seed 44 non_iid_feature",
+      "status": "ok",
+      "seconds": 19.9
+    },
+    {
+      "step": "federated AE b=8 seed 44 non_iid_feature",
+      "status": "ok",
+      "seconds": 19.3
+    },
+    {
+      "step": "federated AE b=4 seed 44 non_iid_combined",
+      "status": "ok",
+      "seconds": 20.3
+    },
+    {
+      "step": "federated AE b=8 seed 44 non_iid_combined",
+      "status": "ok",
+      "seconds": 21.0
+    },
+    {
+      "step": "anomaly AE evaluation",
+      "status": "ok",
+      "seconds": 1774.0
+    }
+  ]
+}

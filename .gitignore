@@ -33,3 +33,4 @@ config/auth/clients/
 config/auth/pairwise/
 config/auth/dh/
 config/auth/dh_public/
+models/scenarios_multiseed/*/*_ae_b*/checkpoints/

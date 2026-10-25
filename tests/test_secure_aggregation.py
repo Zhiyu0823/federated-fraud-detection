@@ -27,9 +27,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
-from config.config import BANK_NAMES  # noqa: E402
+from config.config import BANK_NAMES, MAX_UPDATE_DELTA_NORM  # noqa: E402
 from scripts.run_all_experiments import _wait_for_port  # noqa: E402
-from src.federated.payload_validation import validate_fit_payload  # noqa: E402
+from src.federated.payload_validation import check_update_size, validate_fit_payload  # noqa: E402
 from src.utils import secure_aggregation as sa  # noqa: E402
 
 STAMP = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -89,6 +89,46 @@ class MaskingTests(unittest.TestCase):
         meta = {"client_id": "bank_a", "auth_tag": "00"}
         self.assertIsNone(validate_fit_payload(self.masked()[0], 10, meta, shapes, None, masked=True))
         self.assertIn("not a masked", validate_fit_payload(self.ups["bank_a"], 10, meta, shapes, None, masked=True))
+
+
+class ClippingTests(unittest.TestCase):
+    """Bank-side clipping before masking (secure_aggregation.clip_update)."""
+
+    GLOBAL = [np.zeros((1, 30)), np.zeros(1)]
+
+    @staticmethod
+    def norm(params, reference):
+        return float(np.sqrt(sum(((np.asarray(p) - np.asarray(r)) ** 2).sum() for p, r in zip(params, reference))))
+
+    def test_normal_update_is_unchanged(self):
+        normal = [np.full((1, 30), 0.1), np.full(1, 0.1)]
+        out, norm = sa.clip_update(normal, self.GLOBAL, MAX_UPDATE_DELTA_NORM)
+        self.assertLess(norm, MAX_UPDATE_DELTA_NORM)
+        for a, b in zip(out, normal):
+            np.testing.assert_array_equal(a, b)
+
+    def test_oversized_update_is_clipped_to_the_bound(self):
+        faulty = [np.full((1, 30), 1000.0), np.full(1, 1000.0)]
+        out, norm = sa.clip_update(faulty, self.GLOBAL, MAX_UPDATE_DELTA_NORM)
+        self.assertGreater(norm, MAX_UPDATE_DELTA_NORM)
+        self.assertAlmostEqual(self.norm(out, self.GLOBAL), MAX_UPDATE_DELTA_NORM, places=6)
+
+    def test_clipping_keeps_a_faulty_bank_from_breaking_the_round(self):
+        # One bank's update blows up 1000x. Without clipping the unmasked
+        # aggregate fails the server's size check and the round is lost; with
+        # bank-side clipping the aggregate stays within the bound.
+        keys = pair_secrets()
+        ups = {b: [np.full((1, 30), 0.05), np.full(1, 0.05)] for b in BANK_NAMES}
+        ups["bank_b"] = [a * 1000 for a in ups["bank_b"]]
+        total = sum(COUNTS.values())
+
+        def aggregate(clip):
+            sent = {b: sa.clip_update(u, self.GLOBAL, MAX_UPDATE_DELTA_NORM)[0] if clip else u for b, u in ups.items()}
+            masked = [sa.mask_update(b, BANK_NAMES, sent[b], COUNTS[b], keys[b], 2) for b in BANK_NAMES]
+            return sa.unmask_average(masked, total)
+
+        self.assertIsNotNone(check_update_size(aggregate(clip=False), self.GLOBAL))
+        self.assertIsNone(check_update_size(aggregate(clip=True), self.GLOBAL))
 
 
 class DiffieHellmanTests(unittest.TestCase):

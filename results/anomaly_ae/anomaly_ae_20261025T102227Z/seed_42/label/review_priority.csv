@@ -1,0 +1,17 @@
+seed,scenario,detector,bank,Critical rows,Critical frauds,Critical false alarms,High rows,High frauds,High false alarms,Medium rows,Medium frauds,Medium false alarms,Critical precision,Frauds missed by both
+42,label,Federated AE,bank_a,10,6,4,6,2,4,667,0,667,0.6,2
+42,label,Federated AE,bank_b,19,14,5,6,6,0,683,1,682,0.7368421052631579,13
+42,label,Federated AE,bank_c,35,34,1,10,9,1,663,2,661,0.9714285714285714,6
+42,label,Federated AE,pooled,64,54,10,22,17,5,2013,3,2010,0.84375,21
+42,label,Local AE,bank_a,16,8,8,0,0,0,695,0,695,0.5,2
+42,label,Local AE,bank_b,10,8,2,15,12,3,661,1,660,0.8,13
+42,label,Local AE,bank_c,38,37,1,7,6,1,699,2,697,0.9736842105263158,6
+42,label,Local AE,pooled,64,53,11,22,18,4,2055,3,2052,0.828125,21
+42,label,Central AE,bank_a,10,5,5,6,3,3,692,0,692,0.5,2
+42,label,Central AE,bank_b,14,9,5,11,11,0,702,4,698,0.6428571428571429,10
+42,label,Central AE,bank_c,34,33,1,11,10,1,671,2,669,0.9705882352941176,6
+42,label,Central AE,pooled,58,47,11,28,24,4,2065,6,2059,0.8103448275862069,18
+42,label,Central IF,bank_a,16,8,8,0,0,0,686,0,686,0.5,2
+42,label,Central IF,bank_b,25,20,5,0,0,0,661,4,657,0.8,10
+42,label,Central IF,bank_c,45,43,2,0,0,0,662,2,660,0.9555555555555556,6
+42,label,Central IF,pooled,86,71,15,0,0,0,2009,6,2003,0.8255813953488372,18

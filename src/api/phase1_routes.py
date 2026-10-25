@@ -62,6 +62,9 @@ DATASET_NAME = "Dataset 1 - PCA-based credit card fraud dataset"
 FEDERATED_MODEL_PATH = os.path.join(MODELS_DIR, "federated_global_sgd.pkl")
 ISOLATION_FOREST_PATH = os.path.join(MODELS_DIR, "isolation_forest.pkl")
 ISOLATION_FOREST_PREDICTIONS = os.path.join(RESULTS_DIR, "isolation_forest_predictions.csv")
+# Written by src/experiments/anomaly_ae_experiment.py (post-hoc design change,
+# results/anomaly_ae/PLAN.md): which anomaly detector the deployment rule chose.
+DEPLOYED_DETECTOR_PATH = os.path.join(MODELS_DIR, "anomaly", "deployed_detector.json")
 COMPARISON_PATH = os.path.join(RESULTS_DIR, "final_model_comparison_v2.csv")
 TLS_EVIDENCE_PATH = os.path.join(LOGS_DIR, "tls_security_evidence.txt")
 AUTH_EVIDENCE_PATH = os.path.join(LOGS_DIR, "auth_rejection_evidence.txt")
@@ -516,9 +519,53 @@ def model_versions():
     return {"success": True, "selected_version": selected, "versions": versions}
 
 
+def active_anomaly_detector():
+    """
+    The anomaly detector the dashboard and predictions use. The federated
+    autoencoder when the pre-registered deployment rule selected it and its
+    files exist; otherwise the central Isolation Forest (central baseline).
+    """
+    deployed = None
+    try:
+        with open(DEPLOYED_DETECTOR_PATH) as f:
+            deployed = json.load(f)
+    except (OSError, ValueError):
+        pass
+    if (deployed and deployed.get("active") == "federated_ae"
+            and os.path.exists(deployed.get("model", "")) and os.path.exists(deployed.get("predictions", ""))):
+        return {
+            "kind": "federated_ae", "name": deployed["detector"], "training": deployed["training"],
+            "partition": deployed.get("partition"), "score": "reconstruction error (mean squared)",
+            "threshold": deployed["threshold"], "threshold_method": deployed["threshold_method"],
+            "alert_budget": deployed["target_flag_rate"], "model": deployed["model"],
+            "predictions": deployed["predictions"], "run_id": deployed["run_id"],
+            "post_hoc_design_change": True, "decision": deployed.get("decision"),
+        }
+    return {
+        "kind": "central_if", "name": "Isolation Forest (central baseline)",
+        "training": "Central: trained on the pooled training data of all banks",
+        "partition": "pooled train.csv", "score": "negative isolation score",
+        "threshold": 0.0, "threshold_method": "Isolation Forest built-in rule (decision function < 0)",
+        "alert_budget": None, "model": ISOLATION_FOREST_PATH, "predictions": ISOLATION_FOREST_PREDICTIONS,
+        "run_id": (deployed or {}).get("run_id"), "post_hoc_design_change": False,
+        "decision": (deployed or {}).get("decision"),
+    }
+
+
+def _detector_summary(detector):
+    return {k: detector[k] for k in ("kind", "name", "training", "partition", "score", "threshold",
+                                     "threshold_method", "alert_budget", "run_id", "post_hoc_design_change")}
+
+
+@router.get("/anomaly/detector")
+def anomaly_detector():
+    return {"success": True, **_detector_summary(active_anomaly_detector())}
+
+
 @router.get("/anomaly/scores")
 def anomaly_scores():
-    df = _read_csv_or_none(ISOLATION_FOREST_PREDICTIONS)
+    detector = active_anomaly_detector()
+    df = _read_csv_or_none(detector["predictions"])
     if df is None:
         return JSONResponse(
             status_code=503,
@@ -527,6 +574,8 @@ def anomaly_scores():
 
     return {
         "success": True,
+        "detector": _detector_summary(detector),
+        "default_threshold": detector["threshold"],
         "transactions": int(len(df)),
         "scores": [round(float(s), 6) for s in df["Anomaly Score"]],
         "actual_fraud": [int(c) for c in df["Actual Class"]],
@@ -731,7 +780,7 @@ def _models_missing_response():
 def _score_features(features):
     """
     Score raw Dataset 1 features (FEATURE_COLUMNS only) with the final
-    federated model and the Isolation Forest. `X` is the exact
+    federated model and the active anomaly detector. `X` is the exact
     engineered + scaled representation the federated model receives,
     returned so per-feature contributions can be computed on it.
     """
@@ -745,11 +794,17 @@ def _score_features(features):
     log_odds = federated.decision_function(X)
     threshold_log_odds, threshold = _decision_threshold()
 
-    # The Isolation Forest file is a pipeline with its own preprocessing,
-    # so it takes the raw features.
-    isolation = _load_artifact(ISOLATION_FOREST_PATH)
-    is_anomaly = isolation.predict(features) == -1
-    anomaly_scores = -isolation.decision_function(features)
+    # Both anomaly detector files carry their own preprocessing, so they
+    # take the raw features.
+    detector = active_anomaly_detector()
+    if detector["kind"] == "federated_ae":
+        autoencoder = _load_artifact(detector["model"])
+        anomaly_scores = autoencoder.score(features)
+        is_anomaly = anomaly_scores > autoencoder.threshold
+    else:
+        isolation = _load_artifact(ISOLATION_FOREST_PATH)
+        is_anomaly = isolation.predict(features) == -1
+        anomaly_scores = -isolation.decision_function(features)
 
     is_fraud = log_odds >= threshold_log_odds
 
@@ -769,6 +824,7 @@ def _score_features(features):
         "is_fraud": is_fraud,
         "is_anomaly": is_anomaly,
         "anomaly_scores": anomaly_scores,
+        "anomaly_detector": _detector_summary(detector),
         "priority_rank": priority_rank,
     }
 
@@ -1005,7 +1061,7 @@ async def predict_batch(
         "success": True,
         "mode": mode,
         "model_version": f"Federated SGD {_selected_model_version()}",
-        "anomaly_detector": "Isolation Forest",
+        "anomaly_detector": scored["anomaly_detector"],
         "threshold": threshold,
         "threshold_log_odds": _json_number(scored["threshold_log_odds"]),
         "rows_scored": len(df),
@@ -1100,6 +1156,7 @@ def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud
         "threshold_log_odds": _json_number(scored["threshold_log_odds"]),
         "anomaly_flag": bool(scored["is_anomaly"][0]),
         "anomaly_score": round(float(scored["anomaly_scores"][0]), 6),
+        "anomaly_detector": scored["anomaly_detector"],
         "review_priority": REVIEW_PRIORITIES[scored["priority_rank"][0]],
         "model_version": f"Federated SGD {_selected_model_version()}",
         "explanation": {

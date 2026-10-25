@@ -30,7 +30,8 @@ from config.config import (
     DP_DELTA,
     DP_CLIP_NORM,
 )
-from src.utils.secure_aggregation import load_pairwise_keys, mask_update
+from src.utils.secure_aggregation import clip_update, load_pairwise_keys, mask_update
+from config.config import MAX_UPDATE_DELTA_NORM
 from src.utils.differential_privacy import noise_multiplier_for, privatize_update
 
 DP_NOISE_MULTIPLIER = noise_multiplier_for(DP_EPSILON, NUM_ROUNDS, DP_DELTA) if DP_EPSILON is not None else None
@@ -109,6 +110,13 @@ class FraudClient(fl.client.NumPyClient):
             rng = np.random.default_rng([RANDOM_STATE, self.stream, server_round, 9157])
             update, _ = privatize_update(update, parameters, DP_CLIP_NORM, DP_NOISE_MULTIPLIER, rng)
         if SECURE_AGGREGATION:
+            # The server cannot check a masked update, so the bank bounds it
+            # itself first (same limit the server applies in plain mode; the
+            # DP extension already clips to its own, smaller bound).
+            if DP_EPSILON is None:
+                update, norm = clip_update(update, parameters, MAX_UPDATE_DELTA_NORM)
+                if norm > MAX_UPDATE_DELTA_NORM:
+                    print(f"{self.bank_name}: update norm {norm:.2f} clipped to {MAX_UPDATE_DELTA_NORM} before masking")
             # The server only ever receives n_k * w_k under this bank's
             # pairwise masks; it can recover the sum, not this update.
             update = mask_update(self.bank_name, BANK_NAMES, update, len(self.X_train),

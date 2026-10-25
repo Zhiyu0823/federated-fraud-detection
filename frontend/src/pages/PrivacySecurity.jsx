@@ -80,13 +80,41 @@ function SecureAggregation({ data }) {
       )}
       <ul className="explanation-notes muted">
         <li>Every bank must take part in every round; if one is missing the masks do not cancel and that round is skipped.</li>
-        <li>The server can no longer check each bank's update size; the size check applies to the aggregate instead.</li>
+        <li>
+          The server can no longer check each bank's update size, so each bank clips its own update to the same bound before
+          masking and the server checks the aggregate. This contains faulty banks; a malicious bank could skip the clipping, and
+          proving it was applied would need zero-knowledge range proofs (future work).
+        </li>
         <li>Sample counts are still sent in clear, as in plain FedAvg.</li>
         <li>
           Each pair of banks agrees its mask secret by Diffie–Hellman, so no party holds another pair's secret. The public keys
           are assumed to reach the banks over an authenticated channel; a relay that could swap them could sit in the middle.
         </li>
       </ul>
+    </>
+  );
+}
+
+function AnomalyDetectorPrivacy({ data }) {
+  const d = data.anomaly_detector;
+  if (!d) return <p className="muted">No anomaly detector information.</p>;
+  const federated = d.kind === "federated_ae";
+  return (
+    <>
+      <div className="panel-head">
+        <h3>Anomaly detector</h3>
+        <div className="chip-row inline panel-head-actions">
+          <span className={`badge ${federated ? "warn" : "neutral"}`}>{federated ? "Post-hoc design change" : "Central baseline"}</span>
+        </div>
+      </div>
+      <div className="bank-stat"><span>{d.name}</span><strong>{d.training}</strong></div>
+      {d.shared.map((item) => <div className="bank-stat" key={item}><span>Shared</span><strong>{item}</strong></div>)}
+      {d.not_shared.map((item) => <div className="bank-stat" key={item}><span>Never shared</span><strong>{item}</strong></div>)}
+      <p className="muted">
+        {federated
+          ? "The autoencoder runs over the same TLS channel, HMAC signing and payload validation as the classifier (opt-in secure aggregation works the same way). The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline."
+          : "The Isolation Forest is trained on the pooled training data; the federated autoencoder evaluated as its privacy-preserving replacement did not meet the pre-registered deployment rule."}
+      </p>
     </>
   );
 }
@@ -162,6 +190,7 @@ export default function PrivacySecurity() {
         <Section section={sections.security} loading={loading} title="Secure communication">{(data) => <SecureCommunication security={data} />}</Section>
       </div>
       <Section section={sections.evidence} loading={loading} title="Secure aggregation">{(data) => <SecureAggregation data={data} />}</Section>
+      <Section section={sections.evidence} loading={loading} title="Anomaly detector">{(data) => <AnomalyDetectorPrivacy data={data} />}</Section>
       <Section section={sections.evidence} loading={loading} title="Automated attack tests">{(data) => <AttackTests data={data} />}</Section>
       {sections.privacy?.data && !loading ? <PrivacyStatusCard privacy={sections.privacy.data} /> : (
         <Section section={sections.privacy} loading={loading} title="Communication summary">{() => null}</Section>

@@ -108,9 +108,13 @@ def _get_federated_threshold():
 
 @app.get("/health")
 def health():
+    from src.api.phase1_routes import active_anomaly_detector
+
+    detector = active_anomaly_detector()
     checks = {
         "federated_model": os.path.exists(FEDERATED_MODEL_PATH),
         "isolation_forest_model": os.path.exists(ISOLATION_FOREST_PATH),
+        "anomaly_detector_model": os.path.exists(detector["model"]),
         "shared_scaler": os.path.exists(SHARED_SCALER_PATH),
     }
 
@@ -120,6 +124,7 @@ def health():
         "success": True,
         "status": "ok" if all_ok else "degraded",
         "components": checks,
+        "anomaly_detector": detector["name"],
     }
 
 
@@ -189,17 +194,24 @@ def predict(transaction: TransactionInput):
 
 @app.post("/anomaly")
 def anomaly(transaction: TransactionInput):
-    model = _load_model_safely(ISOLATION_FOREST_PATH, "Isolation Forest")
+    from src.api.phase1_routes import _detector_summary, active_anomaly_detector
 
+    detector = active_anomaly_detector()
     row = pd.DataFrame([transaction.dict()])[FEATURE_COLUMNS]
 
-    raw_prediction = model.predict(row)[0]
-    normality_score = model.decision_function(row)[0]
-    anomaly_score = float(-normality_score)
+    if detector["kind"] == "federated_ae":
+        model = _load_model_safely(detector["model"], "Federated autoencoder")
+        anomaly_score = float(model.score(row)[0])
+        is_anomaly = anomaly_score > model.threshold
+    else:
+        model = _load_model_safely(ISOLATION_FOREST_PATH, "Isolation Forest")
+        is_anomaly = model.predict(row)[0] == -1
+        anomaly_score = float(-model.decision_function(row)[0])
 
     return {
         "success": True,
-        "is_anomaly": bool(raw_prediction == -1),
+        "is_anomaly": bool(is_anomaly),
         "anomaly_score": round(anomaly_score, 6),
-        "model_version": "isolation_forest",
+        "model_version": "federated_autoencoder" if detector["kind"] == "federated_ae" else "isolation_forest",
+        "detector": _detector_summary(detector),
     }

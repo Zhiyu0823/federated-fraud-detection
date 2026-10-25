@@ -44,7 +44,7 @@ export default function SystemInfo() {
               <h3>Backend</h3>
               <div className="bank-stat"><span>API health</span><StatusBadge status={health.status === "ok" ? "Enabled" : "Disabled"} /></div>
               <div className="bank-stat"><span>Federated model file</span><StatusBadge status={health.components.federated_model ? "Present" : "Missing"} /></div>
-              <div className="bank-stat"><span>Anomaly model file</span><StatusBadge status={health.components.isolation_forest_model ? "Present" : "Missing"} /></div>
+              <div className="bank-stat"><span>Anomaly model file{health.anomaly_detector ? ` · ${health.anomaly_detector}` : ""}</span><StatusBadge status={(health.components.anomaly_detector_model ?? health.components.isolation_forest_model) ? "Present" : "Missing"} /></div>
               <div className="bank-stat"><span>Shared scaler file</span><StatusBadge status={health.components.shared_scaler ? "Present" : "Missing"} /></div>
               {info && <div className="bank-stat"><span>Application version</span><strong>{info.application_version}</strong></div>}
             </>

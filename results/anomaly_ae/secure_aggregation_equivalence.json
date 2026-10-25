@@ -1,0 +1,8 @@
+{
+  "run": "2026-10-25T11:14:22.457970+00:00",
+  "rounds": 2,
+  "bottleneck": 4,
+  "max_parameter_difference": 5.960464477539063e-08,
+  "masked_updates_accepted": 6,
+  "passed": true
+}

@@ -1,0 +1,17 @@
+seed,scenario,detector,bank,Critical rows,Critical frauds,Critical false alarms,High rows,High frauds,High false alarms,Medium rows,Medium frauds,Medium false alarms,Critical precision,Frauds missed by both
+44,combined,Federated AE,bank_a,5,3,2,7,3,4,331,1,330,0.6,1
+44,combined,Federated AE,bank_b,17,16,1,13,12,1,509,2,507,0.9411764705882353,12
+44,combined,Federated AE,bank_c,36,28,8,6,5,1,1243,4,1239,0.7777777777777778,8
+44,combined,Federated AE,pooled,58,47,11,26,20,6,2083,7,2076,0.8103448275862069,21
+44,combined,Local AE,bank_a,12,6,6,0,0,0,416,1,415,0.5,1
+44,combined,Local AE,bank_b,29,27,2,1,1,0,973,5,968,0.9310344827586207,9
+44,combined,Local AE,bank_c,29,23,6,13,10,3,583,3,580,0.7931034482758621,9
+44,combined,Local AE,pooled,70,56,14,14,11,3,1972,9,1963,0.8,19
+44,combined,Central AE,bank_a,2,1,1,10,5,5,380,1,379,0.5,1
+44,combined,Central AE,bank_b,12,11,1,18,17,1,704,2,702,0.9166666666666666,12
+44,combined,Central AE,bank_c,27,23,4,15,10,5,989,2,987,0.8518518518518519,10
+44,combined,Central AE,pooled,41,35,6,43,32,11,2073,5,2068,0.8536585365853658,23
+44,combined,Central IF,bank_a,12,6,6,0,0,0,470,1,469,0.5,1
+44,combined,Central IF,bank_b,30,28,2,0,0,0,555,4,551,0.9333333333333333,10
+44,combined,Central IF,bank_c,42,33,9,0,0,0,986,5,981,0.7857142857142857,7
+44,combined,Central IF,pooled,84,67,17,0,0,0,2011,10,2001,0.7976190476190477,18

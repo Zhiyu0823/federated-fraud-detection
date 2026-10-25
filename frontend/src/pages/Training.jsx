@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import PageHeader from "../components/PageHeader";
 import MetricCard from "../components/MetricCard";
 import Section from "../components/Section";
@@ -6,7 +7,35 @@ import ValidationCurveChart from "../components/ValidationCurveChart";
 import { api } from "../services/api";
 import { useSections } from "../services/useSections";
 
-const LOADERS = { config: api.trainingConfig, curves: api.trainingCurves };
+const LOADERS = { config: api.trainingConfig, curves: api.trainingCurves, anomaly: api.evaluationAnomaly };
+
+function AutoencoderCurve({ data }) {
+  if (!data.monitor_curve) {
+    return <p className="muted">The federated autoencoder is not deployed, so no deployed training curve is shown (see Anomalies).</p>;
+  }
+  return (
+    <>
+      <div className="panel-head">
+        <h3>Federated autoencoder · monitor loss</h3>
+        <div className="chip-row inline panel-head-actions"><span className="badge warn">Post-hoc design change</span></div>
+      </div>
+      <p className="muted chart-caption">
+        Pooled reconstruction loss on the banks&apos; unlabelled 20% monitor rows after every round (official IID partition, seed 42).
+        Each bank reports only its loss sum and row count; the dashed line marks the selected round. No labels are used.
+      </p>
+      <ResponsiveContainer width="100%" height={260}>
+        <LineChart data={data.monitor_curve} margin={{ top: 10, right: 24, left: 10, bottom: 24 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#DCE3EC" />
+          <XAxis dataKey="round" tick={{ fontSize: 11 }} label={{ value: "Round", position: "insideBottom", offset: -12, style: { fontSize: 12 } }} />
+          <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} tickFormatter={(v) => v.toFixed(3)} />
+          <Tooltip formatter={(v) => v.toFixed(4)} />
+          <Line type="monotone" dataKey="pooled_monitor_loss" name="Monitor loss" stroke="#2f5578" dot={false} isAnimationActive={false} />
+          {data.deployed_selected_round && <ReferenceLine x={data.deployed_selected_round} stroke="#B54708" strokeDasharray="5 3" />}
+        </LineChart>
+      </ResponsiveContainer>
+    </>
+  );
+}
 
 function ConfigCards({ config }) {
   return (
@@ -62,6 +91,7 @@ export default function Training() {
         {(config) => <ConfigCards config={config} />}
       </Section>
       <Section section={sections.curves} loading={loading} title="Validation curves">{(data) => <Curves data={data} />}</Section>
+      <Section section={sections.anomaly} loading={loading} title="Federated autoencoder curve">{(data) => <AutoencoderCurve data={data} />}</Section>
       <div className="panel">
         <h3>Same protocol for every model</h3>
         <ul className="explanation-notes">
