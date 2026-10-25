@@ -1,0 +1,12 @@
+{
+  "run": "secagg_test_20261025T082425Z",
+  "passed": true,
+  "dh_unit_max_error_vs_fedavg": 3.503863865716994e-13,
+  "live_rounds": 2,
+  "live_max_parameter_difference": 3.763633793507637e-08,
+  "live_masked_updates_accepted": 6,
+  "evidence_dir": "logs\\security_tests\\secagg_20261025T082425Z",
+  "unit_max_error_vs_fedavg": 3.086420008457935e-13,
+  "method": "pairwise masks, fixed-point modulo 2^64, sample-weighted (opt-in SECURE_AGGREGATION=1)",
+  "key_agreement": "X25519 Diffie-Hellman + HKDF-SHA256 per pair; no central key file"
+}

@@ -26,14 +26,30 @@ from config.config import (
     TLS_SERVER_KEY_PATH,
     TLS_CA_CERT_PATH,
     FEDERATED_MONITOR_THRESHOLD,
+    SECURE_AGGREGATION,
+    BANK_NAMES,
+    DP_EPSILON,
+    DP_DELTA,
+    DP_CLIP_NORM,
+    MAX_UPDATE_DELTA_NORM,
 )
+from src.utils.differential_privacy import noise_multiplier_for, validation_limit
 from src.utils.evaluation import metrics_from_confusion_counts
 from src.utils.logging_utils import log_communication_event, log_audit_event
 from src.utils.client_auth import load_client_keys, verify_update
-from src.federated.payload_validation import validate_evaluate_payload, validate_fit_payload
+from src.federated.payload_validation import check_update_size, validate_evaluate_payload, validate_fit_payload
+from src.utils.secure_aggregation import unmask_average
 from src.models.model_family import FEDERATED_LABEL, trainer
 
 CLIENT_KEYS = load_client_keys()
+
+# DP extension: noised updates are legitimately large, so the size check
+# allows C + 4 noise standard deviations (it still stops pathological values).
+if DP_EPSILON is not None:
+    _z = noise_multiplier_for(DP_EPSILON, NUM_ROUNDS, DP_DELTA)
+    UPDATE_SIZE_LIMIT = max(MAX_UPDATE_DELTA_NORM, validation_limit(DP_CLIP_NORM, _z, len(FEATURE_COLUMNS) + 1))
+else:
+    UPDATE_SIZE_LIMIT = MAX_UPDATE_DELTA_NORM
 
 
 def build_deterministic_initial_parameters():
@@ -182,7 +198,8 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
             # 1. The payload must match the permitted format exactly.
             reason = validate_fit_payload(
                 update, fit_res.num_examples, dict(fit_res.metrics),
-                self.expected_shapes, self.global_parameters,
+                self.expected_shapes, self.global_parameters, masked=SECURE_AGGREGATION,
+                size_limit=UPDATE_SIZE_LIMIT,
             )
             # 2. It must be signed by the bank it claims to come from.
             if reason is None and not verify_update(
@@ -205,12 +222,24 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
                 payload_type="model_parameters",
                 parameter_count=int(sum(array.size for array in update)),
                 raw_records_shared=False,
-                payload_check="PASS",
+                payload_check="PASS (masked)" if SECURE_AGGREGATION else "PASS",
             )
 
         if not accepted:
             return None
         results = accepted
+
+        if SECURE_AGGREGATION:
+            present = {fit_res.metrics.get("client_id") for _, fit_res in results}
+            if present != set(BANK_NAMES):
+                # Masks only cancel when every bank's update is in the sum.
+                log_audit_event(
+                    "SECURE_AGGREGATION_SKIPPED",
+                    round_number=server_round,
+                    details=f"reason=missing banks {sorted(set(BANK_NAMES) - present)}; global model unchanged",
+                )
+                print(f"Round {server_round}: secure aggregation skipped, not every bank took part")
+                return None
 
         for client_proxy, fit_res in results:
             client_id = fit_res.metrics.get("client_id", client_proxy.cid)
@@ -221,7 +250,23 @@ class SaveMetricsAndModelStrategy(fl.server.strategy.FedAvg):
                 details=f"client={client_id}, examples={fit_res.num_examples}",
             )
 
-        aggregated_result = super().aggregate_fit(server_round, results, failures)
+        if SECURE_AGGREGATION:
+            # Sum of masked n_k * w_k (masks cancel) divided by sum n_k: the
+            # FedAvg weighted average, without seeing any single update.
+            averaged = unmask_average(
+                [parameters_to_ndarrays(fit_res.parameters) for _, fit_res in results],
+                sum(fit_res.num_examples for _, fit_res in results),
+            )
+            # The per-bank size check is impossible under masking; the
+            # aggregate is checked instead.
+            reason = check_update_size(averaged, self.global_parameters, UPDATE_SIZE_LIMIT)
+            if reason is not None:
+                log_audit_event("UPDATE_REJECTED", round_number=server_round,
+                                details=f"client=aggregate, reason={reason.replace(',', ';')}")
+                return None
+            aggregated_result = (ndarrays_to_parameters(averaged), {})
+        else:
+            aggregated_result = super().aggregate_fit(server_round, results, failures)
 
         if aggregated_result is None:
             print(f"\nRound {server_round}: No client parameters were aggregated.")

@@ -51,8 +51,14 @@ def _check_client_id(metrics):
     return None
 
 
-def validate_fit_payload(parameters, num_examples, metrics, expected_shapes, global_parameters):
-    """Returns None if the model update is acceptable, else the reason."""
+def validate_fit_payload(parameters, num_examples, metrics, expected_shapes, global_parameters, masked=False,
+                         size_limit=MAX_UPDATE_DELTA_NORM):
+    """
+    Returns None if the model update is acceptable, else the reason.
+    masked=True (secure aggregation): the arrays are modulo-2^64 masked
+    integers, so they must be uint64 and no per-bank size check is possible -
+    the server checks the size of the unmasked aggregate instead.
+    """
     extra = set(metrics) - FIT_METRIC_FIELDS
     if extra:
         return f"unexpected metric fields {sorted(extra)}"
@@ -72,17 +78,28 @@ def validate_fit_payload(parameters, num_examples, metrics, expected_shapes, glo
     for index, (array, shape) in enumerate(zip(parameters, expected_shapes)):
         if tuple(np.shape(array)) != tuple(shape):
             return f"parameter array {index} has shape {tuple(np.shape(array))}, expected {tuple(shape)}"
+        if masked:
+            if np.asarray(array).dtype != np.uint64:
+                return f"parameter array {index} is not a masked (uint64) array"
+            continue
         if not np.issubdtype(np.asarray(array).dtype, np.number):
             return f"parameter array {index} is not numeric"
         if not np.all(np.isfinite(array)):
             return f"parameter array {index} contains non-finite values"
+    if masked:
+        return None
 
+    return check_update_size(parameters, global_parameters, size_limit)
+
+
+def check_update_size(parameters, global_parameters, limit=MAX_UPDATE_DELTA_NORM):
+    """None if the parameters are within `limit` (L2) of the global model."""
     delta = np.sqrt(sum(
         float(((np.asarray(a, dtype=np.float64) - np.asarray(g, dtype=np.float64)) ** 2).sum())
         for a, g in zip(parameters, global_parameters)
     ))
-    if delta > MAX_UPDATE_DELTA_NORM:
-        return f"update norm {delta:.2f} exceeds limit {MAX_UPDATE_DELTA_NORM}"
+    if delta > limit:
+        return f"update norm {delta:.2f} exceeds limit {limit:.4g}"
     return None
 
 

@@ -22,7 +22,18 @@ from config.config import (
     FEDPROX_MU,
     FEDPROX_CHUNK_ROWS,
     MODEL_FAMILY,
+    SECURE_AGGREGATION,
+    BANK_NAMES,
+    RANDOM_STATE,
+    NUM_ROUNDS,
+    DP_EPSILON,
+    DP_DELTA,
+    DP_CLIP_NORM,
 )
+from src.utils.secure_aggregation import load_pairwise_keys, mask_update
+from src.utils.differential_privacy import noise_multiplier_for, privatize_update
+
+DP_NOISE_MULTIPLIER = noise_multiplier_for(DP_EPSILON, NUM_ROUNDS, DP_DELTA) if DP_EPSILON is not None else None
 from src.preprocessing.preprocessing import load_scaler, transform
 from src.utils.imbalance import compute_dampened_class_weight
 from src.utils.client_auth import load_own_key, sign_update
@@ -45,6 +56,7 @@ class FraudClient(fl.client.NumPyClient):
         self.bank_name = bank_name
         self.stream = bank_stream(bank_name)
         self.key = load_own_key(bank_name)
+        self.pairwise_keys = load_pairwise_keys(bank_name) if SECURE_AGGREGATION else None
 
         print(f"\nStarting client for {self.bank_name}")
         print(f"Loading data from {file_path}")
@@ -91,6 +103,16 @@ class FraudClient(fl.client.NumPyClient):
         print(f"{self.bank_name} completed local training")
 
         update = get_model_parameters(self.model)
+        if DP_EPSILON is not None:
+            # Extension experiment: clip this bank's update and add Gaussian
+            # noise before anything leaves the bank (bank-level DP).
+            rng = np.random.default_rng([RANDOM_STATE, self.stream, server_round, 9157])
+            update, _ = privatize_update(update, parameters, DP_CLIP_NORM, DP_NOISE_MULTIPLIER, rng)
+        if SECURE_AGGREGATION:
+            # The server only ever receives n_k * w_k under this bank's
+            # pairwise masks; it can recover the sum, not this update.
+            update = mask_update(self.bank_name, BANK_NAMES, update, len(self.X_train),
+                                 self.pairwise_keys, server_round)
         tag = sign_update(self.key, self.bank_name, server_round, update)
 
         return (

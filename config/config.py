@@ -125,10 +125,11 @@ CLASS_WEIGHT_MODE = os.environ.get("CLASS_WEIGHT_MODE", "per_bank")
 FL_RUN_TAG = os.environ.get("FL_RUN_TAG")
 RUN_SUFFIX = f"_{FL_RUN_TAG}" if FL_RUN_TAG else ""
 
-# "1" enables hand-rolled pairwise-masking secure aggregation (see
-# src/utils/secure_aggregation.py). The server then averages banks
-# equally instead of by sample count - see that module's docstring for
-# why. Off by default; the official and scenario runs are unaffected.
+# "1" enables pairwise-masking secure aggregation (src/utils/secure_aggregation.py):
+# banks send fixed-point, modulo-2^64 masked sample-weighted updates and the
+# server only ever sees their sum, which is the same FedAvg weighted average
+# (to ~1e-11). Requires all banks in every round. Off by default; the
+# official and scenario results were produced without it.
 SECURE_AGGREGATION = os.environ.get("SECURE_AGGREGATION") == "1"
 
 # Model family of the controlled Local / Centralized / Federated comparison:
@@ -160,7 +161,19 @@ FEDPROX_MU = float(os.environ["FEDPROX_MU"]) if FL_STRATEGY == "fedprox" else 0.
 FEDPROX_CHUNK_ROWS = 256
 STRATEGY_SUFFIX = "" if FL_STRATEGY == "fedavg" else f"_fedprox_mu{FEDPROX_MU:g}"
 
-if FL_SCENARIO == "official" and FL_STRATEGY != "fedavg":
+# Differential-privacy extension experiment (src/utils/differential_privacy.py):
+# set DP_EPSILON to clip each bank's update to DP_CLIP_NORM and add Gaussian
+# noise calibrated to (DP_EPSILON, DP_DELTA) over all rounds - a bank-level
+# guarantee, not record-level. Grid and constants fixed before any DP run;
+# DP_CLIP_NORM sits above the measured typical one-round update (~0.5).
+DP_EPSILON = float(os.environ["DP_EPSILON"]) if os.environ.get("DP_EPSILON") else None
+DP_DELTA = 1e-5
+DP_CLIP_NORM = 1.0
+DP_EPSILON_GRID = [1, 3, 10, 30, 100, 300, 1000]
+if DP_EPSILON is not None:
+    STRATEGY_SUFFIX += f"_dp_eps{DP_EPSILON:g}"
+
+if FL_SCENARIO == "official" and (FL_STRATEGY != "fedavg" or DP_EPSILON is not None):
     # FedProx is a scenario-run extension; a process without a scenario (e.g.
     # an experiment driver) gets isolated folders so nothing official is touched.
     FL_RESULTS_DIR = f"{RESULTS_DIR}/official{STRATEGY_SUFFIX}"

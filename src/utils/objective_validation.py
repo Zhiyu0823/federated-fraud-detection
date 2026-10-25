@@ -79,7 +79,7 @@ def check_data_locality():
         return False, "log predates payload validation - raw-record absence asserted, not verified"
 
     accepted = comm_log[comm_log["event_type"].isin(ACCEPTED_EVENTS)]
-    unverified = int((accepted["payload_check"].astype(str) != "PASS").sum())
+    unverified = int((~accepted["payload_check"].astype(str).str.startswith("PASS")).sum())
     rejected = int((~comm_log["event_type"].isin(ACCEPTED_EVENTS)).sum())
 
     allowed_payloads = {"model_parameters", "aggregate_metrics"}
