@@ -243,7 +243,9 @@ VALIDATION_SIZE = 0.15
 # ============================================================
 
 DATASET = {
-    "name": "Dataset 1 - PCA-based credit card fraud dataset",
+    "name": "Credit Card Fraud Dataset",
+    # One line under the name on the Dataset page.
+    "summary": "PCA-based transaction features",
     "target_column": "Class",
     # The model's input order is these columns, group by group.
     #   role        the column the dashboard shows as a transaction's time or amount

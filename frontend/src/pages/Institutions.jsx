@@ -24,7 +24,7 @@ export default function Institutions() {
     <div>
       <PageHeader
         title="Institutions"
-        description="Three simulated banks, each holding its own training partition. Records never leave their institution during federated training."
+        description="Three simulated banks, each holding its own training partition. Raw transaction records remain within their institution during federated training."
       />
       <StateView loading={loading} error={error} empty={!data}>
         {scenario && partition && (
@@ -50,13 +50,16 @@ export default function Institutions() {
               {scenario.identical_across_seeds ? (
                 <span className="muted">Identical partition for seeds {seeds.join(", ")}</span>
               ) : (
-                <div className="segmented" role="group" aria-label="Seed">
-                  {seeds.map((s) => (
-                    <button key={s} type="button" className={`segment${s === activeSeed ? " active" : ""}`}
-                      aria-pressed={s === activeSeed} onClick={() => setSeed(s)}>
-                      Seed {s}
-                    </button>
-                  ))}
+                <div className="seed-selector">
+                  <span className="muted">Partition seed:</span>
+                  <div className="segmented" role="group" aria-label="Partition seed">
+                    {seeds.map((s) => (
+                      <button key={s} type="button" className={`segment${s === activeSeed ? " active" : ""}`}
+                        aria-pressed={s === activeSeed} onClick={() => setSeed(s)}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -67,13 +70,13 @@ export default function Institutions() {
               ))}
             </div>
 
-            <p className="muted">
-              {partition.total_records.toLocaleString()} training records in this partition scenario
-              {scenario.identical_across_seeds ? "." : ` (seed ${activeSeed}; rows are drawn at random per seed).`}
+            <p className="muted partition-footer">
+              {partition.total_records.toLocaleString()} training records ·{" "}
+              {scenario.identical_across_seeds ? "Same partition for every seed" : `Partition seed ${activeSeed}`}
               {checks.length > 0 && (
                 <>
-                  {" "}Partition verification:{" "}
-                  {checks.map((c) => `${c.check} ${c.pass ? "✓" : "✗"}`).join(" · ")}
+                  <br />
+                  Partition checks: {checks.map((c) => (c.pass ? c.label : `${c.label} — check failed`)).join(" · ")}
                 </>
               )}
             </p>

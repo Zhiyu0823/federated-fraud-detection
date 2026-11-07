@@ -299,7 +299,7 @@ export default function Prediction() {
           <strong>Supported input schema:</strong> {schema?.feature_labels ?? "the configured input features"}.{" "}
           {anonymisedSentence(schema) && (
             <>
-              {anonymisedSentence(schema)} in {schema.dataset}, so ordinary bank transactions cannot be converted directly
+              {anonymisedSentence(schema)} in the {schema.dataset}, so ordinary bank transactions cannot be converted directly
               into this representation.{" "}
             </>
           )}

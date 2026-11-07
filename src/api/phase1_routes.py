@@ -122,6 +122,7 @@ def _raw_dataset_summary():
 
     fraud = int((cleaned[TARGET_COLUMN] == 1).sum())
     legit = int((cleaned[TARGET_COLUMN] == 0).sum())
+    duplicates = raw[raw.duplicated()]
 
     return {
         "dataset": DATASET_NAME,
@@ -132,7 +133,11 @@ def _raw_dataset_summary():
         "legitimate_count": legit,
         "fraud_percentage": round(fraud / len(cleaned) * 100, 4),
         "missing_values": int(raw.isnull().sum().sum()),
-        "duplicate_rows": int(raw.duplicated().sum()),
+        "duplicate_rows": int(len(duplicates)),
+        # Data-quality detail: how much the duplicate removal changed the data.
+        "duplicate_fraud_rows": int((duplicates[TARGET_COLUMN] == 1).sum()),
+        "raw_fraud_count": int((raw[TARGET_COLUMN] == 1).sum()),
+        "numeric_features": bool(all(pd.api.types.is_numeric_dtype(cleaned[c]) for c in FEATURE_COLUMNS)),
     }
 
 
@@ -147,6 +152,7 @@ def dataset_schema():
     return {
         "success": True,
         "dataset": DATASET_NAME,
+        "summary": DATASET.get("summary"),
         "target_column": TARGET_COLUMN,
         "feature_count": len(FEATURE_COLUMNS),
         "feature_columns": FEATURE_COLUMNS,

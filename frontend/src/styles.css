@@ -162,6 +162,19 @@ button.button-outline {
   max-width: 820px;
 }
 
+/* One short line of facts directly under the page title. */
+.page-header p.page-meta {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.data-quality {
+  margin: -6px 0 18px;
+  font-size: 13px;
+}
+
 .grid {
   display: grid;
   gap: 16px;
@@ -1317,6 +1330,17 @@ tr.baseline-row td {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 14px;
+}
+
+.seed-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.partition-footer {
+  line-height: 1.6;
 }
 
 .partition-traits {

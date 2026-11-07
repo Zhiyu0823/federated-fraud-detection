@@ -42,6 +42,7 @@ from config.config import (
     COMMUNICATION_LOG_PATH,
     MATCHED_RECALL_TARGET,
     MULTI_SEEDS,
+    NON_IID_FEATURE_SKEW_COLUMN,
     NON_IID_LABEL_FRAUD_RATES,
     NON_IID_SIZE_RATIOS,
     OBJECTIVE_VALIDATION_PATH,
@@ -142,13 +143,42 @@ def latest_noniid_run():
 def _scenario_description(key):
     sizes = "/".join(f"{r * 100:.0f}" for r in NON_IID_SIZE_RATIOS)
     rates = "/".join(f"{r * 100:.2f}".rstrip("0").rstrip(".") for r in NON_IID_LABEL_FRAUD_RATES)
+    column = NON_IID_FEATURE_SKEW_COLUMN
     return {
-        "iid": ("Random equal thirds", "Every bank has the same kind of customers and fraud rate (controlled baseline)."),
-        "quantity": (f"{sizes}% of records", "Banks differ only in how much data they hold."),
-        "label": (f"Fraud rate {rates}%", "Banks differ in how common fraud is among their customers."),
-        "feature": ("Split by Amount", "Banks serve low-, mid- and high-value transactions."),
-        "combined": ("All three skews", "Size, fraud rate and transaction value differ together (stress test)."),
+        "iid": ("Random equal thirds", "Banks have approximately similar data sizes, fraud prevalence and feature distributions."),
+        "quantity": (f"{sizes}% data split", "Banks differ in training-data volume while fraud prevalence remains similar."),
+        "label": (f"Fraud rate {rates}%", "Banks differ primarily in fraud prevalence."),
+        "feature": (f"Split by {column}", f"Banks differ primarily in transaction-{column.lower()} distribution."),
+        "combined": ("All three skews", "Banks experience multiple distribution shifts simultaneously."),
     }[key]
+
+
+# Operational labels for the checks recorded in the partition manifests.
+PARTITION_CHECK_LABELS = {
+    "size shares match": "Size distribution verified",
+    "fraud rates match": "Fraud prevalence follows the configured rates",
+    "Amount median increases": "Transaction amounts increase from Bank A to Bank C",
+    "fraud rates stay close": "Fraud prevalence remains similar across institutions",
+}
+# Spread (percentage points) within which IID shares and fraud rates count as
+# equal / similar; the fraud-rate value is the quantity-skew manifest check's.
+IID_SHARE_SPREAD_PP = 1.0
+IID_FRAUD_SPREAD_PP = 0.05
+
+
+def _partition_checks(key, manifest):
+    """The manifest's recorded checks with operational labels; IID records none, so its two are computed here."""
+    checks = []
+    for c in manifest.get("verification", []):
+        label = next((v for k, v in PARTITION_CHECK_LABELS.items() if c["check"].startswith(k)), c["check"])
+        checks.append({"label": label, "pass": bool(c["pass"])})
+    if key == "iid" and not checks:
+        banks = manifest["per_bank"].values()
+        shares = [v["share_of_used_rows_percent"] for v in banks]
+        rates = [v["fraud_rate_percent"] for v in banks]
+        checks = [{"label": "Approximately equal institution sizes", "pass": max(shares) - min(shares) <= IID_SHARE_SPREAD_PP},
+                  {"label": "Similar fraud prevalence", "pass": max(rates) - min(rates) <= IID_FRAUD_SPREAD_PP}]
+    return checks
 
 
 def _bank_profiles(mode):
@@ -548,7 +578,7 @@ def partitions():
                     for bank, v in per_bank.items()
                 },
                 "total_records": manifest["total_rows_used"],
-                "verification": manifest.get("verification", []),
+                "verification": _partition_checks(key, manifest),
             }
         if not by_seed:
             continue
