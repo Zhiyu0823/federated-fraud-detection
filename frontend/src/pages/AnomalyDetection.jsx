@@ -517,7 +517,9 @@ export default function AnomalyDetection() {
           <>
             <h3>Earlier evaluation: federated autoencoder vs the central Isolation Forest</h3>
             <div className="chip-row">
-              <Badge tone="warn">{ev.status}</Badge>
+              <Badge tone="neutral">
+                Evaluated alternative · {ev.decision.deploy_federated_ae ? "deployed" : "not deployed"}
+              </Badge>
               <Badge tone="neutral">5 scenarios · {ev.seeds.length} seeds · bootstrap 95% CI</Badge>
             </div>
             <Decision data={ev} />

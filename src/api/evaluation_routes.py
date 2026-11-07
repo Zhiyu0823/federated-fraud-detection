@@ -482,7 +482,7 @@ def mlp_extension():
         return _unavailable("MLP extension results not found.")
     return _clean({
         "success": True, **data,
-        "status": "Extension experiment",
+        "status": "Post-hoc extension",
         "note": "Added after the SGD evaluation; reported separately and not used to re-assess the original SGD result.",
     })
 

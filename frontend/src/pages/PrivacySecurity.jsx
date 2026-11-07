@@ -74,6 +74,15 @@ function PayloadValidation({ data }) {
         <span>Server-side checks logged</span>
         <StatusBadge status={data.payload_validation_logged ? "Recorded" : "Not recorded"} />
       </div>
+      <div className="bank-stat">
+        <span>Shared feature scaler</span>
+        <span className="test-result">
+          <strong>Built from per-bank summary statistics (count, mean, M2); no transaction rows are shared</strong>
+          <span className="field-hint">
+            In this prototype the statistics are exchanged in-process, not sent over the Flower/TLS channel.
+          </span>
+        </span>
+      </div>
       <p className="muted">
         Every update must contain exactly the expected parameter arrays (finite values, bounded change from the global model)
         and only aggregate metrics; anything else is rejected before aggregation and logged.
