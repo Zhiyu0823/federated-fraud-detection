@@ -1,12 +1,20 @@
-pandas
-numpy
-scikit-learn
-matplotlib
-flwr
-fastapi
-uvicorn
-cryptography
-ipykernel
-nbformat
-nbconvert
-nbclient
+# Python 3.14. Versions are the ones every reported result was produced with.
+# Install: python -m pip install -r requirements.txt
+
+# Data and models
+pandas==3.0.3
+numpy==2.4.6
+scikit-learn==1.9.0
+scipy==1.17.1
+joblib==1.5.3
+matplotlib==3.11.0
+
+# Federated learning and security
+flwr==1.31.0
+cryptography==46.0.7
+
+# API (python-multipart is required for the CSV upload endpoint)
+fastapi==0.142.2
+pydantic==2.13.5
+uvicorn==0.49.0
+python-multipart==0.0.32
