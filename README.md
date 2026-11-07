@@ -127,7 +127,7 @@ python -m unittest discover -s tests -p "test_*.py" -v
 ## Project structure
 
 ```
-config/        settings (config.py), CA certificate; generated keys are git-ignored
+config/        settings (config.py); keys and certificates are generated (step 3), never committed
 src/
   preprocessing/  splits, bank partitions, federated scaler
   models/         local and centralized models, Isolation Forests, autoencoder
