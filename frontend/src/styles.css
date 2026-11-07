@@ -1303,6 +1303,36 @@ button.scenario-pill.active {
   cursor: default;
 }
 
+/* The scenario name stays visible when a wide table scrolls sideways. */
+.comparison-table tbody th,
+.comparison-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.comparison-table thead th:first-child {
+  background: #F4F7FA;
+}
+
+/* A collapsible "details" line inside a card. */
+.card-details {
+  margin-top: 10px;
+}
+
+.card-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.card-details p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .table-scroll tbody th {
   text-transform: none;
   letter-spacing: 0;
@@ -1336,15 +1366,12 @@ tr.baseline-row td {
   align-items: start;
 }
 
-.read-notes p {
-  margin: 4px 0 0;
+.evaluation-notes {
   font-size: 13px;
   color: var(--text-muted);
-  line-height: 1.5;
 }
 
-.read-notes strong {
-  font-size: 13px;
+.evaluation-notes strong {
   color: var(--navy);
 }
 
@@ -1452,8 +1479,7 @@ tr.baseline-row td {
   .main {
     padding: 16px 16px 40px;
   }
-  .grid.cols-3,
-  .read-notes {
+  .grid.cols-3 {
     grid-template-columns: 1fr;
   }
   .headline-value {
