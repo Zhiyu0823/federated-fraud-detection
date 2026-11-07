@@ -77,8 +77,11 @@ function PayloadValidation({ data }) {
       <div className="bank-stat">
         <span>Shared feature scaler</span>
         <span className="test-result">
-          <strong>Built from per-bank summary statistics (count, mean, M2); no transaction rows are shared</strong>
+          <strong>Computed from per-bank summary statistics (count, mean, M2); no raw data is pooled</strong>
           <span className="field-hint">
+            {data.scaler_statistics_messages > 0
+              ? `${data.scaler_statistics_passed}/${data.scaler_statistics_messages} scaler statistics messages in this log passed validation. `
+              : "Logged as payload type scaler_statistics from the next pipeline run (the current log predates this). "}
             In this prototype the statistics are exchanged in-process, not sent over the Flower/TLS channel.
           </span>
         </span>

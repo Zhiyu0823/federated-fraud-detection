@@ -236,18 +236,41 @@ VALIDATION_SIZE = 0.15
 # partitioned across the simulated banks.
 
 # ============================================================
-# Feature schema (Dataset 1 - Kaggle creditcard.csv)
+# Dataset and feature schema (Dataset 1 - Kaggle creditcard.csv)
+# The one place the input features are defined; everything else reads
+# FEATURE_COLUMNS / TARGET_COLUMN / DATASET. For another dataset, see the
+# README section "Using a different dataset".
 # ============================================================
 
-FEATURE_COLUMNS = (
-    ["Time"]
-    + [f"V{i}" for i in range(1, 29)]
-    + ["Amount"]
-)
-TARGET_COLUMN = "Class"
+DATASET = {
+    "name": "Dataset 1 - PCA-based credit card fraud dataset",
+    "target_column": "Class",
+    # The model's input order is these columns, group by group.
+    #   role        the column the dashboard shows as a transaction's time or amount
+    #   anonymised  True when the values carry no business meaning (here PCA
+    #               components): explanations then describe model influence only
+    "feature_groups": [
+        {"label": "Time", "columns": ["Time"], "role": "time", "anonymised": False,
+         "description": "Seconds elapsed since the first transaction in the dataset"},
+        {"label": "V1–V28", "columns": [f"V{i}" for i in range(1, 29)], "role": None, "anonymised": True,
+         "description": "Anonymised PCA components"},
+        {"label": "Amount", "columns": ["Amount"], "role": "amount", "anonymised": False,
+         "description": "Transaction amount (currency not stated)"},
+    ],
+    # Applied in this order before scaling (src/preprocessing/preprocessing.py).
+    "transforms": [
+        # Time into roughly [0, 1]: the dataset spans about two days (172,800 s).
+        {"column": "Time", "op": "divide", "value": 172800},
+        # Amount is heavily right-skewed.
+        {"column": "Amount", "op": "log1p"},
+    ],
+}
 
-# Used to normalize Time into roughly [0, 1] (dataset spans ~2 days).
-TIME_NORMALIZATION_SECONDS = 172800
+FEATURE_COLUMNS = [column for group in DATASET["feature_groups"] for column in group["columns"]]
+TARGET_COLUMN = DATASET["target_column"]
+DATASET_NAME = DATASET["name"]
+# {"time": "Time", "amount": "Amount"}: columns the dashboard shows by name.
+FEATURE_ROLES = {group["role"]: group["columns"][0] for group in DATASET["feature_groups"] if group["role"]}
 
 # ============================================================
 # Federated learning

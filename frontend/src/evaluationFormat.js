@@ -55,6 +55,16 @@ export function bankName(id) {
   return match ? `Bank ${match[1].toUpperCase()}` : id;
 }
 
+// "V1–V28 are anonymised PCA components": the anonymised feature groups of
+// the configured schema (/dataset/schema), or "" when there are none.
+export function anonymisedSentence(schema) {
+  const groups = schema?.groups.filter((g) => g.anonymised) ?? [];
+  if (!groups.length) return "";
+  const columns = groups.reduce((sum, g) => sum + g.column_count, 0);
+  const describe = (g) => g.description.charAt(0).toLowerCase() + g.description.slice(1);
+  return `${groups.map((g) => g.label).join(", ")} ${columns > 1 ? "are" : "is"} ${groups.map(describe).join("; ")}`;
+}
+
 // One line describing the anomaly detector that scored a bank's transactions.
 export function detectorLine(detector) {
   if (!detector) return "—";

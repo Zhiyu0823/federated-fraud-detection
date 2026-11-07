@@ -52,6 +52,9 @@ def _pooled_row(df):
 
 
 ACCEPTED_EVENTS = {"MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"}
+# Sent once per bank before training (src/preprocessing/federated_scaler.py);
+# checked on their own so the training-payload counts are unchanged.
+SCALER_PAYLOAD = "scaler_statistics"
 
 
 def check_data_locality():
@@ -78,6 +81,10 @@ def check_data_locality():
     if "payload_check" not in comm_log.columns:
         return False, "log predates payload validation - raw-record absence asserted, not verified"
 
+    scaler = comm_log[comm_log["payload_type"] == SCALER_PAYLOAD]
+    scaler_failed = int((~scaler["payload_check"].astype(str).str.startswith("PASS")).sum())
+    comm_log = comm_log[comm_log["payload_type"] != SCALER_PAYLOAD]
+
     accepted = comm_log[comm_log["event_type"].isin(ACCEPTED_EVENTS)]
     unverified = int((~accepted["payload_check"].astype(str).str.startswith("PASS")).sum())
     rejected = int((~comm_log["event_type"].isin(ACCEPTED_EVENTS)).sum())
@@ -85,13 +92,15 @@ def check_data_locality():
     allowed_payloads = {"model_parameters", "aggregate_metrics"}
     unexpected_payloads = set(comm_log["payload_type"].unique()) - allowed_payloads
 
-    passed = unverified == 0 and not unexpected_payloads and len(accepted) > 0
+    passed = unverified == 0 and not unexpected_payloads and len(accepted) > 0 and scaler_failed == 0
 
     details = (
         f"accepted payloads: {len(accepted)}, all passed validation: {unverified == 0}; "
         f"rejected payloads: {rejected}; "
         f"unexpected payload types: {unexpected_payloads or 'none'}"
     )
+    if scaler_failed:
+        details += f"; scaler statistics messages failing validation: {scaler_failed}"
 
     return passed, details
 

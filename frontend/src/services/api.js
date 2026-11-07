@@ -75,6 +75,8 @@ export const api = {
   health: () => request("/health"),
   systemInfo: () => request("/system/info"),
   datasetSummary: () => request("/dataset/summary"),
+  // Input features as configured (DATASET in config/config.py).
+  datasetSchema: () => request("/dataset/schema"),
   institutions: () => request("/institutions"),
   comparison: () => request("/comparison"),
   experimentValidation: () => request("/experiment/validation"),

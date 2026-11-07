@@ -124,6 +124,35 @@ python -m unittest discover -s tests -p "test_*.py" -v
 - The live secure-aggregation test of the autoencoder is skipped unless
   `RUN_LIVE_AE_TEST=1` is set.
 
+## Using a different dataset
+
+The published results, models and dashboard figures use the Kaggle credit card dataset only.
+Switching datasets means rerunning the whole pipeline; nothing reported here carries over.
+
+The input features are defined once, in the `DATASET` block of `config/config.py`. Every
+part of the pipeline, the API and the dashboard reads them from there.
+
+1. **Describe the data** in `DATASET`:
+   - `name` and `target_column` (a 0/1 fraud label).
+   - `feature_groups`: the input columns in model order, with a display `label`, an optional
+     `role` (`"time"` or `"amount"`, shown in the test-set demonstration) and an `anonymised`
+     flag (true for features without business meaning, such as PCA components).
+   - `transforms`: per-column steps applied before scaling (`divide`, `log1p`; add new
+     operations to `TRANSFORMS` in `src/preprocessing/preprocessing.py`).
+2. **Point to the file and dataset-specific settings** in `config/config.py`:
+   `RAW_DATA_PATH`; `NON_IID_FEATURE_SKEW_COLUMN` (a numeric column used for the feature-skew
+   partition); `NON_IID_LABEL_FRAUD_RATES` (bank fraud rates for label skew); and
+   `AE_TARGET_FLAG_RATE` (the anomaly alert budget, re-measured as the central Isolation
+   Forest's flag rate on the new training data).
+3. **Rerun, in order**, everything in section 4: `run_all_experiments` (splits, scaler,
+   tuning, all models), the non-IID comparison and the anomaly detector scripts. Rerun
+   `python -m src.models.tune_sgd`, because the SGD settings were tuned for this dataset.
+4. **Replace the sample files** `frontend/public/sample_transactions*.csv` with rows of the
+   new dataset.
+
+The backend refuses to start when a deployed model or the scaler was fitted on a different
+number of features than `DATASET` defines, so a stale model cannot score the new inputs.
+
 ## Project structure
 
 ```
@@ -146,9 +175,10 @@ frontend/      React dashboard (Vite)
 
 - The three banks are simulated by partitioning one public dataset. The features are
   anonymised PCA components, so ordinary bank transactions cannot be scored directly.
-- The shared feature scaler is built from each bank's aggregate statistics (row count, mean
-  and sum of squared deviations), never from pooled rows. In this prototype that exchange
-  runs in one process rather than over the network.
+- The shared feature scaler is computed from each bank's summary statistics (row count, mean
+  and sum of squared deviations per feature); no raw data is pooled. Each bank's message is
+  validated and logged in the communication log (payload type `scaler_statistics`). In this
+  prototype that exchange runs in one process rather than over the network.
 - TLS authenticates the server only (one-way). The server holds every bank's HMAC
   verification key.
 - Secure aggregation is opt-in (`SECURE_AGGREGATION=1`); the reported results were trained

@@ -4,13 +4,15 @@ import StateView from "../components/StateView";
 import FraudDonut from "../components/FraudDonut";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
+import { anonymisedSentence } from "../evaluationFormat";
 
-const FEATURES = [
-  { feature: "Time", role: "Input" },
-  { feature: "V1 – V28", role: "Input · Anonymised PCA" },
-  { feature: "Amount", role: "Input" },
-  { feature: "Class", role: "Target" },
-];
+// Feature table rows from the configured schema (/dataset/schema).
+function featureRows(schema) {
+  return [
+    ...schema.groups.map((g) => ({ feature: g.label, role: g.anonymised ? `Input · ${g.description}` : "Input" })),
+    { feature: schema.target_column, role: "Target" },
+  ];
+}
 
 function ProportionBar({ legitimate, fraud }) {
   const total = legitimate + fraud;
@@ -42,19 +44,21 @@ function ProportionBar({ legitimate, fraud }) {
 
 export default function Dataset() {
   const { data, error, loading } = useApi(api.datasetSummary);
+  const { data: schema } = useApi(api.datasetSchema);
+  const anonymised = anonymisedSentence(schema);
 
   return (
     <div>
       <PageHeader
-        title="Dataset 1 · PCA Credit Card Fraud Benchmark"
-        description="Primary benchmark dataset used for model development and evaluation. The dataset contains anonymised PCA-transformed features V1–V28 together with Time and Amount."
+        title={schema?.dataset ?? "Dataset"}
+        description={`Primary benchmark dataset used for model development and evaluation.${schema ? ` Input features: ${schema.feature_labels}${anonymised ? `; ${anonymised}` : ""}.` : ""}`}
       />
       <StateView loading={loading} error={error} empty={!data}>
         {data && (
           <>
             <div className="grid cols-4">
               <MetricCard primary label="Cleaned Transactions" value={data.cleaned_rows.toLocaleString()} hint={`From ${data.raw_rows.toLocaleString()} raw transactions`} />
-              <MetricCard primary label="Input Features" value={data.feature_count} hint="Time, V1–V28, Amount" />
+              <MetricCard primary label="Input Features" value={data.feature_count} hint={schema?.feature_labels ?? ""} />
               <MetricCard primary label="Fraud Cases" value={data.fraud_count.toLocaleString()} hint="Fraudulent transactions" />
               <MetricCard primary label="Fraud Rate" value={`${data.fraud_percentage}%`} hint="Class imbalance detected" />
             </div>
@@ -77,7 +81,7 @@ export default function Dataset() {
                     </tr>
                   </thead>
                   <tbody>
-                    {FEATURES.map((row) => (
+                    {(schema ? featureRows(schema) : []).map((row) => (
                       <tr key={row.feature}>
                         <td>{row.feature}</td>
                         <td>{row.role}</td>
@@ -91,8 +95,10 @@ export default function Dataset() {
                 <h3>Dataset Characteristics</h3>
                 <ul className="characteristics">
                   <li>Highly imbalanced fraud distribution</li>
-                  <li>V1–V28 are anonymised PCA features</li>
-                  <li>Limited business interpretability</li>
+                  {schema?.groups.filter((g) => g.anonymised).map((g) => (
+                    <li key={g.label}>{g.label}: {g.description}</li>
+                  ))}
+                  {anonymised && <li>Limited business interpretability</li>}
                   <li>Primary benchmark dataset</li>
                   <li>Used for Local, Centralized and Federated evaluation</li>
                 </ul>

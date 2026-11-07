@@ -14,6 +14,9 @@ format exactly; anything else is rejected before aggregation and logged.
     metrics      only aggregate fields (confusion counts, rates, loss,
                  client_id), each a single scalar - never a list, array or
                  text that could carry transaction-level values
+  Scaler statistics (before training, payload type "scaler_statistics"):
+    exactly {"count", "mean", "m2"}: a row count and one mean and one sum of
+    squared deviations per feature - nothing row-level
 
 What this proves: the transmitted payloads conform to the permitted
 federated format, so no raw transaction records were sent alongside or
@@ -32,7 +35,7 @@ sys.path.insert(
     os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
 )
 
-from config.config import BANK_NAMES, MAX_UPDATE_DELTA_NORM
+from config.config import BANK_NAMES, FEATURE_COLUMNS, MAX_UPDATE_DELTA_NORM
 
 FIT_METRIC_FIELDS = {"client_id", "auth_tag"}
 EVALUATE_COUNT_FIELDS = {"TP", "TN", "FP", "FN"}
@@ -126,6 +129,35 @@ def validate_ae_evaluate_payload(num_examples, metrics):
         return "monitor_count is not a positive count"
     if not (isinstance(num_examples, (int, np.integer)) and num_examples > 0):
         return f"invalid num_examples {num_examples!r}"
+    return None
+
+
+SCALER_STATISTIC_FIELDS = {"count", "mean", "m2"}
+
+
+def validate_scaler_statistics_payload(statistics, n_features=len(FEATURE_COLUMNS)):
+    """
+    A bank's scaler statistics: its row count and, per feature, one mean and
+    one sum of squared deviations (M2). Returns None if acceptable, else the reason.
+    """
+    if not isinstance(statistics, dict):
+        return "statistics are not a mapping"
+    extra = set(statistics) - SCALER_STATISTIC_FIELDS
+    if extra:
+        return f"unexpected fields {sorted(extra)}"
+    if set(statistics) != SCALER_STATISTIC_FIELDS:
+        return f"missing fields {sorted(SCALER_STATISTIC_FIELDS - set(statistics))}"
+    count = statistics["count"]
+    if not (isinstance(count, (int, np.integer)) and not isinstance(count, bool) and count > 1):
+        return f"invalid count {count!r}"
+    for field in ("mean", "m2"):
+        values = statistics[field]
+        if not isinstance(values, (list, tuple)) or len(values) != n_features:
+            return f"{field} must hold exactly {n_features} values"
+        if not all(_is_number(v) and np.isfinite(v) for v in values):
+            return f"{field} contains a non-numeric or non-finite value"
+    if any(v < 0 for v in statistics["m2"]):
+        return "m2 contains a negative value"
     return None
 
 

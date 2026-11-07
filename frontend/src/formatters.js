@@ -18,8 +18,8 @@ export function formatProbability(value) {
   return value.toFixed(4);
 }
 
-// Dataset 1 "Time" is seconds elapsed since the first transaction in the
-// dataset, not a calendar timestamp.
+// The dataset's time column (role "time" in config/config.py) holds seconds
+// elapsed since the first transaction in the dataset, not a calendar timestamp.
 export function formatElapsed(seconds) {
   const day = Math.floor(seconds / 86400) + 1;
   const secondsInDay = seconds % 86400;

@@ -1,5 +1,5 @@
 """
-Shared preprocessing for Dataset 1 (Kaggle creditcard.csv).
+Shared preprocessing for the configured dataset (DATASET in config/config.py).
 
 Every model - local, centralized, federated, and the Random Forest
 benchmark - must call `transform()` with the SAME fitted scaler so
@@ -30,11 +30,17 @@ sys.path.insert(
 )
 
 from config.config import (
+    DATASET,
     FEATURE_COLUMNS,
     TARGET_COLUMN,
-    TIME_NORMALIZATION_SECONDS,
     SHARED_SCALER_PATH,
 )
+
+# Transform operations the dataset configuration can name.
+TRANSFORMS = {
+    "divide": lambda values, value: values / value,
+    "log1p": lambda values, value: np.log1p(values),
+}
 
 
 def validate_schema(df):
@@ -52,15 +58,14 @@ def validate_schema(df):
 def engineer_features(df):
     """
     Deterministic feature engineering applied identically everywhere,
-    before scaling:
-      - Time -> normalized to roughly [0, 1]
-      - Amount -> log1p (heavily right-skewed raw values)
+    before scaling: the transforms listed in DATASET["transforms"]
+    (config/config.py), in order.
     """
 
     df = df.copy()
 
-    df["Time"] = df["Time"] / TIME_NORMALIZATION_SECONDS
-    df["Amount"] = np.log1p(df["Amount"])
+    for step in DATASET["transforms"]:
+        df[step["column"]] = TRANSFORMS[step["op"]](df[step["column"]], step.get("value"))
 
     return df
 

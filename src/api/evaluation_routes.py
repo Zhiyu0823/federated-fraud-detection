@@ -785,6 +785,9 @@ def privacy():
     if not os.path.exists(COMMUNICATION_LOG_PATH):
         return _unavailable("Communication log not found.")
     log = pd.read_csv(COMMUNICATION_LOG_PATH)
+    # Scaler statistics (sent once per bank before training) are reported on their own.
+    scaler = log[log["payload_type"] == "scaler_statistics"]
+    log = log[log["payload_type"] != "scaler_statistics"]
     updates = log[log["event_type"] == "MODEL_UPDATE_SENT"]
     validated = "payload_check" in log.columns
     accepted = log[log["event_type"].isin(["MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"])]
@@ -808,6 +811,8 @@ def privacy():
         "rejected_payloads": int((~log["event_type"].isin(["MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"])).sum()),
         "parameters_per_update": int(updates["parameter_count"].max()) if not updates.empty else None,
         "parameters_basis": "measured from the communication log",
+        "scaler_statistics_messages": int(len(scaler)),
+        "scaler_statistics_passed": int(scaler["payload_check"].astype(str).str.startswith("PASS").sum()),
         "server_authentication": "TLS (one-way)",
         "client_authentication": "HMAC-SHA256",
         "secure_aggregation": secure_aggregation_status()[0],

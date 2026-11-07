@@ -2,7 +2,8 @@
 Autoencoder anomaly detector (post-hoc design change; plan fixed in
 results/anomaly_ae/PLAN.md before any AE run).
 
-sklearn MLPRegressor trained to reconstruct its input, 30 -> 16 -> b -> 16 -> 30
+sklearn MLPRegressor trained to reconstruct its input, n -> 16 -> b -> 16 -> n
+(n = len(FEATURE_COLUMNS))
 with ReLU hidden layers and a linear output; Adam, fixed learning rate and batch
 size (config AE_PARAMS). The anomaly score is the per-transaction mean squared
 reconstruction error. It reuses the MLP federated infrastructure: parameters are

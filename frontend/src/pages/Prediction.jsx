@@ -7,7 +7,7 @@ import TestTransactionDemo from "../components/TestTransactionDemo";
 import BankSelector from "../components/BankSelector";
 import { api } from "../services/api";
 import { OUTCOME_TONE, PRIORITY_TONE, formatProbability } from "../formatters";
-import { bankName, detectorLine } from "../evaluationFormat";
+import { anonymisedSentence, bankName, detectorLine } from "../evaluationFormat";
 
 const MAX_UPLOAD_MB = 200;
 
@@ -22,9 +22,9 @@ const MODES = {
     sampleUrl: "/sample_transactions_labelled.csv",
     sampleName: "sample_transactions_labelled.csv",
     sampleNote: "20 labelled transactions from the held-out test set.",
-    schemaNote: (
+    schemaNote: (target) => (
       <>
-        Required for this mode: <code>Class</code> (0 = legitimate, 1 = fraud), used only to evaluate the predictions.
+        Required for this mode: <code>{target}</code> (0 = legitimate, 1 = fraud), used only to evaluate the predictions.
         Optional: <code>transaction_id</code> (display and tracking only). Neither is a model feature; any other
         columns are ignored.
       </>
@@ -37,9 +37,9 @@ const MODES = {
     sampleUrl: "/sample_transactions.csv",
     sampleName: "sample_transactions.csv",
     sampleNote: "20 unlabelled transactions from the held-out test set.",
-    schemaNote: (
+    schemaNote: (target) => (
       <>
-        Optional: <code>transaction_id</code> (display and tracking only). A <code>Class</code> column, if present, is
+        Optional: <code>transaction_id</code> (display and tracking only). A <code>{target}</code> column, if present, is
         ignored in this mode. Any other columns are ignored.
       </>
     ),
@@ -116,6 +116,7 @@ export default function Prediction() {
   const [activeModel, setActiveModel] = useState({ data: null, error: null });
   const [detector, setDetector] = useState(null);
   const [bank, setBank] = useState("bank_a");
+  const [schema, setSchema] = useState(null);
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
 
@@ -124,6 +125,7 @@ export default function Prediction() {
       (data) => setActiveModel({ data, error: null }),
       (error) => setActiveModel({ data: null, error }),
     );
+    api.datasetSchema().then(setSchema, () => setSchema(null));
   }, []);
 
   useEffect(() => {
@@ -289,15 +291,20 @@ export default function Prediction() {
       </div>
       <p className="muted mode-description">{modeInfo.description}</p>
 
-      {mode === "evaluation" && <TestTransactionDemo bank={bank} />}
+      {mode === "evaluation" && <TestTransactionDemo bank={bank} schema={schema} />}
 
       <form className="panel" onSubmit={handleSubmit}>
         <h3>Batch {mode === "evaluation" ? "evaluation" : "prediction"}</h3>
         <div className="callout-list callout-text">
-          <strong>Supported input schema:</strong> Time, V1–V28 and Amount. V1–V28 are anonymised PCA components
-          from the public credit card fraud dataset, so ordinary bank transactions cannot be converted directly into this
-          representation. This page demonstrates scoring for transactions already in the supported feature space.
-          <div className="schema-optional">{modeInfo.schemaNote}</div>
+          <strong>Supported input schema:</strong> {schema?.feature_labels ?? "the configured input features"}.{" "}
+          {anonymisedSentence(schema) && (
+            <>
+              {anonymisedSentence(schema)} in {schema.dataset}, so ordinary bank transactions cannot be converted directly
+              into this representation.{" "}
+            </>
+          )}
+          This page demonstrates scoring for transactions already in the supported feature space.
+          <div className="schema-optional">{modeInfo.schemaNote(schema?.target_column ?? "label")}</div>
           <div className="schema-optional">
             In a real deployment, each institution would retrain the model on its own transaction features using the same
             federated framework.

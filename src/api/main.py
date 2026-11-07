@@ -34,7 +34,14 @@ from src.api.schemas import TransactionInput
 
 app = FastAPI(title="Credit Card Fraud Detection API")
 
-from src.api.phase1_routes import BankQuery, router as phase1_router  # noqa: E402
+from src.api.phase1_routes import BankQuery, model_feature_mismatches, router as phase1_router  # noqa: E402
+
+# Fail fast: a model fitted on a different feature list than config/config.py
+# would score silently wrong inputs.
+_mismatches = model_feature_mismatches()
+if _mismatches:
+    raise RuntimeError("Model files do not match the configured features (DATASET in config/config.py): "
+                       + "; ".join(_mismatches))
 
 app.include_router(phase1_router)
 

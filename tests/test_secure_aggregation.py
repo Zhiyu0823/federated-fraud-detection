@@ -27,7 +27,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
-from config.config import BANK_NAMES, MAX_UPDATE_DELTA_NORM  # noqa: E402
+from config.config import BANK_NAMES, FEATURE_COLUMNS, MAX_UPDATE_DELTA_NORM  # noqa: E402
+
+N = len(FEATURE_COLUMNS)  # model input features
 from scripts.run_all_experiments import _wait_for_port  # noqa: E402
 from src.federated.payload_validation import check_update_size, validate_fit_payload  # noqa: E402
 from src.utils import secure_aggregation as sa  # noqa: E402
@@ -45,7 +47,7 @@ def pair_secrets():
 
 def updates(seed=0):
     rng = np.random.default_rng(seed)
-    return {b: [rng.normal(0, 3, (1, 30)), rng.normal(0, 1, (1,))] for b in BANK_NAMES}
+    return {b: [rng.normal(0, 3, (1, N)), rng.normal(0, 1, (1,))] for b in BANK_NAMES}
 
 
 def fedavg(ups):
@@ -85,7 +87,7 @@ class MaskingTests(unittest.TestCase):
         self.assertFalse(np.array_equal(a3, a4))
 
     def test_masked_payload_validation(self):
-        shapes = [(1, 30), (1,)]
+        shapes = [(1, N), (1,)]
         meta = {"client_id": "bank_a", "auth_tag": "00"}
         self.assertIsNone(validate_fit_payload(self.masked()[0], 10, meta, shapes, None, masked=True))
         self.assertIn("not a masked", validate_fit_payload(self.ups["bank_a"], 10, meta, shapes, None, masked=True))
@@ -94,21 +96,21 @@ class MaskingTests(unittest.TestCase):
 class ClippingTests(unittest.TestCase):
     """Bank-side clipping before masking (secure_aggregation.clip_update)."""
 
-    GLOBAL = [np.zeros((1, 30)), np.zeros(1)]
+    GLOBAL = [np.zeros((1, N)), np.zeros(1)]
 
     @staticmethod
     def norm(params, reference):
         return float(np.sqrt(sum(((np.asarray(p) - np.asarray(r)) ** 2).sum() for p, r in zip(params, reference))))
 
     def test_normal_update_is_unchanged(self):
-        normal = [np.full((1, 30), 0.1), np.full(1, 0.1)]
+        normal = [np.full((1, N), 0.1), np.full(1, 0.1)]
         out, norm = sa.clip_update(normal, self.GLOBAL, MAX_UPDATE_DELTA_NORM)
         self.assertLess(norm, MAX_UPDATE_DELTA_NORM)
         for a, b in zip(out, normal):
             np.testing.assert_array_equal(a, b)
 
     def test_oversized_update_is_clipped_to_the_bound(self):
-        faulty = [np.full((1, 30), 1000.0), np.full(1, 1000.0)]
+        faulty = [np.full((1, N), 1000.0), np.full(1, 1000.0)]
         out, norm = sa.clip_update(faulty, self.GLOBAL, MAX_UPDATE_DELTA_NORM)
         self.assertGreater(norm, MAX_UPDATE_DELTA_NORM)
         self.assertAlmostEqual(self.norm(out, self.GLOBAL), MAX_UPDATE_DELTA_NORM, places=6)
@@ -118,7 +120,7 @@ class ClippingTests(unittest.TestCase):
         # aggregate fails the server's size check and the round is lost; with
         # bank-side clipping the aggregate stays within the bound.
         keys = pair_secrets()
-        ups = {b: [np.full((1, 30), 0.05), np.full(1, 0.05)] for b in BANK_NAMES}
+        ups = {b: [np.full((1, N), 0.05), np.full(1, 0.05)] for b in BANK_NAMES}
         ups["bank_b"] = [a * 1000 for a in ups["bank_b"]]
         total = sum(COUNTS.values())
 

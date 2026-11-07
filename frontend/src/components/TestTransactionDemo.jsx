@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import StatusBadge from "./StatusBadge";
 import { api } from "../services/api";
-import { bankName } from "../evaluationFormat";
+import { anonymisedSentence, bankName } from "../evaluationFormat";
 import {
   OUTCOME_TONE,
   PRIORITY_TONE,
@@ -50,7 +50,7 @@ function ScoreRow({ label, value, advanced, note }) {
   );
 }
 
-export default function TestTransactionDemo({ bank = "bank_a" }) {
+export default function TestTransactionDemo({ bank = "bank_a", schema = null }) {
   const [kind, setKind] = useState("random");
   const [state, setState] = useState({ loading: false, error: null, data: null });
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -112,12 +112,16 @@ export default function TestTransactionDemo({ bank = "bank_a" }) {
           <div className="summary-groups">
             <SummaryGroup title="Transaction">
               <Item label="ID">{d.transaction_id}</Item>
-              <Item label="Transaction amount" subtitle="Currency not stated in the dataset">
-                {formatAmount(d.amount)}
-              </Item>
-              <Item label="Elapsed time" subtitle="Measured from the dataset's first transaction">
-                {formatElapsed(d.elapsed_seconds)}
-              </Item>
+              {d.amount !== null && d.amount !== undefined && (
+                <Item label="Transaction amount" subtitle="Currency not stated in the dataset">
+                  {formatAmount(d.amount)}
+                </Item>
+              )}
+              {d.elapsed_seconds !== null && d.elapsed_seconds !== undefined && (
+                <Item label="Elapsed time" subtitle="Measured from the dataset's first transaction">
+                  {formatElapsed(d.elapsed_seconds)}
+                </Item>
+              )}
             </SummaryGroup>
 
             <SummaryGroup title="Model result">
@@ -218,7 +222,9 @@ export default function TestTransactionDemo({ bank = "bank_a" }) {
               Contribution = model weight × scaled feature value. Positive values push toward fraud; negative values push
               toward legitimate. A few strong positive features can still be outweighed by the intercept and the other features.
             </li>
-            <li>V1–V28 are anonymised PCA-transformed features and therefore do not have direct business-level interpretation.</li>
+            {anonymisedSentence(schema) && (
+              <li>{anonymisedSentence(schema)}, without direct business-level interpretation.</li>
+            )}
             <li>The fraud probability is the sigmoid of the model score; the decision compares the score itself with the threshold.</li>
           </ul>
         </>

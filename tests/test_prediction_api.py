@@ -166,5 +166,46 @@ class ExplanationTests(unittest.TestCase):
             self.assertEqual(len(e["top_features"]) + e["other_feature_count"], len(FEATURE_COLUMNS))
 
 
+class ConfiguredFeatureTests(unittest.TestCase):
+    """Features are defined once (DATASET in config/config.py) and checked at startup."""
+
+    def test_schema_endpoint_matches_the_config(self):
+        from config.config import DATASET
+
+        schema = routes.dataset_schema()
+        self.assertEqual(schema["feature_columns"], FEATURE_COLUMNS)
+        self.assertEqual(schema["target_column"], TARGET_COLUMN)
+        self.assertEqual(sum(g["column_count"] for g in schema["groups"]), len(FEATURE_COLUMNS))
+        self.assertEqual(FEATURE_COLUMNS, [c for g in DATASET["feature_groups"] for c in g["columns"]])
+
+    def test_engineering_applies_the_configured_transforms_in_order(self):
+        from config.config import DATASET
+        from src.preprocessing.preprocessing import TRANSFORMS, engineer_features
+
+        expected = SAMPLE.copy()
+        for step in DATASET["transforms"]:
+            expected[step["column"]] = TRANSFORMS[step["op"]](expected[step["column"]], step.get("value"))
+        pd.testing.assert_frame_equal(engineer_features(SAMPLE), expected)
+
+    def test_startup_check_flags_a_feature_count_mismatch(self):
+        from unittest import mock
+
+        self.assertEqual(routes.model_feature_mismatches(), [])
+        with mock.patch.object(routes, "FEATURE_COLUMNS", FEATURE_COLUMNS[:-1]):
+            problems = routes.model_feature_mismatches()
+        self.assertTrue(any("federated model" in p and str(len(FEATURE_COLUMNS)) in p for p in problems), problems)
+
+    def test_api_refuses_to_start_on_a_mismatch(self):
+        import importlib
+        from unittest import mock
+
+        import src.api.main as main
+
+        with mock.patch.object(routes, "model_feature_mismatches", return_value=["federated model was fitted on 29 features"]):
+            with self.assertRaises(RuntimeError):
+                importlib.reload(main)
+        importlib.reload(main)
+
+
 if __name__ == "__main__":
     unittest.main()

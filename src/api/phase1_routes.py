@@ -26,7 +26,10 @@ sys.path.insert(
 )
 
 from config.config import (
+    DATASET,
+    DATASET_NAME,
     FEATURE_COLUMNS,
+    FEATURE_ROLES,
     TARGET_COLUMN,
     CLEANED_DATA_PATH,
     COMMON_TEST_PATH,
@@ -59,7 +62,17 @@ from src.utils.client_auth import CLIENT_KEYS_PATH
 from src.utils.logging_utils import model_version_for_event
 
 APP_VERSION = "1.0.0-phase1"
-DATASET_NAME = "Dataset 1 - PCA-based credit card fraud dataset"
+
+
+def _join(labels):
+    """"Time, V1–V28 and Amount"."""
+    return labels[0] if len(labels) == 1 else f"{', '.join(labels[:-1])} and {labels[-1]}"
+
+
+# Input features described from DATASET (config/config.py).
+FEATURE_LABELS = _join([group["label"] for group in DATASET["feature_groups"]])
+PLAIN_FEATURE_LABELS = [g["label"] for g in DATASET["feature_groups"] if not g["anonymised"]]
+ANONYMISED_FEATURE_LABELS = [g["label"] for g in DATASET["feature_groups"] if g["anonymised"]]
 FEDERATED_MODEL_PATH = os.path.join(MODELS_DIR, "federated_global_sgd.pkl")
 ISOLATION_FOREST_PATH = os.path.join(MODELS_DIR, "isolation_forest.pkl")
 ISOLATION_FOREST_PREDICTIONS = os.path.join(RESULTS_DIR, "isolation_forest_predictions.csv")
@@ -126,6 +139,24 @@ def _raw_dataset_summary():
 @router.get("/dataset/summary")
 def dataset_summary():
     return {"success": True, **_raw_dataset_summary()}
+
+
+@router.get("/dataset/schema")
+def dataset_schema():
+    """The input features as configured (DATASET in config/config.py), for the dashboard's descriptions."""
+    return {
+        "success": True,
+        "dataset": DATASET_NAME,
+        "target_column": TARGET_COLUMN,
+        "feature_count": len(FEATURE_COLUMNS),
+        "feature_columns": FEATURE_COLUMNS,
+        "feature_labels": FEATURE_LABELS,
+        "anonymised": bool(ANONYMISED_FEATURE_LABELS),
+        "anonymised_labels": ANONYMISED_FEATURE_LABELS,
+        "groups": [{key: group[key] for key in ("label", "role", "anonymised", "description")}
+                   | {"column_count": len(group["columns"])} for group in DATASET["feature_groups"]],
+        "transforms": DATASET["transforms"],
+    }
 
 
 @lru_cache(maxsize=1)
@@ -578,6 +609,37 @@ def active_anomaly_detector(bank=BANK_NAMES[0]):
     }
 
 
+def _input_width(artifact):
+    """Number of input features a saved model or scaler was fitted on (None if it does not record one)."""
+    if hasattr(artifact, "steps"):  # pipeline: the estimator at the end
+        artifact = artifact.steps[-1][1]
+    artifact = getattr(artifact, "model", artifact)  # autoencoder detector wraps its network
+    return getattr(artifact, "n_features_in_", None)
+
+
+def model_feature_mismatches():
+    """
+    Deployed model files whose number of input features differs from
+    FEATURE_COLUMNS (config/config.py). Files that do not exist are skipped;
+    their absence is reported elsewhere.
+    """
+    deployed = _deployment_pointer() or {}
+    files = [("federated model", FEDERATED_MODEL_PATH), ("shared scaler", SHARED_SCALER_PATH),
+             ("central Isolation Forest", ISOLATION_FOREST_PATH)]
+    files += [(f"local Isolation Forest ({bank})", entry.get("model"))
+              for bank, entry in (deployed.get("bank_models") or {}).items()]
+    if deployed.get("active") == "federated_ae":
+        files.append(("federated autoencoder", deployed.get("model")))
+    problems = []
+    for label, path in files:
+        if not path or not os.path.exists(path):
+            continue
+        width = _input_width(_load_artifact(path))
+        if width is not None and width != len(FEATURE_COLUMNS):
+            problems.append(f"{label} ({path}) was fitted on {width} features, the configuration defines {len(FEATURE_COLUMNS)}")
+    return problems
+
+
 def _detector_summary(detector):
     return {k: detector[k] for k in ("kind", "name", "training", "partition", "score", "threshold",
                                      "threshold_method", "alert_budget", "run_id", "post_hoc_design_change",
@@ -666,10 +728,12 @@ def explain_linear():
         "intercept": round(float(model.intercept_[0]), 6),
         "features": features,
         "caveat": (
-            "Time and Amount retain their original dataset meaning, while V1–V28 are anonymised "
-            "PCA-transformed features with limited business-level interpretability. The model can "
-            "therefore be explained in terms of feature influence and prediction contribution, but "
-            "most PCA features cannot be assigned direct business meaning."
+            f"{_join(PLAIN_FEATURE_LABELS)} retain their original dataset meaning, while "
+            f"{_join(ANONYMISED_FEATURE_LABELS)} are anonymised features with limited business-level "
+            "interpretability. The model can therefore be explained in terms of feature influence and "
+            "prediction contribution, but the anonymised features cannot be assigned direct business meaning."
+            if ANONYMISED_FEATURE_LABELS else
+            "Every input feature keeps its original dataset meaning."
         ),
     }
 
@@ -943,8 +1007,8 @@ def _validate_upload(df, mode):
         if raw_like:
             return (
                 f"This file looks like raw transaction data (columns such as {', '.join(map(str, raw_like[:5]))}). "
-                f"Raw transaction fields are not supported: the model only accepts {', '.join(FEATURE_COLUMNS[:1])}, "
-                f"V1–V28 and {FEATURE_COLUMNS[-1]}, the anonymised features of the public credit card fraud dataset. "
+                f"Raw transaction fields are not supported: the model only accepts {FEATURE_LABELS}, "
+                f"the input features of {DATASET_NAME}. "
                 f"Missing required columns: {missing_text}. {SCHEMA_HINT}"
             )
         return f"Missing required columns: {missing_text}. {TEMPLATE_HINT}"
@@ -1019,7 +1083,7 @@ async def predict_batch(
     bank: BankQuery = BANK_NAMES[0],
 ):
     """
-    Accepted columns: Time, V1-V28, Amount (required), plus optional
+    Accepted columns: FEATURE_COLUMNS (required), plus optional
     transaction_id (display/tracking only) and Class (labels).
     Only FEATURE_COLUMNS ever reach the models; any other column is ignored.
 
@@ -1206,8 +1270,9 @@ def predict_test_transaction(
         "success": True,
         "mode": "test_set_demonstration",
         "transaction_id": f"TEST-{index + 1:06d}",
-        "amount": float(row.iloc[0]["Amount"]),
-        "elapsed_seconds": float(row.iloc[0]["Time"]),
+        # Shown only when the configured dataset has time / amount columns.
+        "amount": float(row.iloc[0][FEATURE_ROLES["amount"]]) if "amount" in FEATURE_ROLES else None,
+        "elapsed_seconds": float(row.iloc[0][FEATURE_ROLES["time"]]) if "time" in FEATURE_ROLES else None,
         "actual_class": _label(actual),
         "predicted_class": _label(is_fraud),
         "prediction_correct": actual == int(is_fraud),
