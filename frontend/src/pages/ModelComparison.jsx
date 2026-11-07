@@ -18,9 +18,9 @@ function Badge({ tone, children }) {
 function fprCiBadge(ci) {
   if (!ci || !ci.seeds) return { text: "n/a", tone: "neutral" };
   if (ci.favours_local > 0) {
-    return { text: `Local significantly lower · ${ci.favours_local}/${ci.seeds} runs`, tone: ci.favours_local >= 2 ? "fail" : "warn" };
+    return { text: `Local FPR significantly lower · ${ci.favours_local}/${ci.seeds} runs`, tone: ci.favours_local >= 2 ? "fail" : "warn" };
   }
-  if (ci.favours_federated > 0) return { text: `Federated significantly lower · ${ci.favours_federated}/${ci.seeds} runs`, tone: "pass" };
+  if (ci.favours_federated > 0) return { text: `Federated FPR significantly lower · ${ci.favours_federated}/${ci.seeds} runs`, tone: "pass" };
   return { text: `Includes 0 (${ci.includes_zero}/${ci.seeds})`, tone: "neutral" };
 }
 
@@ -75,33 +75,42 @@ function ScenarioTable({ data }) {
   );
 }
 
-const BOOTSTRAP_METRICS = [["F1-score", "F1"], ["False Positive Rate", "FPR"], ["PR-AUC", "PR-AUC"]];
+const COMPARED_WITH = [["Centralized", "Federated SGD - Centralized SGD"], ["Local", "Federated SGD - Local SGD (pooled)"]];
 
-// One plain sentence per comparison, read from the per-run 95% CIs.
-function ciSentence(bootstrap, comparison) {
-  const parts = BOOTSTRAP_METRICS.map(([metric, name]) => {
-    const e = bootstrap[`${comparison} | ${metric}`];
-    if (!e) return `${name} not tested`;
-    if (!e.higher_seeds || !e.lower_seeds) {
-      // Older API without the direction: report the count only, never "no difference".
-      return e.excludes_zero
-        ? `${name} 95% CI excludes 0 in ${e.excludes_zero}/${e.seeds} runs`
-        : `${name} no significant difference (95% CI includes 0 in all ${e.seeds} runs)`;
-    }
-    const significant = [
-      e.higher_seeds.length > 0 && `Federated higher in run ${e.higher_seeds.join(", ")}`,
-      e.lower_seeds.length > 0 && `Federated lower in run ${e.lower_seeds.join(", ")}`,
-    ].filter(Boolean);
-    if (!significant.length) return `${name} no significant difference (95% CI includes 0 in all ${e.seeds} runs)`;
-    const rest = e.seeds - e.higher_seeds.length - e.lower_seeds.length;
-    return `${name} ${significant.join(", ")} (95% CI excludes 0), no significant difference in the other ${rest}`;
-  });
-  return `${parts.join("; ")}.`;
+function runCount(count, total) {
+  return count === 1 ? "one run only" : `${count}/${total} runs`;
 }
 
-function IidCard({ data, noniid }) {
+// One plain sentence for a metric across both comparisons, read from the
+// per-run 95% CIs (direction of Federated − other model).
+function metricSentence(bootstrap, metric, name) {
+  const tested = COMPARED_WITH
+    .map(([label, key]) => ({ label, e: bootstrap[`${key} | ${metric}`] }))
+    .filter((c) => c.e);
+  if (!tested.length) return "";
+  const runs = tested[0].e.seeds;
+  const who = (list) => (list.length === 2 ? "the comparison models" : list[0].label);
+  const versus = tested.length === 2 ? "either Centralized or Local" : tested[0].label;
+  const lower = tested.filter((c) => c.e.lower_seeds?.length > 0);
+  const higher = tested.filter((c) => c.e.higher_seeds?.length > 0);
+  const unknown = tested.some((c) => !c.e.lower_seeds && c.e.excludes_zero > 0);
+  if (unknown) return `Federated ${name} differs significantly from ${versus} in at least one run.`;
+  if (!lower.length && !higher.length) {
+    return tested.length === 1
+      ? `Federated and ${tested[0].label} ${name} do not differ significantly across the ${runs} runs.`
+      : `Federated ${name} is not significantly different from ${versus} across the ${runs} runs.`;
+  }
+  const parts = [
+    lower.length > 0 && `significantly lower than ${who(lower)} in ${runCount(Math.max(...lower.map((c) => c.e.lower_seeds.length)), runs)}`,
+    higher.length > 0 && `significantly higher than ${who(higher)} in ${runCount(Math.max(...higher.map((c) => c.e.higher_seeds.length)), runs)}`,
+  ].filter(Boolean);
+  return `Federated ${name} is ${parts.join(" and ")}; otherwise, differences are not significant.`;
+}
+
+const PR_AUC_NOTE = "PR-AUC is compared with Centralized only: the three separate local models have no single score to rank.";
+
+function IidCard({ data }) {
   const r = data.results.official;
-  const iidLocal = noniid?.scenarios.find((s) => s.key === "iid")?.official.local.f1;
   return (
     <>
       <div className="panel-head"><h3>IID Common-Test Comparison</h3><Badge tone="neutral">IID baseline</Badge></div>
@@ -110,20 +119,31 @@ function IidCard({ data, noniid }) {
       <div className="bank-stat"><span>Local models</span><strong>F1 {ms(r.local_pooled.f1)} · FP {num(r.local_pooled.fp_per_test_set.mean, 1)}</strong></div>
       <details className="card-details">
         <summary>Evaluation details</summary>
+        <h4>Evaluation setup</h4>
         <p className="muted">
-          All models are evaluated on the same held-out common test set ({data.seeds.length} runs; FP = false positives per
-          test set). Local values combine the three bank models, each evaluated on that common test set: F1 from their
-          summed counts, FP averaged per model
-          {iidLocal ? `. This differs from the scenario table above (local F1 ${ms(iidLocal)}), where each bank model is scored on its own test population` : ""}.
+          All models are evaluated on the same held-out common test set across {data.seeds.length} runs. Local results combine
+          the three bank-specific models evaluated on this shared test set. This differs from the scenario table above, where
+          each local model is evaluated on its own institutional test population.
         </p>
+        <h4>Statistical comparison</h4>
         <p className="muted">
-          <strong>vs Centralized:</strong> {ciSentence(data.bootstrap, "Federated SGD - Centralized SGD")}{" "}
-          <strong>vs Local:</strong> {ciSentence(data.bootstrap, "Federated SGD - Local SGD (pooled)")}{" "}
-          PR-AUC is not compared with Local because three separate local models have no single score to rank.
+          {metricSentence(data.bootstrap, "F1-score", "F1")}{" "}
+          {metricSentence(data.bootstrap, "False Positive Rate", "FPR")}{" "}
+          {metricSentence(data.bootstrap, "PR-AUC", "PR-AUC")}{" "}
+          <span className="info-hint" title={PR_AUC_NOTE} aria-label={PR_AUC_NOTE}>ⓘ</span>
         </p>
       </details>
     </>
   );
+}
+
+// Federated − Centralized PR-AUC CIs: which model is significantly higher, in how many runs.
+function prDifference(pr) {
+  const parts = [
+    pr.lower_seeds?.length > 0 && `Centralized PR-AUC significantly higher in ${pr.lower_seeds.length}/${pr.seeds} runs`,
+    pr.higher_seeds?.length > 0 && `Federated PR-AUC significantly higher in ${pr.higher_seeds.length}/${pr.seeds} runs`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : `No significant PR-AUC difference (${pr.seeds} runs)`;
 }
 
 function MlpCard({ data }) {
@@ -140,7 +160,7 @@ function MlpCard({ data }) {
         <span>PR-AUC</span>
         <span className="test-result">
           <strong className={prSignificant ? "text-fail" : ""}>Fed {num(r.federated.pr_auc.mean, 3)} · Centralized {num(r.centralized.pr_auc.mean, 3)}</strong>
-          {pr && <span className="field-hint">{pr.excludes_zero > 0 ? `Significant in ${pr.excludes_zero}/${pr.seeds} runs` : `No significant difference (${pr.seeds} runs)`}</span>}
+          {pr && <span className="field-hint">{prDifference(pr)}</span>}
         </span>
       </div>
     </>
@@ -167,7 +187,7 @@ export default function ModelComparison() {
       <Section section={sections.noniid} loading={loading} title="Scenario comparison">{(data) => <ScenarioTable data={data} />}</Section>
 
       <div className="grid cols-2 align-start">
-        <Section section={sections.iid} loading={loading} title="IID Common-Test Comparison">{(data) => <IidCard data={data} noniid={sections.noniid?.data} />}</Section>
+        <Section section={sections.iid} loading={loading} title="IID Common-Test Comparison">{(data) => <IidCard data={data} />}</Section>
         <Section section={sections.mlp} loading={loading} title="MLP Comparison">{(data) => <MlpCard data={data} />}</Section>
       </div>
 
