@@ -4,7 +4,9 @@
 
 export const FED_COLOR = "#2f5578";
 export const LOCAL_COLOR = "#c2620a";
-export const TARGET_COLOR = "#2b8a7e";
+// Opacity of chart rows other than the selected scenario: visibly secondary,
+// still readable.
+export const FADED = 0.55;
 
 const MINUS = "−";
 
@@ -33,7 +35,7 @@ export function ms(summary, digits = 3) {
 
 export function msPct(summary, digits = 1) {
   if (!summary || summary.mean === null || summary.mean === undefined) return "n/a";
-  return `${pct(summary.mean, digits)} ± ${Math.abs(summary.sd ?? 0).toFixed(digits)}`;
+  return `${pct(summary.mean, digits)} ± ${Math.abs(summary.sd ?? 0).toFixed(digits)}%`;
 }
 
 export function range(values, format) {

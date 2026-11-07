@@ -1,10 +1,11 @@
-import { FED_COLOR, LOCAL_COLOR, TARGET_COLOR, pct } from "../evaluationFormat";
+import { FADED, FED_COLOR, LOCAL_COLOR, pct } from "../evaluationFormat";
 
 // Diverging bars of the FPR reduction of Federated vs Local (mean over
-// seeds). Right of zero (blue): fewer false alarms than Local; left (orange):
-// more. The dashed line marks the reference reduction.
-export default function FprReductionBars({ rows, target, ariaLabel }) {
-  const extent = Math.max(target, ...rows.map((r) => Math.abs(r.value ?? 0))) + 10;
+// runs). Right of zero (blue): fewer false alarms than Local; left (orange):
+// more. With `highlight` (a row label) every row stays visible, the
+// highlighted one is emphasised and the others are faded.
+export default function FprReductionBars({ rows, highlight = null, ariaLabel }) {
+  const extent = Math.max(...rows.map((r) => Math.abs(r.value ?? 0))) + 10;
   const bound = Math.ceil(extent / 10) * 10;
   const width = 560;
   const rowHeight = 38;
@@ -24,20 +25,20 @@ export default function FprReductionBars({ rows, target, ariaLabel }) {
           <text x={x(t)} y={height - 6} textAnchor="middle" className="chart-tick">{pct(t, 0)}</text>
         </g>
       ))}
-      <line x1={x(target)} x2={x(target)} y1={top - 10} y2={height - 22} stroke={TARGET_COLOR} strokeWidth={2} strokeDasharray="5 4" />
-      <text x={x(target) + 4} y={top - 12} className="chart-target">{target}% reference</text>
       {rows.map((row, i) => {
         const y = top + i * rowHeight + rowHeight / 2;
         const v = row.value ?? 0;
         const x0 = x(Math.min(0, v));
+        const selected = highlight === row.label;
         return (
-          <g key={row.label}>
-            <text x={0} y={y + 4} className="chart-label">
+          <g key={row.label} opacity={highlight && !selected ? FADED : 1}>
+            {selected && <rect x={0} y={y - rowHeight / 2 + 2} width={width} height={rowHeight - 4} rx={4} className="chart-selected-row" />}
+            <text x={4} y={y + 4} className={`chart-label${selected ? " selected" : ""}`}>
               {row.label}
               {row.base && <tspan className="chart-tick"> (base)</tspan>}
             </text>
             <rect x={x0} y={y - 9} width={Math.abs(x(v) - x(0))} height={18} rx={3} fill={v < 0 ? LOCAL_COLOR : FED_COLOR} />
-            <text x={width - right + 10} y={y + 4} className="chart-value">{pct(row.value, 1)}</text>
+            <text x={width - right + 10} y={y + 4} className={`chart-value${selected ? " selected" : ""}`}>{pct(row.value, 1)}</text>
           </g>
         );
       })}

@@ -111,9 +111,21 @@ class FrontendWordingTests(unittest.TestCase):
 
     def test_overview_uses_operational_wording(self):
         overview = self.source("pages", "Overview.jsx")
-        self.assertIn("benchmark", overview)
-        self.assertIn("% reference", overview)
-        self.assertIn("% reference", self.source("components", "FprReductionBars.jsx"))
+        charts = self.source("components", "FprReductionBars.jsx") + self.source("components", "F1DotPlot.jsx")
+        # No research thresholds, seed lists or significance markers on the operational page.
+        for text in ("benchmark", "reference", "targets", "seeds.join(\", \")}" + ")", "significant", "simulated",
+                     "Primary evaluation", "Key takeaway"):
+            self.assertNotIn(text, overview, text)
+        for text in ("target", "significant", "*\" : \"\""):
+            self.assertNotIn(text, charts, text)
+        self.assertIn("Performance Summary", overview)
+        self.assertIn("highlight", charts)
+
+    def test_overview_security_row_shows_only_active_protections(self):
+        indicators = self.source("securityIndicators.js")
+        self.assertNotIn("secureAggregation", indicators)
+        self.assertIn("Update authentication enabled", indicators)
+        self.assertIn("Payload validation active", indicators)
 
     def test_metadata_section_is_closed_by_default(self):
         component = self.source("components", "ExperimentMetadata.jsx")

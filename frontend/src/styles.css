@@ -1164,10 +1164,15 @@ button.scenario-pill.active {
   font-variant-numeric: tabular-nums;
 }
 
-.eval-chart .chart-target {
-  font-size: 11px;
-  font-weight: 600;
-  fill: var(--pass);
+/* The scenario chosen in the Overview selector. */
+.eval-chart .chart-selected-row {
+  fill: #eef3f9;
+}
+
+.eval-chart .chart-label.selected,
+.eval-chart .chart-value.selected {
+  font-weight: 700;
+  fill: var(--navy);
 }
 
 .legend-dot {
@@ -1337,6 +1342,12 @@ tr.baseline-row td {
   margin: 4px 0 0;
   font-size: 11.5px;
   color: var(--text-muted);
+}
+
+.takeaway a,
+.takeaway a:visited {
+  color: var(--navy);
+  font-weight: 600;
 }
 
 .takeaway p {

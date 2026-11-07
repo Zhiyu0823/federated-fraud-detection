@@ -9,6 +9,7 @@ const TONE = {
   Disabled: "warn",
   Recorded: "pass",
   Present: "pass",
+  Available: "pass",
   Verified: "pass",
   Registered: "pass",
   Received: "pass",
