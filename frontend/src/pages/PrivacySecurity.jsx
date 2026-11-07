@@ -5,13 +5,46 @@ import StatusBadge from "../components/StatusBadge";
 import Section from "../components/Section";
 import { api } from "../services/api";
 import { useSections } from "../services/useSections";
+import { BANKS, num } from "../evaluationFormat";
 
 const LOADERS = {
   privacy: api.privacySummary,
   log: () => api.communicationLog(200),
   security: api.securityStatus,
   evidence: api.evaluationPrivacy,
+  dp: api.differentialPrivacy,
 };
+
+// F1 the dashboard treats as usable (its F1 benchmark), and the largest
+// budget counted as meaningful privacy.
+const USABLE_F1 = 0.6;
+const MEANINGFUL_EPSILON = 10;
+
+// Every value read from the DP evaluation run (/evaluation/dp).
+function DifferentialPrivacy({ data }) {
+  const points = data.points.filter((p) => p.epsilon !== null).sort((a, b) => a.epsilon - b.epsilon);
+  const reference = data.points.find((p) => p.epsilon === null);
+  const usable = points.find((p) => p.f1.mean >= USABLE_F1);
+  const strict = points.filter((p) => p.epsilon <= MEANINGFUL_EPSILON).map((p) => p.f1.mean);
+  return (
+    <>
+      <div className="bank-stat">
+        <span>Differential privacy</span>
+        <StatusBadge status="Evaluated, not enabled" />
+      </div>
+      <p className="muted">
+        Bank-level DP with {BANKS.length} institutions needs ε ≈ {usable ? usable.epsilon : "more than " + points.at(-1).epsilon} for
+        usable F1 (≥ {USABLE_F1.toFixed(2)}{usable ? `; ${num(usable.f1.mean)} at ε = ${usable.epsilon}` : ""}, against{" "}
+        {num(reference?.f1.mean)} without DP); meaningful privacy (ε ≤ {MEANINGFUL_EPSILON}) reduces F1 to{" "}
+        {num(Math.min(...strict))}–{num(Math.max(...strict))}. Record-level DP (DP-SGD) is future work.
+      </p>
+      <p className="muted chart-caption">
+        Run {data.run_id} · {data.scenario.toUpperCase()} partition · seeds {data.seeds.join(", ")} · δ = {data.delta} · clip
+        norm {data.clip_norm} · {data.rounds} rounds · privacy unit: {data.privacy_unit}.
+      </p>
+    </>
+  );
+}
 
 // Compact result badge, with the evidence file in smaller text below.
 function TestResultRow({ label, test }) {
@@ -173,7 +206,7 @@ function SecureCommunication({ security }) {
         </span>
       </div>
       <TestResultRow label="Wrong-key client test" test={security.client_authentication_test} />
-      <h3 style={{ marginTop: 18 }}>Future privacy enhancements</h3>
+      <h3 style={{ marginTop: 18 }}>Additional privacy measures</h3>
       <div className="bank-stat"><span>Secure aggregation</span><StatusBadge status={security.future_privacy_enhancements.secure_aggregation} /></div>
       <div className="bank-stat"><span>Differential privacy</span><StatusBadge status={security.future_privacy_enhancements.differential_privacy} /></div>
     </>
@@ -193,6 +226,7 @@ export default function PrivacySecurity() {
         <Section section={sections.security} loading={loading} title="Secure communication">{(data) => <SecureCommunication security={data} />}</Section>
       </div>
       <Section section={sections.evidence} loading={loading} title="Secure aggregation">{(data) => <SecureAggregation data={data} />}</Section>
+      <Section section={sections.dp} loading={loading} title="Differential privacy">{(data) => <DifferentialPrivacy data={data} />}</Section>
       <Section section={sections.evidence} loading={loading} title="Anomaly detector">{(data) => <AnomalyDetectorPrivacy data={data} />}</Section>
       <Section section={sections.evidence} loading={loading} title="Automated attack tests">{(data) => <AttackTests data={data} />}</Section>
       {sections.privacy?.data && !loading ? <PrivacyStatusCard privacy={sections.privacy.data} /> : (

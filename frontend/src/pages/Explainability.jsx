@@ -78,6 +78,16 @@ export default function Explainability() {
                     {showAll ? `Show top ${TOP_N} only` : `View all ${features.length} features`}
                   </button>
                 </div>
+                <div className="bank-stat">
+                  <span>Intercept</span>
+                  <strong className={data.intercept >= 0 ? "text-fail" : "text-pass"}>
+                    {data.intercept >= 0 ? "+" : "−"}{Math.abs(data.intercept).toFixed(4)}
+                  </strong>
+                </div>
+                <p className="muted chart-caption">
+                  Every feature is standardised, so a transaction with every feature at its training average has log-odds
+                  equal to the intercept; each coefficient then moves the score from there.
+                </p>
                 <div className="table-wrap">
                   <table>
                     <thead>

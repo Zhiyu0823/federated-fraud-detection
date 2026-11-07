@@ -38,6 +38,18 @@ function Item({ label, subtitle, children }) {
   );
 }
 
+// A non-feature row of the explanation table (intercept, remaining features).
+function ScoreRow({ label, value, advanced, note }) {
+  return (
+    <tr className="score-row">
+      <td>{label}</td>
+      {advanced && <td colSpan={3} className="muted">{note}</td>}
+      <td className={value > 0 ? "text-fail" : "text-pass"}>{formatSigned(value, 3)}</td>
+      <td>{value > 0 ? "Toward fraud" : "Toward legitimate"}</td>
+    </tr>
+  );
+}
+
 export default function TestTransactionDemo({ bank = "bank_a" }) {
   const [kind, setKind] = useState("random");
   const [state, setState] = useState({ loading: false, error: null, data: null });
@@ -152,14 +164,14 @@ export default function TestTransactionDemo({ bank = "bank_a" }) {
             </button>
           </div>
           <div className="table-wrap">
-            <table>
+            <table className="explanation-table">
               <thead>
                 <tr>
                   <th>Feature</th>
                   {showAdvanced && <th>Raw value</th>}
                   {showAdvanced && <th>Model input (scaled)</th>}
                   {showAdvanced && <th>Weight</th>}
-                  <th>Contribution</th>
+                  <th>Contribution (log-odds)</th>
                   <th>Direction</th>
                 </tr>
               </thead>
@@ -171,44 +183,35 @@ export default function TestTransactionDemo({ bank = "bank_a" }) {
                     {showAdvanced && <td>{f.model_input.toFixed(4)}</td>}
                     {showAdvanced && <td>{f.coefficient.toFixed(4)}</td>}
                     <td className={f.contribution > 0 ? "text-fail" : "text-pass"}>
-                      <strong>{formatSigned(f.contribution)}</strong>
+                      <strong>{formatSigned(f.contribution, 3)}</strong>
                     </td>
                     <td>{f.direction}</td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
-
-          <h4 className="subheading">How the score is built</h4>
-          <div className="table-wrap">
-            <table className="score-breakdown">
-              <tbody>
-                <tr><th scope="row">Intercept</th><td>{formatSigned(d.explanation.intercept)}</td></tr>
-                <tr>
-                  <th scope="row">Top {d.explanation.top_features.length} features (above)</th>
-                  <td>{formatSigned(d.explanation.top_features.reduce((sum, f) => sum + f.contribution, 0))}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Other {d.explanation.other_feature_count} features combined</th>
-                  <td>{formatSigned(d.explanation.other_features_contribution)}</td>
-                </tr>
-                <tr className="total-row"><th scope="row">Model score (log-odds)</th><td>{formatSigned(d.explanation.log_odds)}</td></tr>
-                {d.threshold_log_odds !== null && d.threshold_log_odds !== undefined && (
-                  <tr>
-                    <th scope="row">Decision threshold (log-odds)</th>
-                    <td>
-                      {formatSigned(d.threshold_log_odds)}{" "}
-                      <span className="muted">
-                        → score is {d.explanation.log_odds >= d.threshold_log_odds ? "at or above" : "below"} the threshold:{" "}
+                <ScoreRow label="Intercept" value={d.explanation.intercept} advanced={showAdvanced}
+                  note="model constant" />
+                <ScoreRow label={`Other ${d.explanation.other_feature_count} features (combined)`}
+                  value={d.explanation.other_features_contribution} advanced={showAdvanced} note="summed contributions" />
+                <tr className="total-row">
+                  <td>Total score (log-odds)</td>
+                  {showAdvanced && <td colSpan={3} />}
+                  <td><strong>{formatSigned(d.explanation.log_odds, 3)}</strong></td>
+                  <td>
+                    {d.threshold_log_odds !== null && d.threshold_log_odds !== undefined ? (
+                      <>
+                        Threshold {formatSigned(d.threshold_log_odds, 3)} log-odds: score is{" "}
+                        {d.explanation.log_odds >= d.threshold_log_odds ? "at or above" : "below"} it →{" "}
                         <strong>{d.predicted_class}</strong>
-                      </span>
-                    </td>
-                  </tr>
-                )}
+                      </>
+                    ) : d.predicted_class}
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
+          <p className="muted table-note">
+            Rows are rounded to 3 decimals; unrounded, the intercept and every feature&apos;s contribution sum exactly to the total score.
+          </p>
 
           <ul className="explanation-notes muted">
             <li>

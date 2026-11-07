@@ -452,10 +452,16 @@ def _paradigms(family_suffix, label):
         boot = pd.read_csv(boot_path)
         for _, r in boot[boot["Operating point"] == "official"].iterrows():
             key = f"{r['Comparison']} | {r['Metric']}"
-            entry = significance.setdefault(key, {"seeds": 0, "excludes_zero": 0, "observed": []})
+            entry = significance.setdefault(key, {"seeds": 0, "excludes_zero": 0, "observed": [],
+                                                  "higher_seeds": [], "lower_seeds": []})
             entry["seeds"] += 1
             entry["excludes_zero"] += int(str(r["CI excludes 0"]) == "True")
             entry["observed"].append(float(r["Observed difference"]))
+            # Direction of a significant difference (first model minus second).
+            if r["CI 2.5%"] > 0:
+                entry["higher_seeds"].append(seed)
+            elif r["CI 97.5%"] < 0:
+                entry["lower_seeds"].append(seed)
     for entry in significance.values():
         entry["observed"] = _ms(entry["observed"])
     return {"seeds": seeds, "results": out, "bootstrap": significance}
@@ -783,7 +789,7 @@ def privacy():
         "secure_aggregation": secure_aggregation_status()[0],
         "secure_aggregation_evidence": secure_aggregation_status()[1],
         "secure_aggregation_in_official_runs": False,
-        "differential_privacy": "Extension experiment" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Future work",
+        "differential_privacy": "Evaluated, not enabled" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Future work",
         "security_tests": security,
         "anomaly_detector": _anomaly_privacy(),
     })

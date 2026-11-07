@@ -729,7 +729,7 @@ def security_status():
         "future_privacy_enhancements": {
             "secure_aggregation": _secure_aggregation_status(),
             "differential_privacy": (
-                "Extension experiment" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Not implemented"
+                "Evaluated, not enabled" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Not implemented"
             ),
         },
     }

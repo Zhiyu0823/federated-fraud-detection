@@ -18,6 +18,7 @@ const TONE = {
   Rejected: "warn",
   "Implemented (opt-in)": "pass",
   "Extension experiment": "warn",
+  "Evaluated, not enabled": "neutral",
   "Test failed": "fail",
   "Future work": "neutral",
   "Not recorded": "warn",

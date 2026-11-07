@@ -13,6 +13,8 @@ import os
 import sys
 import unittest
 
+import joblib
+import numpy as np
 import pandas as pd
 from fastapi import UploadFile
 from fastapi.responses import JSONResponse
@@ -23,6 +25,11 @@ os.chdir(ROOT)
 
 from config.config import COMMON_TEST_PATH, FEATURE_COLUMNS, TARGET_COLUMN  # noqa: E402
 from src.api import phase1_routes as routes  # noqa: E402
+from src.preprocessing.preprocessing import load_scaler, transform  # noqa: E402
+
+# The exact files the API loads.
+FEDERATED_MODEL_PATH = routes.FEDERATED_MODEL_PATH
+SHARED_SCALER_PATH = routes.SHARED_SCALER_PATH
 
 SAMPLE = pd.read_csv(COMMON_TEST_PATH, nrows=8)
 
@@ -133,6 +140,30 @@ class TemplateTests(unittest.TestCase):
     def test_template_is_header_only(self):
         body = routes.predict_template(mode="prediction").body.decode()
         self.assertEqual(body.count("\n"), 1)
+
+
+class ExplanationTests(unittest.TestCase):
+    """The explanation rows (intercept, features) add up to the model's own score."""
+
+    def test_intercept_plus_all_contributions_is_the_decision_function(self):
+        model = joblib.load(FEDERATED_MODEL_PATH)
+        X, _ = transform(SAMPLE, load_scaler(SHARED_SCALER_PATH))
+        rebuilt = model.intercept_[0] + (X.astype(np.float64) * model.coef_.ravel()).sum(axis=1)
+        np.testing.assert_allclose(rebuilt, model.decision_function(X), rtol=0, atol=1e-6)
+
+    def test_demo_rows_sum_to_the_score_of_the_shown_transaction(self):
+        model = joblib.load(FEDERATED_MODEL_PATH)
+        test = pd.read_csv(COMMON_TEST_PATH)
+        for kind in ("fraud", "legitimate", "random"):
+            demo = routes.predict_test_transaction(kind=kind, bank="bank_a")
+            e = demo["explanation"]
+            self.assertEqual(e["intercept"], round(float(model.intercept_[0]), 6))
+            rows = e["intercept"] + sum(f["contribution"] for f in e["top_features"]) + e["other_features_contribution"]
+            self.assertAlmostEqual(rows, e["log_odds"], delta=1e-5)
+            row = test.iloc[[int(demo["transaction_id"].split("-")[1]) - 1]]
+            X, _ = transform(row, load_scaler(SHARED_SCALER_PATH))
+            self.assertAlmostEqual(e["log_odds"], float(model.decision_function(X)[0]), delta=1e-5)
+            self.assertEqual(len(e["top_features"]) + e["other_feature_count"], len(FEATURE_COLUMNS))
 
 
 if __name__ == "__main__":

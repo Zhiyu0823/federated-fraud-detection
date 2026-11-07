@@ -1287,22 +1287,16 @@ tr.baseline-row td {
   font-size: 13px;
 }
 
-.score-breakdown th {
-  text-transform: none;
-  letter-spacing: 0;
-  background: transparent;
-  color: var(--text);
-  font-weight: 500;
-  font-size: 13px;
-  cursor: default;
-}
-
-.score-breakdown td {
+.explanation-table td {
   font-variant-numeric: tabular-nums;
 }
 
-.score-breakdown tr.total-row th,
-.score-breakdown tr.total-row td {
+/* Separates the feature rows from the intercept and summary rows. */
+.explanation-table tr:not(.score-row) + tr.score-row td {
+  border-top: 2px solid var(--border);
+}
+
+.explanation-table tr.total-row td {
   font-weight: 700;
   border-top: 2px solid var(--border);
 }
