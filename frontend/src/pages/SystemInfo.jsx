@@ -58,6 +58,9 @@ export default function SystemInfo() {
               <div className="bank-stat"><span>Federated clients</span><strong>{data.number_of_federated_clients}</strong></div>
               <div className="bank-stat"><span>Current model version</span><strong>{data.current_model_version ?? "—"}</strong></div>
               <div className="bank-stat"><span>Model file last written</span><strong>{data.last_model_load ?? "—"}</strong></div>
+              {data.class_weight_method && (
+                <div className="bank-stat"><span>Class weighting method</span><strong><code>{data.class_weight_method}</code></strong></div>
+              )}
             </>
           )}
         </Section>

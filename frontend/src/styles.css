@@ -877,6 +877,53 @@ a.button-link:hover {
   margin: 16px 0 6px;
 }
 
+/* Compact 2 × 2 facts inside a collapsible section: secondary to the charts. */
+.protocol-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 14px 0 0;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.protocol-item {
+  padding: 10px 14px;
+  background: var(--bg);
+}
+
+.protocol-item dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.protocol-item dd {
+  margin: 3px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.protocol-item strong {
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.protocol-item span {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .protocol-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .test-result {
   display: flex;
   flex-direction: column;
@@ -1107,9 +1154,10 @@ button.scenario-pill:hover {
   border-color: var(--navy);
 }
 
+/* Keyboard focus only, and visibly different from the dark-filled selected pill. */
 button.scenario-pill:focus-visible {
-  outline: 3px solid var(--fed);
-  outline-offset: 2px;
+  outline: 1.5px dashed #6b7c90;
+  outline-offset: 3px;
 }
 
 button.scenario-pill.active {
@@ -1330,6 +1378,11 @@ tr.baseline-row td {
   flex-wrap: wrap;
   gap: 12px;
   font-size: 14px;
+}
+
+.info-hint {
+  cursor: help;
+  color: var(--text-muted);
 }
 
 .seed-selector {

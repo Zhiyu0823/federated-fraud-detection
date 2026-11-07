@@ -824,6 +824,8 @@ def system_info():
         "number_of_federated_clients": NUM_CLIENTS,
         "current_model_version": best,
         "last_model_load": model_last_loaded,
+        # Exact configuration identifier, for reproducibility (the Training page shows a readable name).
+        "class_weight_method": CLASS_WEIGHT_METHOD,
     }
 
 
