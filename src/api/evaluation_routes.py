@@ -684,6 +684,30 @@ ANOMALY_AE_ROOT = os.path.join(RESULTS_DIR, "anomaly_ae")
 ANOMALY_DETECTORS = ["Federated AE", "Local AE", "Central AE", "Central IF"]
 
 
+def _autoencoder_deployment_note(run_id, boot):
+    """
+    Whether this autoencoder run was deployed and which detector is deployed now,
+    both from models/anomaly/deployed_detector.json (the run's own record, or its
+    history entry once a later run replaced it); None when the pointer does not
+    mention the run. The reason is counted from the run's bootstrap.
+    """
+    from src.api.phase1_routes import _deployment_pointer
+
+    pointer = _deployment_pointer() or {}
+    earlier = pointer.get("previous_evaluation") or {}
+    if pointer.get("run_id") == run_id:
+        deployed = bool((pointer.get("decision") or {}).get("deploy_federated_ae"))
+    elif earlier.get("run_id") == run_id:
+        deployed = bool(earlier.get("deployed"))
+    else:
+        deployed = None
+    rule = boot[(boot["comparison"] == "Federated AE - Central IF") & (boot["metric"] == "PR-AUC")
+                & (boot["scenario"] != "iid")]
+    return {"autoencoder_deployed": deployed,
+            "pr_auc_significantly_lower": int((rule["CI 97.5%"] < 0).sum()), "non_iid_runs": int(len(rule)),
+            "deployed_kind": pointer.get("active"), "deployed_detector": pointer.get("detector")}
+
+
 @router.get("/anomaly")
 def anomaly_detection():
     """
@@ -742,8 +766,8 @@ def anomaly_detection():
     if curve_path and os.path.exists(curve_path):
         curve = pd.read_csv(curve_path).to_dict(orient="records")
     return _clean({
-        "success": True, "run_id": manifest["run_id"], "status": "Post-hoc design change",
-        "status_note": manifest["status"], "seeds": manifest["seeds"],
+        "success": True, "run_id": manifest["run_id"], "seeds": manifest["seeds"],
+        "deployment_note": _autoencoder_deployment_note(manifest["run_id"], boot),
         "alert_budget": manifest["configuration"]["target_flag_rate"],
         "labels": manifest["labels"], "decision": manifest["deployment_decision"],
         "integrity": manifest["integrity"], "active_detector": _detector_summary(detector),

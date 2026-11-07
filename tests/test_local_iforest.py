@@ -226,6 +226,26 @@ class DeployedDetectorTests(unittest.TestCase):
         self.assertEqual(self.pointer["run_id"], self.manifest["run_id"])
         self.assertEqual(self.pointer["active"] == "local_if", recomputed["deploy_local_if"])
 
+    def test_autoencoder_note_follows_the_deployment_pointer(self):
+        from src.api import evaluation_routes
+
+        note = evaluation_routes.anomaly_detection()["deployment_note"]
+        self.assertEqual(note["deployed_kind"], self.pointer["active"])
+        self.assertEqual(note["deployed_detector"], self.pointer["detector"])
+        self.assertEqual(note["autoencoder_deployed"], self.pointer["previous_evaluation"]["deployed"])
+        self.assertGreater(note["non_iid_runs"], 0)
+
+        changed = {**self.pointer, "active": "central_if", "detector": "Isolation Forest (central baseline)"}
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "deployed_detector.json")
+            with open(path, "w") as f:
+                json.dump(changed, f)
+            with mock.patch.object(routes, "DEPLOYED_DETECTOR_PATH", path):
+                self.assertEqual(evaluation_routes.anomaly_detection()["deployment_note"]["deployed_kind"], "central_if")
+            missing = os.path.join(folder, "absent.json")
+            with mock.patch.object(routes, "DEPLOYED_DETECTOR_PATH", missing):
+                self.assertIsNone(evaluation_routes.anomaly_detection()["deployment_note"]["autoencoder_deployed"])
+
     def test_protected_files_unchanged_and_classifier_reproducible(self):
         self.assertTrue(self.manifest["integrity"]["pass"], self.manifest["integrity"]["changed"])
         with open(os.path.join(latest_run_dir(), "reproducibility_check.json")) as f:

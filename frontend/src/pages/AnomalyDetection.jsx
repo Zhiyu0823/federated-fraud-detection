@@ -335,15 +335,35 @@ function ComparisonTable({ data, scenarioKey }) {
   );
 }
 
+const DEPLOYED_DETECTOR_TEXT = {
+  local_if: "the local Isolation Forest trained at each bank",
+  central_if: "the central Isolation Forest baseline",
+  federated_ae: "the federated autoencoder",
+};
+
+// Built from models/anomaly/deployed_detector.json via the API.
+function deploymentSentence(note) {
+  if (!note || note.autoencoder_deployed === null) return "The deployment status of the federated autoencoder is not recorded.";
+  const current = `The deployed detector is ${DEPLOYED_DETECTOR_TEXT[note.deployed_kind] ?? note.deployed_detector}.`;
+  if (note.autoencoder_deployed) {
+    return `A federated autoencoder was evaluated as an alternative anomaly detector and was deployed. ${current}`;
+  }
+  const reason = note.pr_auc_significantly_lower > 0
+    ? `because it ranked anomalies significantly worse than the Isolation Forest (pooled PR-AUC 95% CI below zero in ${note.pr_auc_significantly_lower}/${note.non_iid_runs} non-IID runs)`
+    : "because it did not meet its deployment rule";
+  return `A federated autoencoder was evaluated as an alternative anomaly detector and was not deployed, ${reason}. ${current}`;
+}
+
 function Decision({ data }) {
   const d = data.decision;
+  const deployed = data.deployment_note?.autoencoder_deployed;
   return (
     <div className="panel">
       <div className="panel-head">
         <h3>Deployment decision</h3>
         <div className="chip-row inline panel-head-actions">
-          <Badge tone={d.deploy_federated_ae ? "pass" : "neutral"}>
-            {d.deploy_federated_ae ? "Federated AE deployed" : "Federated AE not deployed"}
+          <Badge tone={deployed ? "pass" : "neutral"}>
+            {deployed ? "Federated AE deployed" : deployed === false ? "Federated AE not deployed" : "Deployment not recorded"}
           </Badge>
         </div>
       </div>
@@ -355,7 +375,7 @@ function Decision({ data }) {
         </div>
       ))}
       <p className="muted">
-        {data.status_note}. Classifier and Isolation Forest files unchanged:{" "}
+        {deploymentSentence(data.deployment_note)} Classifier and Isolation Forest files unchanged:{" "}
         {data.integrity.pass ? `yes (${data.integrity.protected_files} files checked)` : `NO - ${data.integrity.changed.join(", ")}`}.
       </p>
     </div>
@@ -518,7 +538,8 @@ export default function AnomalyDetection() {
             <h3>Earlier evaluation: federated autoencoder vs the central Isolation Forest</h3>
             <div className="chip-row">
               <Badge tone="neutral">
-                Evaluated alternative · {ev.decision.deploy_federated_ae ? "deployed" : "not deployed"}
+                Evaluated alternative ·{" "}
+                {{ true: "deployed", false: "not deployed" }[ev.deployment_note?.autoencoder_deployed] ?? "status not recorded"}
               </Badge>
               <Badge tone="neutral">5 scenarios · {ev.seeds.length} seeds · bootstrap 95% CI</Badge>
             </div>
