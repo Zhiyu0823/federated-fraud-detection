@@ -93,9 +93,6 @@ export const api = {
   securityStatus: () => request("/security/status"),
   trainingConfig: () => request("/training/config"),
   metrics: () => request("/model/metrics"),
-  scenarios: () => request("/scenarios"),
-  scenarioConvergence: () => request("/scenarios/convergence"),
-  scenarioDetail: (mode) => request(`/scenarios/${mode}`),
   // Evaluation pages: non-IID is the primary setting, IID the controlled baseline.
   evaluationNonIid: () => request("/evaluation/noniid"),
   evaluationIid: () => request("/evaluation/iid-paradigms"),

@@ -13,13 +13,13 @@ function fprPercent(summary) {
     : `${(summary.mean * 100).toFixed(3)}% ± ${(summary.sd * 100).toFixed(3)}`;
 }
 
-function PooledSummary({ scenario, targets }) {
+function PooledSummary({ scenario, targets, runs }) {
   const o = scenario.official;
   const m = scenario.matched;
   const rows = [
     ["Federated", o.federated, m.federated],
     ["Local (each bank on its own test set, counts summed)", o.local, m.local],
-    ["Centralized (context only)", o.centralized, m.centralized],
+    ["Centralized reference", o.centralized, m.centralized],
   ];
   const fprCi = ciLabel(o.ci_fpr);
   const f1Ci = ciLabel(o.ci_f1);
@@ -29,9 +29,9 @@ function PooledSummary({ scenario, targets }) {
     <>
       <div className="grid cols-3">
         <div className="panel headline-card">
-          <div className="headline-top"><span className="label">FPR reduction vs Local</span><span className={`badge ${fprCi.tone}`}>ΔFPR CI: {fprCi.text}</span></div>
+          <div className="headline-top"><span className="label">FPR change vs Local</span><span className={`badge ${fprCi.tone}`}>ΔFPR CI: {fprCi.text}</span></div>
           <div className="headline-value">{msPct(o.fpr_reduction)}</div>
-          <div className="hint">Official threshold · seeds {perSeed(o.fpr_reduction.per_seed)} · reference {targets.fpr_reduction_percent}%</div>
+          <div className="hint">At validation-selected threshold · Runs: {perSeed(o.fpr_reduction.per_seed)}</div>
         </div>
         <div className="panel headline-card">
           <div className="headline-top"><span className="label">F1 difference (Fed − Local)</span><span className={`badge ${f1Ci.tone}`}>ΔF1 CI: {f1Ci.text}</span></div>
@@ -39,14 +39,19 @@ function PooledSummary({ scenario, targets }) {
           <div className="hint">Federated {ms(o.federated.f1)} · Local {ms(o.local.f1)}</div>
         </div>
         <div className="panel headline-card">
-          <div className="headline-top"><span className="label">At matched recall {targets.matched_recall}</span><span className={`badge ${MATCHED_TONE[scenario.matched_badge]}`}>{scenario.matched_badge}</span></div>
+          <div className="headline-top"><span className="label">FPR change at matched recall</span><span className={`badge ${matchedCi.tone}`}>ΔFPR CI: {matchedCi.text}</span></div>
           <div className="headline-value">{msPct(m.fpr_reduction)}</div>
-          <div className="hint">Seeds {perSeed(m.fpr_reduction.per_seed)} · ΔFPR CI: {matchedCi.text}. {scenario.matched_badge_reason}</div>
+          <div className="hint">Validation recall {targets.matched_recall} · Runs: {perSeed(m.fpr_reduction.per_seed)}</div>
+          {scenario.matched_badge_reason && (
+            <div className="hint matched-reading">
+              <span className={`badge ${MATCHED_TONE[scenario.matched_badge]}`}>{scenario.matched_badge}</span> {scenario.matched_badge_reason}
+            </div>
+          )}
         </div>
       </div>
 
       <div className="panel">
-        <h3>Pooled results · {scenario.label}</h3>
+        <h3>Pooled model comparison · {scenario.label}</h3>
         <div className="table-scroll" role="region" aria-label={`Pooled results for ${scenario.label}`} tabIndex={0}>
           <table>
             <thead>
@@ -76,9 +81,8 @@ function PooledSummary({ scenario, targets }) {
           </table>
         </div>
         <p className="muted table-note">
-          Mean ± SD over seeds. Every model is scored on the same three bank test populations; Local = each bank's own model on its
-          own customers. Matched recall: each model at the threshold reaching recall {targets.matched_recall} on validation, so false
-          positives are compared at about the same detection rate.
+          Mean ± SD across {runs} runs. Local results pool each bank model on its own institutional test population. Matched-recall
+          results use thresholds targeting {targets.matched_recall} validation recall.
         </p>
       </div>
     </>
@@ -100,14 +104,12 @@ function Content({ data }) {
           </button>
         ))}
       </div>
-      <p className="muted scenario-description">
-        {scenario.split} · {scenario.description} Mean across seeds {data.seeds.join(", ")} (run {data.run_id}).
-      </p>
+      <p className="muted scenario-description">{scenario.split} · {scenario.description}</p>
 
-      <PooledSummary scenario={scenario} targets={data.targets} />
+      <PooledSummary scenario={scenario} targets={data.targets} runs={data.seeds.length} />
 
       <div className="panel">
-        <h3>Bank A / B / C · Local vs Federated</h3>
+        <h3>Institution-level comparison · Bank A / B / C</h3>
         <BankComparisonTable rows={bankRows} showScenario={false} detailed caption={`Bank-level results for ${scenario.label}`} />
         <p className="muted table-note">
           Each bank's test set holds few frauds, so bank-level FPR percentages swing widely (a bank with 0 local false positives has no
@@ -115,14 +117,13 @@ function Content({ data }) {
         </p>
       </div>
 
-      <div className="panel">
-        <h3>Seed variance</h3>
+      <details className="panel metadata-section">
+        <summary>Run variability</summary>
         <p className="muted table-note">
-          A seed changes the bank partition and the training order. Feature and Combined skew partitions are cut by Amount, so they are
-          identical across seeds and only training order varies: their SD understates how much results would vary with a different
-          partition.
+          Partitioning varies across runs for IID, Quantity and Label scenarios. Feature and Combined scenarios use fixed amount-based
+          partitions, so their run-to-run variation mainly reflects training order.
         </p>
-      </div>
+      </details>
     </>
   );
 }
@@ -130,7 +131,7 @@ function Content({ data }) {
 export default function ScenarioLocalFederated() {
   const { loading, sections } = useSections(LOADERS);
   return (
-    <Section section={sections.noniid} loading={loading} title="Local vs Federated by scenario" className="plain">
+    <Section section={sections.noniid} loading={loading} title="Scenario performance" className="plain">
       {(data) => <Content data={data} />}
     </Section>
   );

@@ -79,9 +79,9 @@ export function detectorLine(detector) {
 // Bootstrap evidence for Federated - Local: which side the 95% CI favours.
 export function ciLabel(ci) {
   if (!ci || !ci.seeds) return { text: "n/a", tone: "neutral" };
-  if (ci.favours_local > 0) return { text: `Favours local (${ci.favours_local}/${ci.seeds})`, tone: ci.favours_local >= 2 ? "fail" : "warn" };
-  if (ci.favours_federated > 0) return { text: `Favours federated (${ci.favours_federated}/${ci.seeds})`, tone: "pass" };
-  return { text: `Includes 0 (${ci.includes_zero}/${ci.seeds})`, tone: "neutral" };
+  if (ci.favours_local > 0) return { text: `Favours local · ${ci.favours_local}/${ci.seeds} runs`, tone: ci.favours_local >= 2 ? "fail" : "warn" };
+  if (ci.favours_federated > 0) return { text: `Favours federated · ${ci.favours_federated}/${ci.seeds} runs`, tone: "pass" };
+  return { text: `Includes 0 · ${ci.includes_zero}/${ci.seeds} runs`, tone: "neutral" };
 }
 
 export const VERDICT_TONE = {
@@ -89,7 +89,7 @@ export const VERDICT_TONE = {
   Gain: "pass",
   "Gain, more alarms": "warn",
   "Not significant": "neutral",
-  "No gain": "neutral",
+  "No material gain": "neutral",
 };
 
-export const MATCHED_TONE = { "CI includes 0": "neutral", "Trade-off": "warn", "Real cost": "fail" };
+export const MATCHED_TONE = { "No consistent difference": "neutral", "Detection–alert trade-off": "warn", "Higher FPR persists": "fail" };

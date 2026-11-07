@@ -2,8 +2,8 @@ import { VERDICT_TONE, bankName, msPct, num, signed } from "../evaluationFormat"
 
 // Bank-level Local vs Federated rows from /evaluation/noniid (each bank's
 // local model and the federated model on that bank's own test population;
-// values are means over seeds). `detailed` adds the F1 difference and the
-// FPR reductions at the official and matched-recall thresholds.
+// values are means over runs). `detailed` adds the F1 difference and the
+// FPR changes at the validation-selected and matched-recall thresholds.
 export default function BankComparisonTable({ rows, showScenario = true, detailed = false, caption }) {
   return (
     <div className="table-scroll" role="region" aria-label={caption ?? "Bank-level comparison"} tabIndex={0}>
@@ -15,9 +15,9 @@ export default function BankComparisonTable({ rows, showScenario = true, detaile
             <th>F1 local → fed</th>
             {detailed && <th>ΔF1</th>}
             <th>FP local → fed</th>
-            {detailed && <th>FPR reduction</th>}
+            {detailed && <th>FPR change</th>}
             {detailed && <th>At matched recall</th>}
-            <th>Verdict</th>
+            <th>Effect</th>
           </tr>
         </thead>
         <tbody>
@@ -28,7 +28,7 @@ export default function BankComparisonTable({ rows, showScenario = true, detaile
               <tr key={`${r.scenario.key}-${r.bank}`} className={showScenario && r.scenario.role === "baseline" ? "baseline-row" : ""}>
                 <th scope="row">
                   {showScenario ? `${r.scenario.label} · ${bankName(r.bank)}` : bankName(r.bank)}
-                  <div className="row-note">{r.profile?.description ?? ""}</div>
+                  {r.profile?.description && <div className="row-note">{r.profile.description}</div>}
                 </th>
                 <td>{num(o.test_frauds.mean, 0)}</td>
                 <td>{num(o.local_f1.mean, 2)} → {num(o.federated_f1.mean, 2)}</td>

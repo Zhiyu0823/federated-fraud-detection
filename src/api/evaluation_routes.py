@@ -192,14 +192,19 @@ def _bank_profiles(mode):
     overall_rate = sum(v["fraud_records"] for v in per_bank.values()) / total * 100
     medians = [v["amount"]["median"] for v in per_bank.values()]
     typical_median = float(np.median(medians))
+    shares = [v["records"] / total * 100 for v in per_bank.values()]
+    # "medium data share" only means something when another bank is small or large.
+    size_skew = any(s < 25 or s > 40 for s in shares)
     profiles = {}
     for bank, v in per_bank.items():
         share = v["records"] / total * 100
         words = []
         if share < 25:
-            words.append("small")
+            words.append("small data share")
         elif share > 40:
-            words.append("large")
+            words.append("large data share")
+        elif size_skew:
+            words.append("medium data share")
         median = v["amount"]["median"]
         if median < typical_median / 3:
             words.append("low-value")
@@ -210,7 +215,7 @@ def _bank_profiles(mode):
         elif v["fraud_rate_percent"] > overall_rate * 1.3:
             words.append("many frauds")
         profiles[bank] = {
-            "description": ", ".join(words) if words else "typical",
+            "description": ", ".join(words),
             "share_percent": share, "fraud_rate_percent": v["fraud_rate_percent"],
             "training_frauds": v["fraud_records"], "amount_median": median,
         }
@@ -281,7 +286,7 @@ def _bank_point(bank_rows, boot, bank, point):
     elif gain:
         verdict = "Gain"
     elif delta_f1["mean"] is not None and delta_f1["mean"] <= NO_GAIN_F1:
-        verdict = "No gain"
+        verdict = "No material gain"
     else:
         verdict = "Not significant"
 
@@ -296,26 +301,31 @@ def _bank_point(bank_rows, boot, bank, point):
 
 def _matched_badge(official, matched):
     """
-    Reading of the matched-recall result. Returns (badge, reason).
-      Real cost     Federated has more false alarms even at equal recall: every
-                    seed negative with a mean at or below -target, or the
-                    bootstrap favours Local in most seeds.
-      Trade-off     a significant official-threshold FPR cost that disappears
-                    at equal recall: the extra alarms come with extra detection.
-      CI includes 0 no consistent difference.
+    Reading of the matched-recall result. Returns (label, reason).
+      Higher FPR persists        Federated has more false alarms even at equal
+                                 recall: every run negative with a mean at or
+                                 below -target, or the bootstrap favours Local
+                                 in most runs.
+      Detection–alert trade-off  a significant FPR cost at the validation-
+                                 selected threshold that disappears at equal
+                                 recall: the extra alerts come with extra
+                                 detection.
+      No consistent difference   otherwise.
     """
     per_seed = [p["value"] for p in matched["fpr_reduction"]["per_seed"] if p["value"] is not None and np.isfinite(p["value"])]
     mean = matched["fpr_reduction"]["mean"]
     boot = matched["ci_fpr"]
+    persists = ("FPR remains higher even at matched recall, indicating that the additional false positives "
+                "are not explained only by higher recall.")
     if boot["favours_local"] >= CONSISTENT_SEEDS:
-        return "Real cost", f"Bootstrap: Federated FPR significantly higher in {boot['favours_local']}/{boot['seeds']} seeds at equal recall."
+        return "Higher FPR persists", persists
     if per_seed and all(v < 0 for v in per_seed) and mean <= -TARGET_FPR_REDUCTION_PERCENT:
-        return "Real cost", (f"More false alarms at equal recall in all {len(per_seed)} seeds; "
-                             f"per-seed bootstrap CIs include 0 in {boot['includes_zero']}/{boot['seeds']}.")
+        return "Higher FPR persists", persists
     if official["ci_fpr"]["favours_local"] >= 1 and boot["favours_local"] == 0:
-        return "Trade-off", ("Significant FPR cost at the official threshold, gone at equal recall: "
-                             "the extra alarms come with extra fraud detected.")
-    return "CI includes 0", f"Bootstrap CI includes 0 in {boot['includes_zero']}/{boot['seeds']} seeds."
+        return "Detection–alert trade-off", ("FPR is higher at the validation-selected threshold, while the difference "
+                                             "is near zero at matched recall. The additional alerts are accompanied by "
+                                             "higher fraud detection.")
+    return "No consistent difference", ""
 
 
 @router.get("/noniid")

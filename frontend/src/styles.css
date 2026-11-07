@@ -1202,6 +1202,14 @@ button.scenario-pill.active {
   line-height: 1.45;
 }
 
+.headline-card .matched-reading {
+  margin-top: 8px;
+}
+
+.headline-card .matched-reading .badge {
+  margin-right: 4px;
+}
+
 .eval-chart {
   width: 100%;
   height: auto;
