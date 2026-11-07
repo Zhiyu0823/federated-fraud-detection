@@ -526,6 +526,11 @@ def audit_log(limit: int = 200):
     return {"success": True, "events": events[:limit]}
 
 
+# Threshold rule of each evaluation protocol (the registry stores the protocol,
+# not the rule): v2 picks the F1-optimal log-odds threshold on validation.
+THRESHOLD_SELECTION_BY_PROTOCOL = {"v2": "F1-optimal on validation"}
+
+
 @router.get("/model-versions")
 def model_versions():
     if not os.path.exists(VERSION_INDEX_PATH):
@@ -551,7 +556,17 @@ def model_versions():
             "roc_auc": record.get("roc_auc"),
             "threshold": record["threshold"],
             "description": record.get("description", ""),
-            "status": "Final" if record["version"] == selected else "Candidate",
+            "status": "Active" if record["version"] == selected else "Candidate",
+            "configuration": {
+                "learning_rate": record.get("hyperparameters", {}).get("eta0"),
+                "regularisation": record.get("hyperparameters", {}).get("alpha"),
+                "loss": record.get("hyperparameters", {}).get("loss"),
+                "class_weight_method": record.get("class_weight_method"),
+                "checkpoint_selection": record.get("round_selection"),
+                "selected_round": record.get("selected_round"),
+                "evaluation_protocol": record.get("evaluation_protocol"),
+                "threshold_selection": THRESHOLD_SELECTION_BY_PROTOCOL.get(record.get("evaluation_protocol")),
+            },
         })
 
     return {"success": True, "selected_version": selected, "versions": versions}

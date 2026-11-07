@@ -1,7 +1,7 @@
 const TONE = {
   PASS: "pass",
   FAIL: "fail",
-  Final: "pass",
+  Active: "pass",
   Candidate: "neutral",
   Implemented: "pass",
   "Not implemented": "warn",
