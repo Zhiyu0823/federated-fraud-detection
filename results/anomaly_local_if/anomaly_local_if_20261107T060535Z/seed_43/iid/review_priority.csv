@@ -1,0 +1,17 @@
+seed,scenario,detector,operating point,bank,Critical rows,Critical frauds,Critical false alarms,High rows,High frauds,High false alarms,Medium rows,Medium frauds,Medium false alarms,Critical precision,Frauds missed by both
+43,iid,Local IF,default,bank_a,33,27,6,0,0,0,705,1,704,0.8181818181818182,4
+43,iid,Local IF,default,bank_b,27,24,3,0,0,0,691,2,689,0.8888888888888888,5
+43,iid,Local IF,default,bank_c,27,21,6,0,0,0,676,2,674,0.7777777777777778,9
+43,iid,Local IF,default,pooled,87,72,15,0,0,0,2072,5,2067,0.8275862068965517,18
+43,iid,Local IF,budget,bank_a,33,27,6,0,0,0,670,1,669,0.8181818181818182,4
+43,iid,Local IF,budget,bank_b,27,24,3,0,0,0,711,2,709,0.8888888888888888,5
+43,iid,Local IF,budget,bank_c,27,21,6,0,0,0,663,2,661,0.7777777777777778,9
+43,iid,Local IF,budget,pooled,87,72,15,0,0,0,2044,5,2039,0.8275862068965517,18
+43,iid,Central IF,default,bank_a,33,27,6,0,0,0,648,1,647,0.8181818181818182,4
+43,iid,Central IF,default,bank_b,27,24,3,0,0,0,700,2,698,0.8888888888888888,5
+43,iid,Central IF,default,bank_c,27,21,6,0,0,0,660,2,658,0.7777777777777778,9
+43,iid,Central IF,default,pooled,87,72,15,0,0,0,2008,5,2003,0.8275862068965517,18
+43,iid,Central IF,budget,bank_a,33,27,6,0,0,0,648,1,647,0.8181818181818182,4
+43,iid,Central IF,budget,bank_b,27,24,3,0,0,0,700,2,698,0.8888888888888888,5
+43,iid,Central IF,budget,bank_c,27,21,6,0,0,0,660,2,658,0.7777777777777778,9
+43,iid,Central IF,budget,pooled,87,72,15,0,0,0,2008,5,2003,0.8275862068965517,18

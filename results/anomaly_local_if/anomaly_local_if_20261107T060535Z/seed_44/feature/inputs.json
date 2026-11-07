@@ -1,0 +1,22 @@
+{
+  "seed": 44,
+  "scenario": "feature",
+  "mode": "non_iid_feature",
+  "local_models": {
+    "bank_a": "models/anomaly/local_if/feature/seed_44/bank_a_iforest.pkl",
+    "bank_b": "models/anomaly/local_if/feature/seed_44/bank_b_iforest.pkl",
+    "bank_c": "models/anomaly/local_if/feature/seed_44/bank_c_iforest.pkl"
+  },
+  "budget_cutoffs": {
+    "bank_a": 0.00822183244364159,
+    "bank_b": -0.003046840092848996,
+    "bank_c": 0.0014807661882597313,
+    "central_if": -3.885906620199019e-06
+  },
+  "central_if": "models\\isolation_forest.pkl",
+  "classifier": "models\\scenarios_multiseed\\seed_44\\non_iid_feature\\federated_global_sgd.pkl",
+  "classifier_scaler": "models\\scenarios_multiseed\\seed_44\\non_iid_feature\\shared_scaler.pkl",
+  "classifier_threshold_log_odds": 3.236631741434244,
+  "bank_test_dir": "data\\dataset1\\noniid_local_comparison\\seed_44\\non_iid_feature",
+  "labels_used_for": "final evaluation only"
+}

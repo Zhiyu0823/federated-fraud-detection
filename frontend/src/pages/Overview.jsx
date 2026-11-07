@@ -5,11 +5,14 @@ import FprReductionBars from "../components/FprReductionBars";
 import { api } from "../services/api";
 import { useSections } from "../services/useSections";
 import { ms, msPct, num, pct, perSeed, range } from "../evaluationFormat";
+import { securityIndicators } from "../securityIndicators";
 
 const LOADERS = {
   noniid: api.evaluationNonIid,
   active: api.activeModel,
   health: api.health,
+  security: api.securityStatus,
+  evidence: api.evaluationPrivacy,
 };
 
 // Rule constant (not a metric): mean PR-AUC within this of Centralized
@@ -38,10 +41,10 @@ function significantAll(ci) {
 }
 
 // Operational reading of the FPR result (no pass/fail wording).
-function reductionBadge(scenarios) {
-  if (scenarios.every((s) => s.meets_fpr_target)) return <Badge tone="pass">Consistent reduction</Badge>;
-  if (scenarios.some((s) => (s.official.fpr_reduction.mean ?? 0) > 0)) return <Badge tone="warn">Inconsistent</Badge>;
-  return <Badge tone="warn">No consistent reduction</Badge>;
+function reductionBadge(scenarios, reference) {
+  if (scenarios.every((s) => s.meets_fpr_target)) return <Badge tone="pass">At or above {reference}% reference</Badge>;
+  if (scenarios.some((s) => (s.official.fpr_reduction.mean ?? -Infinity) >= reference)) return <Badge tone="warn">Mixed against {reference}% reference</Badge>;
+  return <Badge tone="warn">Below {reference}% reference</Badge>;
 }
 
 function comparability(scenarios) {
@@ -63,11 +66,11 @@ function KpiCards({ scenarios, targets, single }) {
   return (
     <div className="grid cols-3">
       <Kpi label="Federated F1" value={s ? ms(s.official.federated.f1) : range(fedF1, f3)}
-        badge={f1Ok ? <Badge tone="pass">F1 ≥ {targets.f1.toFixed(2)}</Badge> : <Badge tone="warn">F1 below {targets.f1.toFixed(2)}</Badge>}>
+        badge={<Badge tone={f1Ok ? "pass" : "warn"}>{f1Ok ? "Above" : "Below"} {targets.f1.toFixed(2)} benchmark</Badge>}>
         Mean across 3 seeds · Local {s ? ms(s.official.local.f1) : range(localF1, f3)}
       </Kpi>
       <Kpi label="FPR reduction vs Local" value={s ? msPct(s.official.fpr_reduction) : range(scenarios.map((x) => x.official.fpr_reduction.mean), (v) => pct(v, 1))}
-        badge={reductionBadge(scenarios)}>
+        badge={reductionBadge(scenarios, targets.fpr_reduction_percent)}>
         Positive values = fewer false positives than local models{s ? ` · seeds ${perSeed(s.official.fpr_reduction.per_seed)}` : ""}
       </Kpi>
       <Kpi label="Federated vs Centralized" value={comparable ? "Comparable" : "Gap"}
@@ -140,6 +143,15 @@ export default function Overview() {
         </dl>
       </header>
 
+      {!loading && (
+        <div className="security-row" role="group" aria-label="Security status">
+          <span className="security-row-label">Security</span>
+          {securityIndicators(sections.security?.data, sections.evidence?.data).map((i) => (
+            <span key={i.key} className={`badge ${i.tone}`} title={i.detail}>{i.label}</span>
+          ))}
+        </div>
+      )}
+
       <div className="setting-banner">
         <strong>Primary evaluation: Non-IID · IID used as controlled baseline</strong>
         <span>Results are evaluated across quantity, label, feature and combined institutional heterogeneity.</span>
@@ -182,7 +194,6 @@ export default function Overview() {
               <FprReductionBars
                 rows={scenarios.map((s) => ({ label: label(s), value: s.official.fpr_reduction.mean }))}
                 target={noniid.targets.fpr_reduction_percent}
-                targetLabel={`Target reference: ${noniid.targets.fpr_reduction_percent}%`}
                 ariaLabel={`FPR reduction vs local by scenario: ${scenarios.map((s) => `${label(s)} ${pct(s.official.fpr_reduction.mean, 1)}`).join("; ")}`}
               />
               <p className="muted chart-caption">Bank-level and matched-recall analysis is available on the Scenarios page.</p>

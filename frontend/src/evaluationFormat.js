@@ -48,9 +48,20 @@ export function perSeed(perSeedList) {
   return perSeedList.map((p) => (p.value === null ? "n/a" : pct(p.value, 1))).join(" / ");
 }
 
+export const BANKS = ["bank_a", "bank_b", "bank_c"];
+
 export function bankName(id) {
   const match = /^bank_([a-z])$/i.exec(String(id));
   return match ? `Bank ${match[1].toUpperCase()}` : id;
+}
+
+// One line describing the anomaly detector that scored a bank's transactions.
+export function detectorLine(detector) {
+  if (!detector) return "—";
+  if (detector.kind === "local_if") {
+    return `Isolation Forest trained locally at ${bankName(detector.model_bank)}; no data or model shared`;
+  }
+  return `${detector.name} · ${detector.training}`;
 }
 
 // Bootstrap evidence for Federated - Local: which side the 95% CI favours.

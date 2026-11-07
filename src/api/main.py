@@ -23,6 +23,7 @@ sys.path.insert(
 )
 
 from config.config import (
+    BANK_NAMES,
     MODELS_DIR,
     RESULTS_DIR,
     SHARED_SCALER_PATH,
@@ -33,7 +34,7 @@ from src.api.schemas import TransactionInput
 
 app = FastAPI(title="Credit Card Fraud Detection API")
 
-from src.api.phase1_routes import router as phase1_router  # noqa: E402
+from src.api.phase1_routes import BankQuery, router as phase1_router  # noqa: E402
 
 app.include_router(phase1_router)
 
@@ -110,11 +111,13 @@ def _get_federated_threshold():
 def health():
     from src.api.phase1_routes import active_anomaly_detector
 
-    detector = active_anomaly_detector()
+    # One detector per bank when the local Isolation Forest is deployed.
+    detectors = [active_anomaly_detector(bank) for bank in BANK_NAMES]
+    detector = detectors[0]
     checks = {
         "federated_model": os.path.exists(FEDERATED_MODEL_PATH),
         "isolation_forest_model": os.path.exists(ISOLATION_FOREST_PATH),
-        "anomaly_detector_model": os.path.exists(detector["model"]),
+        "anomaly_detector_model": all(os.path.exists(d["model"]) for d in detectors),
         "shared_scaler": os.path.exists(SHARED_SCALER_PATH),
     }
 
@@ -193,10 +196,10 @@ def predict(transaction: TransactionInput):
 
 
 @app.post("/anomaly")
-def anomaly(transaction: TransactionInput):
+def anomaly(transaction: TransactionInput, bank: BankQuery = BANK_NAMES[0]):
     from src.api.phase1_routes import _detector_summary, active_anomaly_detector
 
-    detector = active_anomaly_detector()
+    detector = active_anomaly_detector(bank)
     row = pd.DataFrame([transaction.dict()])[FEATURE_COLUMNS]
 
     if detector["kind"] == "federated_ae":
@@ -204,7 +207,7 @@ def anomaly(transaction: TransactionInput):
         anomaly_score = float(model.score(row)[0])
         is_anomaly = anomaly_score > model.threshold
     else:
-        model = _load_model_safely(ISOLATION_FOREST_PATH, "Isolation Forest")
+        model = _load_model_safely(detector["model"], detector["name"])
         is_anomaly = model.predict(row)[0] == -1
         anomaly_score = float(-model.decision_function(row)[0])
 
@@ -212,6 +215,8 @@ def anomaly(transaction: TransactionInput):
         "success": True,
         "is_anomaly": bool(is_anomaly),
         "anomaly_score": round(anomaly_score, 6),
-        "model_version": "federated_autoencoder" if detector["kind"] == "federated_ae" else "isolation_forest",
+        "model_version": {"federated_ae": "federated_autoencoder", "local_if": "local_isolation_forest"}.get(
+            detector["kind"], "isolation_forest"),
+        "scored_as": bank,
         "detector": _detector_summary(detector),
     }

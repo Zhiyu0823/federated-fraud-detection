@@ -4,9 +4,16 @@ import MetricCard from "../components/MetricCard";
 import AnomalyScoreChart from "../components/AnomalyScoreChart";
 import StateView from "../components/StateView";
 import Section from "../components/Section";
+import BankSelector from "../components/BankSelector";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 import { bankName, ms, num } from "../evaluationFormat";
+
+const DETECTOR_BADGE = {
+  local_if: { tone: "pass", text: "Trained locally" },
+  federated_ae: { tone: "warn", text: "Post-hoc design change" },
+  central_if: { tone: "neutral", text: "Central baseline" },
+};
 
 const SCALES = [
   { key: "share", label: "% of class" },
@@ -67,13 +74,13 @@ function formatThreshold(value) {
 }
 
 function DetectorPanel({ detector }) {
-  const federated = detector.kind === "federated_ae";
+  const badge = DETECTOR_BADGE[detector.kind] ?? DETECTOR_BADGE.central_if;
   return (
     <div className="panel">
       <div className="panel-head">
-        <h3>{detector.name}</h3>
+        <h3>{detector.name}{detector.model_bank ? ` · ${bankName(detector.model_bank)}` : ""}</h3>
         <div className="chip-row inline panel-head-actions">
-          {federated ? <Badge tone="warn">Post-hoc design change</Badge> : <Badge tone="neutral">Central baseline</Badge>}
+          <Badge tone={badge.tone}>{badge.text}</Badge>
         </div>
       </div>
       <div className="bank-stat"><span>Training</span><strong>{detector.training}</strong></div>
@@ -84,6 +91,162 @@ function DetectorPanel({ detector }) {
         <div className="bank-stat"><span>Alert budget</span><strong>{(detector.alert_budget * 100).toFixed(2)}% of training transactions</strong></div>
       )}
     </div>
+  );
+}
+
+function percent(value, digits = 2) {
+  return value === null || value === undefined ? "—" : `${(value * 100).toFixed(digits)}%`;
+}
+
+// The deployed detector against the other Isolation Forest on this bank's test slice.
+function BankComparison({ data }) {
+  const rows = data.comparison;
+  if (!rows) return null;
+  return (
+    <div className="panel">
+      <h3>Compared with the central baseline · {bankName(data.detector.bank)}</h3>
+      <div className="table-scroll" role="region" aria-label="Detector comparison for this bank" tabIndex={0}>
+        <table>
+          <thead>
+            <tr><th>Detector</th><th>PR-AUC</th><th>ROC-AUC</th><th>Critical-tier precision</th><th>Flag rate</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.detector} className={r.role === "central baseline" ? "baseline-row" : ""}>
+                <th scope="row">{r.detector}<span className="muted"> · {r.role}</span></th>
+                <td>{num(r.pr_auc)}</td>
+                <td>{num(r.roc_auc)}</td>
+                <td>{num(r.critical_precision)}</td>
+                <td>{percent(r.flag_rate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted table-note">
+        Default cutoff of each detector on {data.rows_scope}. This slice holds {rows[0].frauds} known frauds, so these
+        bank-level figures are noisy; the comparison over every scenario and seed is below. Critical tier = flagged by
+        both the federated classifier and the anomaly detector.
+      </p>
+    </div>
+  );
+}
+
+const POINT_LABEL = { default: 'Default (contamination="auto")', budget: "Same alert budget" };
+const METRIC_LABEL = {
+  "Critical precision (default)": "Critical-tier precision (default)",
+  "Critical precision (budget)": "Critical-tier precision (same alert budget)",
+};
+
+function ciBadge(c) {
+  const tone = c.seeds_worse > 0 ? "fail" : c.seeds_better > 0 ? "pass" : "neutral";
+  const text = c.seeds_worse > 0 ? `Lower in ${c.seeds_worse}/${c.seeds} seeds`
+    : c.seeds_better > 0 ? `Higher in ${c.seeds_better}/${c.seeds} seeds` : `CI includes 0 (${c.seeds}/${c.seeds})`;
+  return <Badge tone={tone}>{text}</Badge>;
+}
+
+function LocalEvaluation({ data }) {
+  const [scenarioKey, setScenarioKey] = useState("combined");
+  const scenario = data.scenarios.find((s) => s.key === scenarioKey) ?? data.scenarios[0];
+  const d = data.decision;
+  return (
+    <>
+      <h3>Local vs central Isolation Forest</h3>
+      <div className="chip-row">
+        <Badge tone="neutral">5 scenarios · {data.seeds.length} seeds · bootstrap 95% CI</Badge>
+      </div>
+      <div className="panel">
+        <div className="panel-head">
+          <h3>Deployment decision</h3>
+          <div className="chip-row inline panel-head-actions">
+            <Badge tone={d.deploy_local_if ? "pass" : "neutral"}>
+              {d.deploy_local_if ? "Local Isolation Forest deployed" : "Central Isolation Forest kept (baseline)"}
+            </Badge>
+          </div>
+        </div>
+        <p className="muted">Rule fixed before any result: {d.rule}.</p>
+        {Object.entries(d.per_scenario).map(([key, v]) => (
+          <div className="bank-stat" key={key}>
+            <span>{key}</span>
+            <strong>{v.seeds_passing}/{v.seeds} seeds above the floor · CI lower bounds {Object.values(v.ci_lower_bounds).map((x) => num(x, 3)).join(" / ")}</strong>
+          </div>
+        ))}
+        <p className="muted">
+          Classifier, central Isolation Forest and autoencoder files unchanged:{" "}
+          {data.integrity.pass ? `yes (${data.integrity.protected_files} files checked)` : `NO - ${data.integrity.changed.join(", ")}`}.
+        </p>
+      </div>
+      <div className="chip-row" role="group" aria-label="Scenario">
+        {data.scenarios.map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            className={`chip${scenario.key === s.key ? " active" : ""}`}
+            aria-pressed={scenario.key === s.key}
+            onClick={() => setScenarioKey(s.key)}
+          >
+            {s.label}{s.role === "baseline" ? " (baseline)" : ""}
+          </button>
+        ))}
+      </div>
+      <div className="table-scroll" role="region" aria-label={`Local vs central Isolation Forest, ${scenario.label}`} tabIndex={0}>
+        <table>
+          <thead>
+            <tr>
+              <th>Operating point</th><th>Detector</th><th>PR-AUC</th><th>ROC-AUC</th>
+              <th>Critical-tier precision</th><th>Flag rate</th><th>Fraud recall</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scenario.points.flatMap((p) => p.detectors.map((det) => (
+              <tr key={`${p.point}-${det.detector}`} className={det.detector === "Central IF" ? "baseline-row" : ""}>
+                <td>{POINT_LABEL[p.point]}</td>
+                <th scope="row">{det.detector}{det.detector === "Central IF" && <span className="muted"> · baseline</span>}</th>
+                <td>{ms(det.pr_auc)}</td>
+                <td>{ms(det.roc_auc)}</td>
+                <td>{ms(det.critical_precision)}</td>
+                <td>{num(det.flag_rate.mean * 100, 2)}%</td>
+                <td>{ms(det.recall)}</td>
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+      <div className="panel">
+        <h3>Local IF − central IF (pooled)</h3>
+        {scenario.comparisons.map((c) => (
+          <div className="bank-stat" key={c.metric}>
+            <span>Δ {METRIC_LABEL[c.metric] ?? c.metric}</span>
+            <strong>{ms(c.observed)} {ciBadge(c)}</strong>
+          </div>
+        ))}
+      </div>
+      <h3>Per bank · default cutoff</h3>
+      <div className="table-scroll" role="region" aria-label={`Per-bank results, ${scenario.label}`} tabIndex={0}>
+        <table>
+          <thead>
+            <tr><th>Bank</th><th>Test frauds</th><th>Local IF PR-AUC</th><th>Central IF PR-AUC</th><th>Local IF flag rate</th><th>Local lower (CI &lt; 0)</th></tr>
+          </thead>
+          <tbody>
+            {scenario.banks.map((b) => (
+              <tr key={b.bank}>
+                <th scope="row">{bankName(b.bank)}</th>
+                <td>{num(b.test_frauds.mean, 1)}</td>
+                <td>{ms(b["Local IF"])}</td>
+                <td>{ms(b["Central IF"])}</td>
+                <td>{num(b.local_flag_rate.mean * 100, 2)}%</td>
+                <td>{b.seeds_local_lower}/{b.seeds} seeds</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted table-note">
+        Pooled over the bank test slices, mean ± SD over seeds {data.seeds.join(", ")}. Local IF: each bank&apos;s own model on its
+        own slice. Same alert budget: each detector flags {(data.alert_budget * 100).toFixed(2)}% of its own training transactions.
+        Δ rows: paired bootstrap 95% CI, stratified by bank. {data.bank_level_note} Labels are used only for this evaluation.
+      </p>
+    </>
   );
 }
 
@@ -180,7 +343,7 @@ function Decision({ data }) {
         <h3>Deployment decision</h3>
         <div className="chip-row inline panel-head-actions">
           <Badge tone={d.deploy_federated_ae ? "pass" : "neutral"}>
-            {d.deploy_federated_ae ? "Federated AE deployed" : "Central IF kept (baseline)"}
+            {d.deploy_federated_ae ? "Federated AE deployed" : "Federated AE not deployed"}
           </Badge>
         </div>
       </div>
@@ -199,8 +362,16 @@ function Decision({ data }) {
   );
 }
 
+const DESCRIPTION = {
+  local_if: "Each bank's own Isolation Forest, trained on that bank's data only, scores how unusual each of its transactions looks. No data or model is shared. An anomaly is a prompt to investigate, not a confirmed fraud case.",
+  federated_ae: "A federated autoencoder, trained across the banks without sharing transactions or labels, scores how unusual each transaction looks. An anomaly is a prompt to investigate, not a confirmed fraud case.",
+  central_if: "The central Isolation Forest baseline scores how unusual each transaction looks. An anomaly is a prompt to investigate, not a confirmed fraud case.",
+};
+
 export default function AnomalyDetection() {
-  const { data, error, loading } = useApi(api.anomalyScores);
+  const [bank, setBank] = useState("bank_a");
+  const { data, error, loading } = useApi(() => api.anomalyScores(bank), [bank]);
+  const localEvaluation = useApi(api.evaluationAnomalyLocal);
   const evaluation = useApi(api.evaluationAnomaly);
   const [threshold, setThreshold] = useState(null);
   const [scale, setScale] = useState("share");
@@ -224,18 +395,24 @@ export default function AnomalyDetection() {
   );
   const federated = detector?.kind === "federated_ae";
 
+  // The default threshold and score scale belong to the selected bank's detector.
+  function selectBank(next) {
+    setBank(next);
+    setThreshold(null);
+  }
+
   return (
     <div>
       <PageHeader
         title="Anomaly Detection"
-        description={federated
-          ? "A federated autoencoder, trained across the banks without sharing transactions or labels, scores how unusual each transaction looks. An anomaly is a prompt to investigate, not a confirmed fraud case."
-          : "The central Isolation Forest baseline scores how unusual each transaction looks. An anomaly is a prompt to investigate, not a confirmed fraud case."}
+        description={DESCRIPTION[detector?.kind] ?? DESCRIPTION.central_if}
       />
+      <BankSelector value={bank} onChange={selectBank} label="Institution" />
       <StateView loading={loading} error={error} empty={!data} emptyText="No anomaly results yet.">
         {data && stats && (
           <>
             {detector && <DetectorPanel detector={detector} />}
+            <BankComparison data={data} />
             <div className="panel">
               <h3>Anomaly threshold</h3>
               <input
@@ -285,7 +462,7 @@ export default function AnomalyDetection() {
             </div>
             <p className="muted">
               {federated ? "The autoencoder" : "The Isolation Forest"} is trained without labels; its threshold is set without labels too.
-              Known fraud labels are used only to evaluate how anomaly flags align with confirmed fraud (common test set).
+              Known fraud labels are used only to evaluate how anomaly flags align with confirmed fraud ({data.rows_scope ?? "the common test set"}).
             </p>
 
             <div className="panel">
@@ -327,14 +504,18 @@ export default function AnomalyDetection() {
         )}
       </StateView>
 
+      <Section section={localEvaluation} loading={localEvaluation.loading} title="Local vs central Isolation Forest">
+        {(ev) => <LocalEvaluation data={ev} />}
+      </Section>
+
       <Section
         section={evaluation}
         loading={evaluation.loading}
-        title="Federated autoencoder vs the central Isolation Forest"
+        title="Earlier evaluation: federated autoencoder vs the central Isolation Forest"
       >
         {(ev) => (
           <>
-            <h3>Federated autoencoder vs the central Isolation Forest</h3>
+            <h3>Earlier evaluation: federated autoencoder vs the central Isolation Forest</h3>
             <div className="chip-row">
               <Badge tone="warn">{ev.status}</Badge>
               <Badge tone="neutral">5 scenarios · {ev.seeds.length} seeds · bootstrap 95% CI</Badge>

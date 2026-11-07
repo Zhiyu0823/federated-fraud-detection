@@ -1,0 +1,8 @@
+seed,scenario,level,bank,comparison,metric,Observed difference,CI 2.5%,CI 97.5%,valid resamples
+44,quantity,pooled,pooled,Local IF - Central IF,PR-AUC,0.03302924212967216,0.017806762184490735,0.05736514952031777,2000
+44,quantity,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0011377139252432,-0.005731905940553617,0.006803630243037131,2000
+44,quantity,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+44,quantity,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+44,quantity,bank,bank_a,Local IF - Central IF,PR-AUC,0.050650347280437685,0.014548847277386,0.1292943288781103,2000
+44,quantity,bank,bank_b,Local IF - Central IF,PR-AUC,0.04674166186808948,0.014978354977853423,0.10349020913749507,2000
+44,quantity,bank,bank_c,Local IF - Central IF,PR-AUC,0.016877859430122016,0.0034501645187787837,0.05562686262728618,2000

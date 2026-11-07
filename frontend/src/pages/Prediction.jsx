@@ -4,8 +4,10 @@ import SortableTable from "../components/SortableTable";
 import StatusBadge from "../components/StatusBadge";
 import MetricCard from "../components/MetricCard";
 import TestTransactionDemo from "../components/TestTransactionDemo";
+import BankSelector from "../components/BankSelector";
 import { api } from "../services/api";
 import { OUTCOME_TONE, PRIORITY_TONE, formatProbability } from "../formatters";
+import { bankName, detectorLine } from "../evaluationFormat";
 
 const MAX_UPLOAD_MB = 200;
 
@@ -113,6 +115,7 @@ export default function Prediction() {
   const [download, setDownload] = useState({ loading: false, error: null });
   const [activeModel, setActiveModel] = useState({ data: null, error: null });
   const [detector, setDetector] = useState(null);
+  const [bank, setBank] = useState("bank_a");
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
 
@@ -121,8 +124,11 @@ export default function Prediction() {
       (data) => setActiveModel({ data, error: null }),
       (error) => setActiveModel({ data: null, error }),
     );
-    api.anomalyDetector().then(setDetector, () => setDetector(null));
   }, []);
+
+  useEffect(() => {
+    api.anomalyDetector(bank).then(setDetector, () => setDetector(null));
+  }, [bank]);
 
   useEffect(() => {
     if (!state.loading) return undefined;
@@ -134,14 +140,25 @@ export default function Prediction() {
   // Cancel an in-flight upload if the user leaves the page.
   useEffect(() => () => controllerRef.current?.abort(), []);
 
-  function switchMode(nextMode) {
-    if (nextMode === mode) return;
+  function clearResult() {
     controllerRef.current?.abort();
-    setMode(nextMode);
     setFilter("all");
     setScoredFile(null);
     setDownload({ loading: false, error: null });
     setState({ loading: false, error: null, result: null });
+  }
+
+  function switchMode(nextMode) {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    clearResult();
+  }
+
+  // Results belong to the institution that scored them.
+  function switchBank(nextBank) {
+    if (nextBank === bank) return;
+    setBank(nextBank);
+    clearResult();
   }
 
   async function score(fileToScore) {
@@ -157,7 +174,7 @@ export default function Prediction() {
     setDownload({ loading: false, error: null });
     setState({ loading: true, error: null, result: null });
     try {
-      const result = await api.predictBatch(fileToScore, mode, controller.signal);
+      const result = await api.predictBatch(fileToScore, mode, controller.signal, bank);
       setScoredFile(fileToScore);
       setState({ loading: false, error: null, result });
     } catch (error) {
@@ -189,7 +206,7 @@ export default function Prediction() {
     if (!scoredFile || !state.result) return;
     setDownload({ loading: true, error: null });
     try {
-      const blob = await api.predictBatchCsv(scoredFile, state.result.mode);
+      const blob = await api.predictBatchCsv(scoredFile, state.result.mode, state.result.scored_as);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -221,10 +238,11 @@ export default function Prediction() {
     <div>
       <PageHeader
         title="Fraud Prediction"
-        description={`Transactions are scored by the final federated model and by the ${detector?.kind === "federated_ae" ? "federated autoencoder" : "Isolation Forest (central baseline)"} anomaly detector.`}
+        description="Transactions are scored by the final federated model and by the anomaly detector of the institution selected below."
       />
 
       <div className="panel active-model">
+        <BankSelector value={bank} onChange={switchBank} />
         {activeModel.error ? (
           <div className="state error card-error">Could not load the active model: {activeModel.error.message}</div>
         ) : activeModel.data ? (
@@ -244,7 +262,7 @@ export default function Prediction() {
               <div>
                 <dt>Anomaly detector</dt>
                 <dd>
-                  {detector.name} · {detector.training}
+                  {detectorLine(detector)}
                   {detector.kind === "federated_ae" && ` · flags error > ${detector.threshold.toPrecision(4)} (alert budget ${(detector.alert_budget * 100).toFixed(2)}%) · post-hoc design change`}
                 </dd>
               </div>
@@ -271,7 +289,7 @@ export default function Prediction() {
       </div>
       <p className="muted mode-description">{modeInfo.description}</p>
 
-      {mode === "evaluation" && <TestTransactionDemo />}
+      {mode === "evaluation" && <TestTransactionDemo bank={bank} />}
 
       <form className="panel" onSubmit={handleSubmit}>
         <h3>Batch {mode === "evaluation" ? "evaluation" : "prediction"}</h3>
@@ -357,8 +375,12 @@ export default function Prediction() {
               </dd>
             </div>
             <div>
+              <dt>Scored as</dt>
+              <dd>{bankName(result.scored_as)}</dd>
+            </div>
+            <div>
               <dt>Anomaly detector</dt>
-              <dd>{result.anomaly_detector?.name ?? result.anomaly_detector}</dd>
+              <dd>{detectorLine(result.anomaly_detector)}</dd>
             </div>
           </dl>
           <p className="muted">

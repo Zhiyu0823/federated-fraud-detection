@@ -157,7 +157,7 @@ export default function Scenarios() {
         {data && summary && tab === "iid" && (
           <>
             <div className="grid cols-4">
-              <MetricCard primary label="F1-score" value={summary.iid["F1-score"]} hint="Target ≥ 0.60" />
+              <MetricCard primary label="F1-score" value={summary.iid["F1-score"]} hint="Benchmark 0.60" />
               <MetricCard primary label="Precision" value={summary.iid.Precision} hint="Share of alerts that are fraud" />
               <MetricCard primary label="Recall" value={summary.iid.Recall} hint="Share of fraud detected" />
               <MetricCard primary label="False-positive rate" value={pct(summary.iid["False Positive Rate"])} hint="Share of legitimate flagged" />

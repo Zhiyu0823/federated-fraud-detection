@@ -1,0 +1,106 @@
+seed,scenario,level,bank,comparison,metric,Observed difference,CI 2.5%,CI 97.5%,valid resamples
+42,iid,pooled,pooled,Local IF - Central IF,PR-AUC,0.0508482135931632,0.0303253003192673,0.0883709056754143,2000
+42,iid,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0022925223598969,-0.001943792550223,0.0065811516890491,2000
+42,iid,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+42,iid,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+42,iid,bank,bank_a,Local IF - Central IF,PR-AUC,0.0319747490581725,0.012300340901,0.0725081871454645,2000
+42,iid,bank,bank_b,Local IF - Central IF,PR-AUC,0.088842107404023,0.0460161019599448,0.1624823977499435,2000
+42,iid,bank,bank_c,Local IF - Central IF,PR-AUC,0.0574488744032409,0.0144824167542274,0.1361728810033016,2000
+42,quantity,pooled,pooled,Local IF - Central IF,PR-AUC,0.0326843606033602,0.0205662303156224,0.0511443723796667,2000
+42,quantity,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0014154997031686,-0.003252680550266,0.0063967030760843,2000
+42,quantity,pooled,pooled,Local IF - Central IF,Critical precision (default),-0.0020048115477144,-0.0072195785256443,0.0,2000
+42,quantity,pooled,pooled,Local IF - Central IF,Critical precision (budget),-0.0020048115477144,-0.0072195785256443,0.0,2000
+42,quantity,bank,bank_a,Local IF - Central IF,PR-AUC,0.0407143409862511,0.0081152753928777,0.139321950849695,2000
+42,quantity,bank,bank_b,Local IF - Central IF,PR-AUC,0.0369278359601678,0.0197076935685655,0.0671852788410282,2000
+42,quantity,bank,bank_c,Local IF - Central IF,PR-AUC,0.0276641630214474,-0.0006111278840212,0.0597915650839786,2000
+42,label,pooled,pooled,Local IF - Central IF,PR-AUC,0.04310232998755,0.0252917092361099,0.0741851184926327,2000
+42,label,pooled,pooled,Local IF - Central IF,ROC-AUC,-0.0012023757651884,-0.0074920745841149,0.0041435512720027,2000
+42,label,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+42,label,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+42,label,bank,bank_a,Local IF - Central IF,PR-AUC,0.0056074668669489,0.0008251065831094,0.0252576450615564,2000
+42,label,bank,bank_b,Local IF - Central IF,PR-AUC,0.0255529798826053,0.01032082982144,0.0651588788776644,2000
+42,label,bank,bank_c,Local IF - Central IF,PR-AUC,0.0982056008398297,0.0556330447339163,0.1593853546597818,2000
+42,feature,pooled,pooled,Local IF - Central IF,PR-AUC,0.024608180661575,0.0129569282094771,0.0421153304697555,2000
+42,feature,pooled,pooled,Local IF - Central IF,ROC-AUC,-0.0118033871283917,-0.0251303925296132,-0.0010873747564764,2000
+42,feature,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+42,feature,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+42,feature,bank,bank_a,Local IF - Central IF,PR-AUC,0.0374541636317748,0.0110777535361364,0.0671342989707958,2000
+42,feature,bank,bank_b,Local IF - Central IF,PR-AUC,0.1392959168249291,-0.0281739303483948,0.3280939330666746,2000
+42,feature,bank,bank_c,Local IF - Central IF,PR-AUC,0.021188312525682,0.010268414599206,0.0406518716757519,2000
+42,combined,pooled,pooled,Local IF - Central IF,PR-AUC,0.0426533957636601,0.0262013991051908,0.0663521920326681,2000
+42,combined,pooled,pooled,Local IF - Central IF,ROC-AUC,-0.0041950297713888,-0.018846157798641,0.0088635513123333,2000
+42,combined,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+42,combined,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+42,combined,bank,bank_a,Local IF - Central IF,PR-AUC,0.0207181619533182,0.0025614020125223,0.0881052873710485,2000
+42,combined,bank,bank_b,Local IF - Central IF,PR-AUC,0.0653757298436145,0.0273966558687505,0.1142358170404493,2000
+42,combined,bank,bank_c,Local IF - Central IF,PR-AUC,0.0513010200276399,0.0323000005478529,0.0862793053748033,2000
+43,iid,pooled,pooled,Local IF - Central IF,PR-AUC,0.0286414839979419,0.0141630293854548,0.0585308006775252,2000
+43,iid,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0005585445140096,-0.0047886986886453,0.0050493232012383,2000
+43,iid,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+43,iid,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+43,iid,bank,bank_a,Local IF - Central IF,PR-AUC,0.0329207713771401,0.0079426856228662,0.0888774601769854,2000
+43,iid,bank,bank_b,Local IF - Central IF,PR-AUC,0.0278916899666809,0.007426723964372,0.073664207736996,2000
+43,iid,bank,bank_c,Local IF - Central IF,PR-AUC,0.0315245277284742,0.0014166755133196,0.0610611813377274,2000
+43,quantity,pooled,pooled,Local IF - Central IF,PR-AUC,0.0155937142341897,0.0078909578277657,0.0291331626556788,2000
+43,quantity,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0029144280446575,-0.0027837716850698,0.0081923635138175,2000
+43,quantity,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0093207354443309,0.0,0.0324999999999999,2000
+43,quantity,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0073614877954281,-0.0052601574683614,0.0305736130745928,2000
+43,quantity,bank,bank_a,Local IF - Central IF,PR-AUC,0.0238601043878484,-0.0078698162717375,0.0793388709981596,2000
+43,quantity,bank,bank_b,Local IF - Central IF,PR-AUC,0.0178140359633948,0.0085589739485587,0.0364966106660743,2000
+43,quantity,bank,bank_c,Local IF - Central IF,PR-AUC,0.005598845325209,-0.0183768197895225,0.0424078842103765,2000
+43,label,pooled,pooled,Local IF - Central IF,PR-AUC,0.0331153150439918,0.0199017733865597,0.0584776359036814,2000
+43,label,pooled,pooled,Local IF - Central IF,ROC-AUC,-0.0039679700920408,-0.0111243518212409,0.0016312614010884,2000
+43,label,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+43,label,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+43,label,bank,bank_a,Local IF - Central IF,PR-AUC,0.0186295966288419,-0.0002428344886202,0.1085796699818783,2000
+43,label,bank,bank_b,Local IF - Central IF,PR-AUC,0.0439752324771422,0.0136113774511602,0.1082938905668026,2000
+43,label,bank,bank_c,Local IF - Central IF,PR-AUC,0.073514464750409,0.0424785388125836,0.1312662999770225,2000
+43,feature,pooled,pooled,Local IF - Central IF,PR-AUC,0.0364051309234741,0.0191740145871078,0.0688543489769031,2000
+43,feature,pooled,pooled,Local IF - Central IF,ROC-AUC,-0.0172938834173038,-0.0323874055625759,-0.0044477653528004,2000
+43,feature,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+43,feature,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+43,feature,bank,bank_a,Local IF - Central IF,PR-AUC,0.0559216119395684,0.0169997635111424,0.096345881435769,2000
+43,feature,bank,bank_b,Local IF - Central IF,PR-AUC,0.1696435444224703,0.0080682025459364,0.3684229212106449,2000
+43,feature,bank,bank_c,Local IF - Central IF,PR-AUC,0.0222113829782832,0.0105551767681627,0.045044764184255,2000
+43,combined,pooled,pooled,Local IF - Central IF,PR-AUC,0.0375778207597313,0.0184421500868739,0.0704675189888386,2000
+43,combined,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0015749245844129,-0.0141763715016824,0.0171804354158624,2000
+43,combined,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+43,combined,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+43,combined,bank,bank_a,Local IF - Central IF,PR-AUC,0.0086319027522932,-1.388613164062454e-06,0.0587654172843997,2000
+43,combined,bank,bank_b,Local IF - Central IF,PR-AUC,0.0486423620758847,0.0086511089495537,0.0916899491187546,2000
+43,combined,bank,bank_c,Local IF - Central IF,PR-AUC,0.0464844450041371,0.0250467397636502,0.0879486574850848,2000
+44,iid,pooled,pooled,Local IF - Central IF,PR-AUC,0.0408333654771466,0.021767737869262,0.0750218021530248,2000
+44,iid,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0042866340446444,-0.0025939564694565,0.0104758087562843,2000
+44,iid,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+44,iid,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+44,iid,bank,bank_a,Local IF - Central IF,PR-AUC,0.0457914279698472,0.0157415631800651,0.1023033025743439,2000
+44,iid,bank,bank_b,Local IF - Central IF,PR-AUC,0.0168103057963216,0.0045470743513855,0.0432905522909879,2000
+44,iid,bank,bank_c,Local IF - Central IF,PR-AUC,0.0903691518099411,0.0285166644779394,0.1875103879811571,2000
+44,quantity,pooled,pooled,Local IF - Central IF,PR-AUC,0.0330292421296721,0.0178067621844907,0.0573651495203177,2000
+44,quantity,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0011377139252432,-0.0057319059405536,0.0068036302430371,2000
+44,quantity,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+44,quantity,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+44,quantity,bank,bank_a,Local IF - Central IF,PR-AUC,0.0506503472804376,0.014548847277386,0.1292943288781103,2000
+44,quantity,bank,bank_b,Local IF - Central IF,PR-AUC,0.0467416618680894,0.0149783549778534,0.103490209137495,2000
+44,quantity,bank,bank_c,Local IF - Central IF,PR-AUC,0.016877859430122,0.0034501645187787,0.0556268626272861,2000
+44,label,pooled,pooled,Local IF - Central IF,PR-AUC,0.0554877846245376,0.031613168196935,0.0936503766819638,2000
+44,label,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0005460952517213,-0.003357707950089,0.0035321060119462,2000
+44,label,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+44,label,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+44,label,bank,bank_a,Local IF - Central IF,PR-AUC,0.028962141851634,0.0014926747847565,0.160182865505869,2000
+44,label,bank,bank_b,Local IF - Central IF,PR-AUC,0.0726549824802724,0.0331196747814463,0.1420532035380275,2000
+44,label,bank,bank_c,Local IF - Central IF,PR-AUC,0.0563124076534307,0.0214436632651986,0.0896902937287818,2000
+44,feature,pooled,pooled,Local IF - Central IF,PR-AUC,0.0449714383797283,0.0237681970616803,0.0821754819852097,2000
+44,feature,pooled,pooled,Local IF - Central IF,ROC-AUC,-0.0139660283787436,-0.0269812889540459,-0.0032494616980878,2000
+44,feature,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+44,feature,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+44,feature,bank,bank_a,Local IF - Central IF,PR-AUC,0.0431290868901931,0.0095487523800932,0.0768490196778057,2000
+44,feature,bank,bank_b,Local IF - Central IF,PR-AUC,0.1401808988134085,-0.0118608177507325,0.3151007833629782,2000
+44,feature,bank,bank_c,Local IF - Central IF,PR-AUC,0.0456020759037844,0.0212152923748004,0.1024524018190442,2000
+44,combined,pooled,pooled,Local IF - Central IF,PR-AUC,0.0524849246072584,0.0278040339260415,0.0952456855072642,2000
+44,combined,pooled,pooled,Local IF - Central IF,ROC-AUC,0.0056584684248618,-0.0109508487017911,0.0230188340159726,2000
+44,combined,pooled,pooled,Local IF - Central IF,Critical precision (default),0.0,0.0,0.0,2000
+44,combined,pooled,pooled,Local IF - Central IF,Critical precision (budget),0.0,0.0,0.0,2000
+44,combined,bank,bank_a,Local IF - Central IF,PR-AUC,0.0328552646561959,0.003598248602415,0.1405735218603338,2000
+44,combined,bank,bank_b,Local IF - Central IF,PR-AUC,0.0472825290705708,0.0148571702795149,0.0877194898869341,2000
+44,combined,bank,bank_c,Local IF - Central IF,PR-AUC,0.0528967306182821,0.0269038075764067,0.1062361406913294,2000

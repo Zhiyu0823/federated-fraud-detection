@@ -243,6 +243,37 @@ button.button-outline {
   font-weight: 600;
 }
 
+.bank-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+}
+
+.bank-selector-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.security-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.security-row-label {
+  margin-right: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
 .status-row {
   display: flex;
   gap: 8px;
@@ -823,6 +854,16 @@ a.button-link:hover {
   gap: 6px;
 }
 
+.metadata-section summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--navy);
+}
+
+.metadata-section h4 {
+  margin: 16px 0 6px;
+}
+
 .test-result {
   display: flex;
   flex-direction: column;
@@ -1073,16 +1114,14 @@ button.scenario-pill.active {
   margin: 0 0 16px;
 }
 
-.headline-card .headline-top,
-.objective-card .headline-top {
+.headline-card .headline-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
 
-.headline-card .label,
-.objective-card .label {
+.headline-card .label {
   font-size: 12.5px;
   color: var(--text-muted);
   font-weight: 600;
@@ -1100,21 +1139,6 @@ button.scenario-pill.active {
   font-size: 12.5px;
   color: var(--text-muted);
   line-height: 1.45;
-}
-
-.objective-card p {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--text);
-  line-height: 1.5;
-}
-
-.objective-grid {
-  margin-bottom: 0;
-}
-
-.objective-note {
-  margin: -4px 0 18px;
 }
 
 .eval-chart {

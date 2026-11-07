@@ -2,8 +2,8 @@ import { FED_COLOR, LOCAL_COLOR, TARGET_COLOR, pct } from "../evaluationFormat";
 
 // Diverging bars of the FPR reduction of Federated vs Local (mean over
 // seeds). Right of zero (blue): fewer false alarms than Local; left (orange):
-// more. The dashed line marks the predefined target.
-export default function FprReductionBars({ rows, target, targetLabel, ariaLabel }) {
+// more. The dashed line marks the reference reduction.
+export default function FprReductionBars({ rows, target, ariaLabel }) {
   const extent = Math.max(target, ...rows.map((r) => Math.abs(r.value ?? 0))) + 10;
   const bound = Math.ceil(extent / 10) * 10;
   const width = 560;
@@ -25,7 +25,7 @@ export default function FprReductionBars({ rows, target, targetLabel, ariaLabel 
         </g>
       ))}
       <line x1={x(target)} x2={x(target)} y1={top - 10} y2={height - 22} stroke={TARGET_COLOR} strokeWidth={2} strokeDasharray="5 4" />
-      <text x={x(target) + 4} y={top - 12} className="chart-target">{targetLabel ?? `Target ≥ ${target}%`}</text>
+      <text x={x(target) + 4} y={top - 12} className="chart-target">{target}% reference</text>
       {rows.map((row, i) => {
         const y = top + i * rowHeight + rowHeight / 2;
         const v = row.value ?? 0;

@@ -1,0 +1,30 @@
+{
+  "started": "2026-11-07T06:17:58.518832+00:00",
+  "finished": "2026-11-07T06:20:03.281686+00:00",
+  "method": "official pipeline rerun into a scratch output folder (registry and official results not written)",
+  "command": "-m scripts.run_all_experiments --output-root C:\\Users\\User\\AppData\\Local\\Temp\\classifier_repro_xgy3schn --skip-splits --skip-rf --skip-scenarios --skip-multiseed --seeds 42",
+  "registry_version": "v1",
+  "registry": {
+    "f1_score": 0.7935,
+    "false_positive_rate": 0.000282,
+    "threshold": 1.6903882669133505,
+    "selected_round": 14
+  },
+  "rerun": {
+    "f1_score": 0.7935,
+    "false_positive_rate": 0.000282,
+    "threshold": 1.6903882669133503,
+    "selected_round": 14
+  },
+  "f1_difference": 0.0,
+  "tolerance": 0.0005,
+  "same_threshold": true,
+  "same_selected_round": true,
+  "matches_official_results_file": true,
+  "model_file_identical": true,
+  "protected_files": {
+    "checked": 51,
+    "changed": []
+  },
+  "passed": true
+}

@@ -83,8 +83,10 @@ export const api = {
   auditLog: (limit = 200) => request(`/audit-log?limit=${limit}`),
   modelVersions: () => request("/model-versions"),
   federatedHistory: () => request("/federated/history"),
-  anomalyScores: () => request("/anomaly/scores"),
-  anomalyDetector: () => request("/anomaly/detector"),
+  // bank: the institution whose transactions are scored (its own model when
+  // the local Isolation Forest is deployed).
+  anomalyScores: (bank = "bank_a") => request(`/anomaly/scores?bank=${bank}`),
+  anomalyDetector: (bank = "bank_a") => request(`/anomaly/detector?bank=${bank}`),
   explainLinear: () => request("/explain/linear"),
   securityStatus: () => request("/security/status"),
   trainingConfig: () => request("/training/config"),
@@ -101,26 +103,28 @@ export const api = {
   partitions: () => request("/evaluation/partitions"),
   differentialPrivacy: () => request("/evaluation/dp"),
   evaluationAnomaly: () => request("/evaluation/anomaly"),
+  evaluationAnomalyLocal: () => request("/evaluation/anomaly-local"),
   activeModel: () => request("/evaluation/active-model"),
+  experimentMetadata: () => request("/evaluation/metadata"),
   // mode: "prediction" (labels ignored) or "evaluation" (Class column required).
-  predictBatch: (file, mode, signal) => {
+  predictBatch: (file, mode, signal, bank = "bank_a") => {
     const form = new FormData();
     form.append("file", file);
     // Scoring the full dataset takes ~10 s locally; allow generous headroom.
-    return request(`/predict/batch?mode=${mode}`, { method: "POST", body: form, timeoutMs: 180000, signal });
+    return request(`/predict/batch?mode=${mode}&bank=${bank}`, { method: "POST", body: form, timeoutMs: 180000, signal });
   },
   // Same scoring, but every row as a CSV file (the JSON view is capped).
-  predictBatchCsv: (file, mode) => {
+  predictBatchCsv: (file, mode, bank = "bank_a") => {
     const form = new FormData();
     form.append("file", file);
-    return request(`/predict/batch?format=csv&mode=${mode}`, {
+    return request(`/predict/batch?format=csv&mode=${mode}&bank=${bank}`, {
       method: "POST",
       body: form,
       timeoutMs: 180000,
       responseType: "blob",
     });
   },
-  testTransaction: (kind) => request(`/predict/test-transaction?kind=${kind}`),
+  testTransaction: (kind, bank = "bank_a") => request(`/predict/test-transaction?kind=${kind}&bank=${bank}`),
   // Header-only CSV in the model's column order, built by the backend.
   templateUrl: (mode) => `${BASE_URL}/predict/template?mode=${mode}`,
 };

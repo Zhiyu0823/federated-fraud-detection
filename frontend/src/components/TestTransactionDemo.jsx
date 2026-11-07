@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import StatusBadge from "./StatusBadge";
 import { api } from "../services/api";
+import { bankName } from "../evaluationFormat";
 import {
   OUTCOME_TONE,
   PRIORITY_TONE,
@@ -37,15 +38,18 @@ function Item({ label, subtitle, children }) {
   );
 }
 
-export default function TestTransactionDemo() {
+export default function TestTransactionDemo({ bank = "bank_a" }) {
   const [kind, setKind] = useState("random");
   const [state, setState] = useState({ loading: false, error: null, data: null });
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  // A shown result was scored by the previous institution's detector.
+  useEffect(() => setState({ loading: false, error: null, data: null }), [bank]);
+
   async function load() {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const data = await api.testTransaction(kind);
+      const data = await api.testTransaction(kind, bank);
       setState({ loading: false, error: null, data });
     } catch (error) {
       setState({ loading: false, error, data: null });
@@ -124,7 +128,10 @@ export default function TestTransactionDemo() {
               <Item label="Outcome">
                 <span className={`badge ${OUTCOME_TONE[d.outcome] ?? "neutral"}`}>{d.outcome}</span>
               </Item>
-              <Item label="Anomaly status" subtitle={d.anomaly_detector?.name ?? "Anomaly detector"}>
+              <Item
+                label="Anomaly status"
+                subtitle={`${d.anomaly_detector?.name ?? "Anomaly detector"} · scored as ${bankName(d.scored_as)}`}
+              >
                 <StatusBadge status={d.anomaly_flag ? "Anomaly" : "Normal"} />
               </Item>
               <Item label="Review priority">

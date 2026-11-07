@@ -1,0 +1,256 @@
+{
+  "run_id": "anomaly_local_if_20261107T060535Z",
+  "finished": "2026-11-07T06:17:12.769459+00:00",
+  "status": "POST-HOC DESIGN CHANGE - the deployed anomaly detector was a central Isolation Forest trained on pooled data; per-bank Isolation Forests were added afterwards (results/anomaly_local_if/PLAN.md)",
+  "plan": "results\\anomaly_local_if\\PLAN.md",
+  "plan_sha256": "645c455f4b49f8c545c3df1b504db68ad2f91b6d8c8a6347cb27109c6f9c74a3",
+  "training_manifest": "models\\anomaly\\local_if\\manifest.json",
+  "training_manifest_sha256": "174dcba531f59b6e6210e34a4302794eff343c49098d416761099ab1bd9307fe",
+  "training_run_id": "local_if_train_20261107T055958Z",
+  "code": {
+    "git_commit": "a64f21f5c69d117e6d77a7223f1a945d497405fe",
+    "uncommitted_changes": true
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "scenarios": [
+    "iid",
+    "non_iid_quantity",
+    "non_iid_label",
+    "non_iid_feature",
+    "non_iid_combined"
+  ],
+  "configuration": {
+    "isolation_forest": {
+      "n_estimators": 200,
+      "contamination": "auto",
+      "n_jobs": -1,
+      "random_state": "run seed",
+      "scaler": "models\\shared_scaler.pkl",
+      "scaler_sha256": "03eec8b7a78d4304934fbe430eb23ee078dff20bc4fe2fdc86f7d78044fde8ef",
+      "alert_budget": 0.037301
+    },
+    "alert_budget": 0.037301,
+    "operating_points": {
+      "default": "Default (contamination=\"auto\")",
+      "budget": "Same alert budget"
+    },
+    "bootstrap_iterations": 2000,
+    "bootstrap_stream": 1701
+  },
+  "labels": "never used for training, cutoffs or the deployed threshold; final evaluation only",
+  "bank_level_note": "Bank test slices hold as few as 8-10 frauds (label skew Bank A, feature skew Bank B, combined skew Bank A), so bank-level metrics are noisy; the deployment decision uses pooled metrics only.",
+  "deployment_decision": {
+    "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Local IF - Central IF) > -0.02",
+    "per_scenario": {
+      "quantity": {
+        "seeds_passing": 3,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": 0.0206,
+          "43": 0.0079,
+          "44": 0.0178
+        }
+      },
+      "label": {
+        "seeds_passing": 3,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": 0.0253,
+          "43": 0.0199,
+          "44": 0.0316
+        }
+      },
+      "feature": {
+        "seeds_passing": 3,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": 0.013,
+          "43": 0.0192,
+          "44": 0.0238
+        }
+      },
+      "combined": {
+        "seeds_passing": 3,
+        "seeds": 3,
+        "ci_lower_bounds": {
+          "42": 0.0262,
+          "43": 0.0184,
+          "44": 0.0278
+        }
+      }
+    },
+    "deploy_local_if": true
+  },
+  "deployed": {
+    "run_id": "anomaly_local_if_20261107T060535Z",
+    "run_dir": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z",
+    "post_hoc_design_change": true,
+    "plan": "results\\anomaly_local_if\\PLAN.md",
+    "decision": {
+      "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Local IF - Central IF) > -0.02",
+      "per_scenario": {
+        "quantity": {
+          "seeds_passing": 3,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": 0.0206,
+            "43": 0.0079,
+            "44": 0.0178
+          }
+        },
+        "label": {
+          "seeds_passing": 3,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": 0.0253,
+            "43": 0.0199,
+            "44": 0.0316
+          }
+        },
+        "feature": {
+          "seeds_passing": 3,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": 0.013,
+            "43": 0.0192,
+            "44": 0.0238
+          }
+        },
+        "combined": {
+          "seeds_passing": 3,
+          "seeds": 3,
+          "ci_lower_bounds": {
+            "42": 0.0262,
+            "43": 0.0184,
+            "44": 0.0278
+          }
+        }
+      },
+      "deploy_local_if": true
+    },
+    "target_flag_rate": 0.037301,
+    "partition": "official IID partition (seed 42)",
+    "threshold": 0.0,
+    "threshold_method": "Isolation Forest built-in rule (contamination=\"auto\")",
+    "bank_slices": {
+      "bank_a": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z/seed_42/iid/deployed_slice_bank_a.csv",
+      "bank_b": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z/seed_42/iid/deployed_slice_bank_b.csv",
+      "bank_c": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z/seed_42/iid/deployed_slice_bank_c.csv"
+    },
+    "bank_comparison": {
+      "bank_a": {
+        "Local IF": {
+          "pr_auc": 0.1100664518233931,
+          "roc_auc": 0.93213472435524,
+          "critical_precision": 0.8518518518518519,
+          "flag_rate": 0.036690457309014,
+          "recall": 0.78125,
+          "false_positive_rate": 0.0354286924747127,
+          "rows": 18915,
+          "frauds": 32
+        },
+        "Central IF": {
+          "pr_auc": 0.0780917027652206,
+          "roc_auc": 0.929569586400466,
+          "critical_precision": 0.8518518518518519,
+          "flag_rate": 0.0378006872852233,
+          "recall": 0.78125,
+          "false_positive_rate": 0.0365408038976857,
+          "rows": 18915,
+          "frauds": 32
+        }
+      },
+      "bank_b": {
+        "Local IF": {
+          "pr_auc": 0.2082300567718178,
+          "roc_auc": 0.9365942152769712,
+          "critical_precision": 0.8387096774193549,
+          "flag_rate": 0.0382765001321702,
+          "recall": 0.8709677419354839,
+          "false_positive_rate": 0.0369095530607922,
+          "rows": 18915,
+          "frauds": 31
+        },
+        "Central IF": {
+          "pr_auc": 0.1193879493677948,
+          "roc_auc": 0.9352327623316544,
+          "critical_precision": 0.8387096774193549,
+          "flag_rate": 0.0363203806502775,
+          "recall": 0.8709677419354839,
+          "false_positive_rate": 0.0349502224105062,
+          "rows": 18915,
+          "frauds": 31
+        }
+      },
+      "bank_c": {
+        "Local IF": {
+          "pr_auc": 0.1324511631308728,
+          "roc_auc": 0.9558207344842194,
+          "critical_precision": 0.7741935483870968,
+          "flag_rate": 0.0407591456967646,
+          "recall": 0.78125,
+          "false_positive_rate": 0.03950434230036,
+          "rows": 18916,
+          "frauds": 32
+        },
+        "Central IF": {
+          "pr_auc": 0.0750022887276318,
+          "roc_auc": 0.9524680284897268,
+          "critical_precision": 0.7741935483870968,
+          "flag_rate": 0.0366356523577923,
+          "recall": 0.78125,
+          "false_positive_rate": 0.0353738614700275,
+          "rows": 18916,
+          "frauds": 32
+        }
+      }
+    },
+    "previous_evaluation": {
+      "run_id": "anomaly_ae_20261025T102227Z",
+      "plan": "results\\anomaly_ae\\PLAN.md",
+      "detector": "Federated autoencoder",
+      "deployed": false
+    },
+    "active": "local_if",
+    "detector": "Isolation Forest (local, one per bank)",
+    "training": "Local: each bank trains its own Isolation Forest on its own training data; no data or model is shared",
+    "bank_models": {
+      "bank_a": {
+        "model": "models/anomaly/local_if/iid/seed_42/bank_a_iforest.pkl",
+        "model_sha256": "79635f4a328321a86d4ba015e82424c6395ecfdc22512ec5a0df06eca0cb137a",
+        "training_rows": 61473,
+        "training_file": "data/dataset1/scenarios_multiseed/seed_42/iid/bank_a_train.csv"
+      },
+      "bank_b": {
+        "model": "models/anomaly/local_if/iid/seed_42/bank_b_iforest.pkl",
+        "model_sha256": "d9068fca724200becde744a9e8b87ecde6be2a92eccdd6c21ef9a701ed78aa76",
+        "training_rows": 61474,
+        "training_file": "data/dataset1/scenarios_multiseed/seed_42/iid/bank_b_train.csv"
+      },
+      "bank_c": {
+        "model": "models/anomaly/local_if/iid/seed_42/bank_c_iforest.pkl",
+        "model_sha256": "f23d7d3b6d04a638fc71cf69988dd6c3584944e2fe8f3cbd94b47ffceef7c812",
+        "training_rows": 61474,
+        "training_file": "data/dataset1/scenarios_multiseed/seed_42/iid/bank_c_train.csv"
+      }
+    }
+  },
+  "integrity": {
+    "protected_files": 51,
+    "changed": [],
+    "pass": true
+  },
+  "outputs": [
+    "bootstrap_pooled.csv",
+    "bootstrap_results.csv",
+    "detector_results.csv",
+    "review_priority.csv",
+    "summary_bank.csv",
+    "summary_comparison_ci.csv",
+    "summary_pooled_mean_sd.csv"
+  ]
+}

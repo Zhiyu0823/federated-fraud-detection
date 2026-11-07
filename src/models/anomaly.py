@@ -51,10 +51,14 @@ class SharedPreprocessor(BaseEstimator, TransformerMixin):
         return self.scaler.transform(engineered[FEATURE_COLUMNS])
 
 
-def build_pipeline(scaler):
+def build_pipeline(scaler, random_state=None):
+    """`random_state` overrides the config seed (the per-bank models of every seed)."""
+    params = dict(ISOLATION_FOREST_PARAMS)
+    if random_state is not None:
+        params["random_state"] = random_state
     return Pipeline(steps=[
         ("preprocess", SharedPreprocessor(scaler)),
-        ("isolation_forest", IsolationForest(**ISOLATION_FOREST_PARAMS)),
+        ("isolation_forest", IsolationForest(**params)),
     ])
 
 

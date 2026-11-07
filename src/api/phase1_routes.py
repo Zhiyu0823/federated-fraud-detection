@@ -12,6 +12,7 @@ import json
 import os
 import sys
 from functools import lru_cache
+from typing import Annotated
 
 import joblib
 import numpy as np
@@ -184,7 +185,7 @@ def experiment_validation():
     if df is None:
         return JSONResponse(
             status_code=503,
-            content={"success": False, "error": "Objective validation has not been run yet."},
+            content={"success": False, "error": "Experiment validation has not been run yet."},
         )
 
     record = _nan_to_none(df.to_dict(orient="records"))[0]
@@ -519,52 +520,94 @@ def model_versions():
     return {"success": True, "selected_version": selected, "versions": versions}
 
 
-def active_anomaly_detector():
-    """
-    The anomaly detector the dashboard and predictions use. The federated
-    autoencoder when the pre-registered deployment rule selected it and its
-    files exist; otherwise the central Isolation Forest (central baseline).
-    """
-    deployed = None
+def _bank_label(bank):
+    return f"Bank {bank[-1].upper()}"
+
+
+# The institution whose transactions are scored (and, for the local
+# Isolation Forest, whose own model scores them).
+BankQuery = Annotated[str, Query(pattern="^(bank_a|bank_b|bank_c)$")]
+
+
+def _deployment_pointer():
     try:
         with open(DEPLOYED_DETECTOR_PATH) as f:
-            deployed = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
-        pass
-    if (deployed and deployed.get("active") == "federated_ae"
+        return None
+
+
+def active_anomaly_detector(bank=BANK_NAMES[0]):
+    """
+    The anomaly detector the dashboard and predictions use for `bank`'s
+    transactions: the detector the pre-registered deployment rule selected,
+    if its files exist; otherwise the central Isolation Forest (central
+    baseline). The local Isolation Forest scores each bank's transactions
+    with that bank's own model.
+    """
+    deployed = _deployment_pointer() or {}
+    bank_slice = (deployed.get("bank_slices") or {}).get(bank)
+    common = {"bank": bank, "run_id": deployed.get("run_id"), "decision": deployed.get("decision")}
+    if (deployed.get("active") == "federated_ae"
             and os.path.exists(deployed.get("model", "")) and os.path.exists(deployed.get("predictions", ""))):
         return {
             "kind": "federated_ae", "name": deployed["detector"], "training": deployed["training"],
             "partition": deployed.get("partition"), "score": "reconstruction error (mean squared)",
             "threshold": deployed["threshold"], "threshold_method": deployed["threshold_method"],
             "alert_budget": deployed["target_flag_rate"], "model": deployed["model"],
-            "predictions": deployed["predictions"], "run_id": deployed["run_id"],
-            "post_hoc_design_change": True, "decision": deployed.get("decision"),
+            "predictions": deployed["predictions"], "post_hoc_design_change": True, "model_bank": None, **common,
+        }
+    local_model = ((deployed.get("bank_models") or {}).get(bank) or {}).get("model")
+    if deployed.get("active") == "local_if" and local_model and os.path.exists(local_model):
+        return {
+            "kind": "local_if", "name": "Isolation Forest (local)",
+            "training": f"Trained locally at {_bank_label(bank)} on its own training data only; no data or model shared",
+            "partition": f"{_bank_label(bank)}'s training data, {deployed['partition']}",
+            "score": "negative isolation score", "threshold": deployed["threshold"],
+            "threshold_method": deployed["threshold_method"], "alert_budget": None, "model": local_model,
+            "predictions": bank_slice, "post_hoc_design_change": True, "model_bank": bank, **common,
         }
     return {
         "kind": "central_if", "name": "Isolation Forest (central baseline)",
         "training": "Central: trained on the pooled training data of all banks",
         "partition": "pooled train.csv", "score": "negative isolation score",
         "threshold": 0.0, "threshold_method": "Isolation Forest built-in rule (decision function < 0)",
-        "alert_budget": None, "model": ISOLATION_FOREST_PATH, "predictions": ISOLATION_FOREST_PREDICTIONS,
-        "run_id": (deployed or {}).get("run_id"), "post_hoc_design_change": False,
-        "decision": (deployed or {}).get("decision"),
+        "alert_budget": None, "model": ISOLATION_FOREST_PATH,
+        "predictions": bank_slice if bank_slice and os.path.exists(bank_slice) else ISOLATION_FOREST_PREDICTIONS,
+        "post_hoc_design_change": False, "model_bank": None, **common,
     }
 
 
 def _detector_summary(detector):
     return {k: detector[k] for k in ("kind", "name", "training", "partition", "score", "threshold",
-                                     "threshold_method", "alert_budget", "run_id", "post_hoc_design_change")}
+                                     "threshold_method", "alert_budget", "run_id", "post_hoc_design_change",
+                                     "bank", "model_bank")}
+
+
+def _anomaly_comparison(detector, bank):
+    """Deployed detector vs the other Isolation Forest on `bank`'s test slice (from the evaluation run)."""
+    metrics = ((_deployment_pointer() or {}).get("bank_comparison") or {}).get(bank)
+    if not metrics:
+        return None
+    deployed = "Local IF" if detector["kind"] == "local_if" else "Central IF"
+    names = {"Local IF": f"Isolation Forest, trained locally at {_bank_label(bank)}",
+             "Central IF": "Isolation Forest, central baseline"}
+    rows = []
+    for name in sorted(metrics, key=lambda n: n != deployed):
+        role = "deployed" if name == deployed else "central baseline" if name == "Central IF" else "evaluated, not deployed"
+        rows.append({"detector": names[name], "role": role,
+                     **{k: _json_number(v) if isinstance(v, float) else v for k, v in metrics[name].items()}})
+    return rows
 
 
 @router.get("/anomaly/detector")
-def anomaly_detector():
-    return {"success": True, **_detector_summary(active_anomaly_detector())}
+def anomaly_detector(bank: BankQuery = BANK_NAMES[0]):
+    return {"success": True, **_detector_summary(active_anomaly_detector(bank))}
 
 
 @router.get("/anomaly/scores")
-def anomaly_scores():
-    detector = active_anomaly_detector()
+def anomaly_scores(bank: BankQuery = BANK_NAMES[0]):
+    detector = active_anomaly_detector(bank)
     df = _read_csv_or_none(detector["predictions"])
     if df is None:
         return JSONResponse(
@@ -572,14 +615,24 @@ def anomaly_scores():
             content={"success": False, "error": "Anomaly predictions not found."},
         )
 
+    if "Local IF Score" in df.columns:
+        # The bank's held-out test slice, scored by both Isolation Forests in the evaluation run.
+        scores = df["Local IF Score" if detector["kind"] == "local_if" else "Central IF Score"]
+        flags = scores > detector["threshold"]
+        scope = f"{_bank_label(bank)}'s held-out test transactions (official IID partition, seed 42)"
+    else:
+        scores, flags, scope = df["Anomaly Score"], df["Anomaly Prediction"] == 1, "the common test set"
+
     return {
         "success": True,
         "detector": _detector_summary(detector),
         "default_threshold": detector["threshold"],
         "transactions": int(len(df)),
-        "scores": [round(float(s), 6) for s in df["Anomaly Score"]],
+        "rows_scope": scope,
+        "scores": [round(float(s), 6) for s in scores],
         "actual_fraud": [int(c) for c in df["Actual Class"]],
-        "default_anomaly_count": int(df["Anomaly Prediction"].sum()),
+        "default_anomaly_count": int(flags.sum()),
+        "comparison": _anomaly_comparison(detector, bank),
         "note": "Anomaly flags indicate unusual behaviour and do not confirm fraud.",
     }
 
@@ -777,11 +830,11 @@ def _models_missing_response():
     return None
 
 
-def _score_features(features):
+def _score_features(features, bank=BANK_NAMES[0]):
     """
     Score raw Dataset 1 features (FEATURE_COLUMNS only) with the final
-    federated model and the active anomaly detector. `X` is the exact
-    engineered + scaled representation the federated model receives,
+    federated model and the anomaly detector active for `bank`. `X` is the
+    exact engineered + scaled representation the federated model receives,
     returned so per-feature contributions can be computed on it.
     """
     scaler = _load_artifact(SHARED_SCALER_PATH)
@@ -794,15 +847,15 @@ def _score_features(features):
     log_odds = federated.decision_function(X)
     threshold_log_odds, threshold = _decision_threshold()
 
-    # Both anomaly detector files carry their own preprocessing, so they
-    # take the raw features.
-    detector = active_anomaly_detector()
+    # Every anomaly detector file carries its own preprocessing, so it takes
+    # the raw features. The local Isolation Forest is the bank's own model.
+    detector = active_anomaly_detector(bank)
     if detector["kind"] == "federated_ae":
         autoencoder = _load_artifact(detector["model"])
         anomaly_scores = autoencoder.score(features)
         is_anomaly = anomaly_scores > autoencoder.threshold
     else:
-        isolation = _load_artifact(ISOLATION_FOREST_PATH)
+        isolation = _load_artifact(detector["model"])
         is_anomaly = isolation.predict(features) == -1
         anomaly_scores = -isolation.decision_function(features)
 
@@ -963,6 +1016,7 @@ async def predict_batch(
     file: UploadFile = File(...),
     format: str = Query("json", pattern="^(json|csv)$"),
     mode: str = Query("prediction", pattern="^(prediction|evaluation)$"),
+    bank: BankQuery = BANK_NAMES[0],
 ):
     """
     Accepted columns: Time, V1-V28, Amount (required), plus optional
@@ -972,6 +1026,8 @@ async def predict_batch(
     mode=prediction: Class is ignored entirely, as in live use where the
                      outcome is not yet known - no labels are returned.
     mode=evaluation: Class is required and compared with the predictions.
+    bank: the institution scoring the file; the local Isolation Forest uses
+          that bank's own model.
     format=csv returns every scored row as a downloadable CSV.
     """
     missing_models = _models_missing_response()
@@ -990,7 +1046,7 @@ async def predict_batch(
     actual = pd.to_numeric(df[TARGET_COLUMN]).astype(int).values if mode == "evaluation" else None
 
     try:
-        scored = _score_features(features)
+        scored = _score_features(features, bank)
     except Exception as error:
         return JSONResponse(
             status_code=500,
@@ -1014,6 +1070,7 @@ async def predict_batch(
             "decision_threshold": threshold,
             "anomaly_score": np.round(anomaly_scores, 6),
             "anomaly_flag": is_anomaly,
+            "anomaly_model": f"{scored['anomaly_detector']['name']} · scored as {_bank_label(bank)}",
             "review_priority": [REVIEW_PRIORITIES[r] for r in priority_rank],
             "prediction_correct": (actual == is_fraud) if actual is not None else "",
             "outcome": [_outcome(a, f) for a, f in zip(actual, is_fraud)] if actual is not None else "",
@@ -1061,6 +1118,7 @@ async def predict_batch(
         "success": True,
         "mode": mode,
         "model_version": f"Federated SGD {_selected_model_version()}",
+        "scored_as": bank,
         "anomaly_detector": scored["anomaly_detector"],
         "threshold": threshold,
         "threshold_log_odds": _json_number(scored["threshold_log_odds"]),
@@ -1081,7 +1139,10 @@ def _common_test_set():
 
 
 @router.get("/predict/test-transaction")
-def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud|legitimate)$")):
+def predict_test_transaction(
+    kind: str = Query("random", pattern="^(random|fraud|legitimate)$"),
+    bank: BankQuery = BANK_NAMES[0],
+):
     """
     Test-set demonstration: picks one real row from the held-out common
     test set, scores it, and explains the federated model's decision.
@@ -1112,7 +1173,7 @@ def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud
     row = test.loc[[index]]
 
     try:
-        scored = _score_features(row[FEATURE_COLUMNS])
+        scored = _score_features(row[FEATURE_COLUMNS], bank)
     except Exception as error:
         return JSONResponse(
             status_code=500,
@@ -1156,6 +1217,7 @@ def predict_test_transaction(kind: str = Query("random", pattern="^(random|fraud
         "threshold_log_odds": _json_number(scored["threshold_log_odds"]),
         "anomaly_flag": bool(scored["is_anomaly"][0]),
         "anomaly_score": round(float(scored["anomaly_scores"][0]), 6),
+        "scored_as": bank,
         "anomaly_detector": scored["anomaly_detector"],
         "review_priority": REVIEW_PRIORITIES[scored["priority_rank"][0]],
         "model_version": f"Federated SGD {_selected_model_version()}",

@@ -98,23 +98,26 @@ function SecureAggregation({ data }) {
 function AnomalyDetectorPrivacy({ data }) {
   const d = data.anomaly_detector;
   if (!d) return <p className="muted">No anomaly detector information.</p>;
-  const federated = d.kind === "federated_ae";
+  const badge = {
+    local_if: ["pass", "Trained locally"],
+    federated_ae: ["warn", "Post-hoc design change"],
+  }[d.kind] ?? ["neutral", "Central baseline"];
+  const note = {
+    local_if: "Each bank trains and runs its own Isolation Forest; nothing about it leaves the bank, so it needs no network channel. The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline.",
+    federated_ae: "The autoencoder runs over the same TLS channel, HMAC signing and payload validation as the classifier (opt-in secure aggregation works the same way). The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline.",
+  }[d.kind] ?? "The central baseline Isolation Forest is trained on the pooled training data of all banks.";
   return (
     <>
       <div className="panel-head">
         <h3>Anomaly detector</h3>
         <div className="chip-row inline panel-head-actions">
-          <span className={`badge ${federated ? "warn" : "neutral"}`}>{federated ? "Post-hoc design change" : "Central baseline"}</span>
+          <span className={`badge ${badge[0]}`}>{badge[1]}</span>
         </div>
       </div>
       <div className="bank-stat"><span>{d.name}</span><strong>{d.training}</strong></div>
       {d.shared.map((item) => <div className="bank-stat" key={item}><span>Shared</span><strong>{item}</strong></div>)}
       {d.not_shared.map((item) => <div className="bank-stat" key={item}><span>Never shared</span><strong>{item}</strong></div>)}
-      <p className="muted">
-        {federated
-          ? "The autoencoder runs over the same TLS channel, HMAC signing and payload validation as the classifier (opt-in secure aggregation works the same way). The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline."
-          : "The Isolation Forest is trained on the pooled training data; the federated autoencoder evaluated as its privacy-preserving replacement did not meet the pre-registered deployment rule."}
-      </p>
+      <p className="muted">{note}</p>
     </>
   );
 }

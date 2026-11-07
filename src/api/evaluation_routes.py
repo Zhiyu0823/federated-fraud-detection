@@ -13,6 +13,10 @@ files and derived here - nothing is hard-coded:
   /evaluation/anomaly        federated autoencoder vs Local / Central AE vs central
                              Isolation Forest (post-hoc design change)
   /evaluation/privacy        communication log + security test evidence
+  /evaluation/anomaly-local  per-bank Isolation Forest vs the central
+                             Isolation Forest (deployment decision)
+  /evaluation/metadata       evaluation protocol, run ids and the research
+                             objective evaluation (Audit Logs page only)
 
 FPR reductions are recomputed per seed from raw FP/TN counts, then
 summarised as mean ± SD (sample SD) over the seeds.
@@ -34,11 +38,13 @@ sys.path.insert(
 
 from config.config import (
     BANK_NAMES,
+    BOOTSTRAP_ITERATIONS,
     COMMUNICATION_LOG_PATH,
     MATCHED_RECALL_TARGET,
     MULTI_SEEDS,
     NON_IID_LABEL_FRAUD_RATES,
     NON_IID_SIZE_RATIOS,
+    OBJECTIVE_VALIDATION_PATH,
     RESULTS_DIR,
     TARGET_F1,
     TARGET_FPR_REDUCTION_PERCENT,
@@ -330,11 +336,6 @@ def noniid():
             "banks": banks,
         })
 
-    f1_ok = all(s["f1_target_all_seeds"] for s in scenarios)
-    reached = sum(s["meets_fpr_target"] for s in scenarios)
-    fed_means = [s["official"]["federated"]["f1"]["mean"] for s in scenarios]
-    objective2 = "Achieved" if f1_ok and reached == len(scenarios) else "Partially achieved" if f1_ok or reached else "Not achieved"
-
     return _clean({
         "success": True,
         "run_id": run,
@@ -343,14 +344,76 @@ def noniid():
                     "matched_recall": MATCHED_RECALL_TARGET},
         "consistency_checks": {"passed": int(checks["pass"].sum()), "total": int(len(checks))},
         "scenarios": scenarios,
-        "objectives": {
-            "obj2a": {"status": "Achieved" if f1_ok else "Not achieved",
-                      "federated_f1_min": min(fed_means), "federated_f1_max": max(fed_means)},
-            "obj2b": {"status": "Achieved" if reached == len(scenarios) else "Not achieved",
-                      "scenarios_reached": reached, "scenarios_total": len(scenarios),
-                      "rule": "mean over seeds and every seed >= target, pooled Local denominator"},
-            "obj2": objective2,
+    })
+
+
+# ------------------------------------------------------------
+# /evaluation/metadata (Audit Logs page, for reference only)
+# ------------------------------------------------------------
+
+def _objective_2(scenarios):
+    f1_ok = all(s["f1_target_all_seeds"] for s in scenarios)
+    reached = sum(s["meets_fpr_target"] for s in scenarios)
+    fed_means = [s["official"]["federated"]["f1"]["mean"] for s in scenarios]
+    return {
+        "f1_benchmark": {"value": TARGET_F1, "status": "Met" if f1_ok else "Not met",
+                         "federated_f1_min": min(fed_means), "federated_f1_max": max(fed_means)},
+        "fpr_reference": {"value": TARGET_FPR_REDUCTION_PERCENT,
+                          "status": "Met" if reached == len(scenarios) else "Not met",
+                          "scenarios_reached": reached, "scenarios_total": len(scenarios),
+                          "rule": "mean over seeds and every seed at or above the reference, pooled Local denominator"},
+        "overall": "Achieved" if f1_ok and reached == len(scenarios) else "Partially achieved" if f1_ok or reached else "Not achieved",
+    }
+
+
+def _objective_3():
+    if not os.path.exists(OBJECTIVE_VALIDATION_PATH):
+        return {"status": "Not available", "details": "Payload check results not found.", "run_id": None}
+    row = pd.read_csv(OBJECTIVE_VALIDATION_PATH).iloc[0]
+    return {
+        "status": "Verified by payload checks" if bool(row["Objective 3 Data Locality Pass"]) else "Not verified",
+        "details": row["Objective 3 Details"],
+        "scope": "Payload checks validate the format of what is sent; they do not prove that model parameters reveal nothing about the training data.",
+        "run_id": row["Run ID"],
+    }
+
+
+def _official_run_id():
+    path = os.path.join(RESULTS_DIR, "run_manifest.json")
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        return json.load(f).get("run_id")
+
+
+@router.get("/metadata")
+def experiment_metadata():
+    results = noniid()
+    if isinstance(results, JSONResponse):
+        return results
+    objective_3 = _objective_3()
+    from src.api.phase1_routes import _deployment_pointer
+
+    run_ids = [
+        ("Official training run", _official_run_id()),
+        ("Non-IID comparison", results["run_id"]),
+        ("Payload check run", objective_3["run_id"]),
+        ("Anomaly detector evaluation", (_deployment_pointer() or {}).get("run_id")),
+    ]
+    return _clean({
+        "success": True,
+        "protocol": {
+            "name": "Fair protocol: every model is trained and evaluated under the same controlled conditions",
+            "seeds": results["seeds"],
+            "threshold_selection": "Chosen on the validation set; the test set is scored once",
+            "confidence_intervals": f"Paired bootstrap 95% CIs ({BOOTSTRAP_ITERATIONS:,} resamples)",
+            "run_ids": [{"label": label, "run_id": run_id} for label, run_id in run_ids if run_id],
         },
+        "objective_evaluation": {
+            "objective_2": _objective_2(results["scenarios"]),
+            "objective_3": objective_3,
+        },
+        "note": "For reference only. The formal evaluation is in the dissertation.",
     })
 
 
@@ -736,7 +799,81 @@ def _anomaly_privacy():
                   "monitor reconstruction-loss sum and row count each round",
                   "one histogram of reconstruction-error counts on fixed bins (for the threshold)"]
         not_shared = ["transaction rows", "fraud labels (the autoencoder never reads them)", "individual errors"]
+    elif detector["kind"] == "local_if":
+        detector.update({"name": "Isolation Forest (local, one per bank)",
+                         "training": "Each bank trains its own Isolation Forest on its own training data only"})
+        shared = ["nothing: each bank trains and uses its own Isolation Forest (it reuses the federated scaler "
+                  "statistics the classifier already uses)"]
+        not_shared = ["transaction rows", "fraud labels (the Isolation Forest never reads them)",
+                      "the trained model", "anomaly scores"]
     else:
         shared = ["not federated: the baseline is trained centrally on the pooled training data"]
         not_shared = []
     return {**detector, "shared": shared, "not_shared": not_shared}
+
+
+# ------------------------------------------------------------
+# /evaluation/anomaly-local (per-bank Isolation Forest vs the central IF)
+# ------------------------------------------------------------
+
+ANOMALY_LOCAL_ROOT = os.path.join(RESULTS_DIR, "anomaly_local_if")
+LOCAL_IF_DETECTORS = ["Local IF", "Central IF"]
+
+
+@router.get("/anomaly-local")
+def anomaly_local():
+    """
+    Local (per-bank) Isolation Forest vs the central Isolation Forest
+    (src/experiments/anomaly_local_if_experiment.py), pooled over the bank test
+    slices, mean ± SD over seeds, at both operating points, with the paired
+    bootstrap and the deployment decision.
+    """
+    latest = os.path.join(ANOMALY_LOCAL_ROOT, "latest.json")
+    if not os.path.exists(latest):
+        return _unavailable("Local Isolation Forest results not found (python -m src.experiments.anomaly_local_if_experiment).")
+    with open(latest) as f:
+        run_dir = json.load(f)["run_dir"]
+    summary = os.path.join(run_dir, "summary")
+    with open(os.path.join(run_dir, "run_manifest.json")) as f:
+        manifest = json.load(f)
+    results = pd.read_csv(os.path.join(summary, "detector_results.csv"))
+    tiers = pd.read_csv(os.path.join(summary, "review_priority.csv"))
+    boot = pd.read_csv(os.path.join(summary, "bootstrap_results.csv"))
+    merged = results.merge(tiers, on=["seed", "scenario", "detector", "operating point", "bank"])
+
+    scenarios = []
+    for key, _, label, role in SCENARIOS:
+        rows = merged[merged["scenario"] == key]
+        points = []
+        for point in ("default", "budget"):
+            pooled = rows[(rows["operating point"] == point) & (rows["bank"] == "pooled")]
+            points.append({"point": point, "detectors": [{
+                "detector": name, "pr_auc": _ms(sub["PR-AUC"]), "roc_auc": _ms(sub["ROC-AUC"]),
+                "critical_precision": _ms(sub["Critical precision"]), "flag_rate": _ms(sub["Flag rate"]),
+                "recall": _ms(sub["Recall"]), "fpr": _ms(sub["False Positive Rate"]),
+            } for name, sub in ((n, pooled[pooled["detector"] == n]) for n in LOCAL_IF_DETECTORS)]})
+        comparisons = []
+        for metric, sub in boot[(boot["scenario"] == key) & (boot["level"] == "pooled")].groupby("metric", sort=False):
+            comparisons.append({
+                "metric": metric, "observed": _ms(sub["Observed difference"]),
+                "ci_lower": [float(v) for v in sub["CI 2.5%"]], "ci_upper": [float(v) for v in sub["CI 97.5%"]],
+                "seeds_better": int((sub["CI 2.5%"] > 0).sum()), "seeds_worse": int((sub["CI 97.5%"] < 0).sum()),
+                "seeds": int(len(sub)),
+            })
+        banks = []
+        for bank in BANK_NAMES:
+            sel = rows[(rows["bank"] == bank) & (rows["operating point"] == "default")]
+            ci = boot[(boot["scenario"] == key) & (boot["bank"] == bank) & (boot["metric"] == "PR-AUC")]
+            banks.append({"bank": bank, "test_frauds": _ms(sel[sel["detector"] == "Local IF"]["Frauds"]),
+                          **{name: _ms(sel[sel["detector"] == name]["PR-AUC"]) for name in LOCAL_IF_DETECTORS},
+                          "local_flag_rate": _ms(sel[sel["detector"] == "Local IF"]["Flag rate"]),
+                          "seeds_local_lower": int((ci["CI 97.5%"] < 0).sum()), "seeds": int(len(ci))})
+        scenarios.append({"key": key, "label": label, "role": role, "points": points,
+                          "comparisons": comparisons, "banks": banks})
+
+    return _clean({
+        "success": True, "run_id": manifest["run_id"], "seeds": manifest["seeds"],
+        "alert_budget": manifest["configuration"]["alert_budget"], "labels": manifest["labels"],
+        "bank_level_note": manifest["bank_level_note"], "decision": manifest["deployment_decision"],
+        "integrity": manifest["integrity"], "scenarios": scenarios,
+    })

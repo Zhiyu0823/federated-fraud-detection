@@ -1,52 +1,154 @@
 {
-  "run_id": "anomaly_ae_20261025T102227Z",
-  "run_dir": "results/anomaly_ae/anomaly_ae_20261025T102227Z",
+  "run_id": "anomaly_local_if_20261107T060535Z",
+  "run_dir": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z",
   "post_hoc_design_change": true,
-  "plan": "results\\anomaly_ae\\PLAN.md",
+  "plan": "results\\anomaly_local_if\\PLAN.md",
   "decision": {
-    "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Federated AE - Central IF) > -0.02",
+    "rule": "deploy if, in each non-IID scenario, in >= 2 of 3 seeds, the 95% bootstrap CI lower bound of pooled PR-AUC (Local IF - Central IF) > -0.02",
     "per_scenario": {
       "quantity": {
-        "seeds_passing": 0,
+        "seeds_passing": 3,
         "seeds": 3,
         "ci_lower_bounds": {
-          "42": -0.091,
-          "43": -0.0805,
-          "44": -0.1038
+          "42": 0.0206,
+          "43": 0.0079,
+          "44": 0.0178
         }
       },
       "label": {
-        "seeds_passing": 0,
+        "seeds_passing": 3,
         "seeds": 3,
         "ci_lower_bounds": {
-          "42": -0.0911,
-          "43": -0.0882,
-          "44": -0.0985
+          "42": 0.0253,
+          "43": 0.0199,
+          "44": 0.0316
         }
       },
       "feature": {
-        "seeds_passing": 0,
+        "seeds_passing": 3,
         "seeds": 3,
         "ci_lower_bounds": {
-          "42": -0.0871,
-          "43": -0.0945,
-          "44": -0.0791
+          "42": 0.013,
+          "43": 0.0192,
+          "44": 0.0238
         }
       },
       "combined": {
-        "seeds_passing": 0,
+        "seeds_passing": 3,
         "seeds": 3,
         "ci_lower_bounds": {
-          "42": -0.0868,
-          "43": -0.0884,
-          "44": -0.0972
+          "42": 0.0262,
+          "43": 0.0184,
+          "44": 0.0278
         }
       }
     },
-    "deploy_federated_ae": false
+    "deploy_local_if": true
   },
   "target_flag_rate": 0.037301,
-  "active": "central_if",
-  "detector": "Isolation Forest (central baseline)",
-  "training": "Central: trained on the pooled training data of all banks"
+  "partition": "official IID partition (seed 42)",
+  "threshold": 0.0,
+  "threshold_method": "Isolation Forest built-in rule (contamination=\"auto\")",
+  "bank_slices": {
+    "bank_a": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z/seed_42/iid/deployed_slice_bank_a.csv",
+    "bank_b": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z/seed_42/iid/deployed_slice_bank_b.csv",
+    "bank_c": "results/anomaly_local_if/anomaly_local_if_20261107T060535Z/seed_42/iid/deployed_slice_bank_c.csv"
+  },
+  "bank_comparison": {
+    "bank_a": {
+      "Local IF": {
+        "pr_auc": 0.1100664518233931,
+        "roc_auc": 0.93213472435524,
+        "critical_precision": 0.8518518518518519,
+        "flag_rate": 0.036690457309014,
+        "recall": 0.78125,
+        "false_positive_rate": 0.0354286924747127,
+        "rows": 18915,
+        "frauds": 32
+      },
+      "Central IF": {
+        "pr_auc": 0.0780917027652206,
+        "roc_auc": 0.929569586400466,
+        "critical_precision": 0.8518518518518519,
+        "flag_rate": 0.0378006872852233,
+        "recall": 0.78125,
+        "false_positive_rate": 0.0365408038976857,
+        "rows": 18915,
+        "frauds": 32
+      }
+    },
+    "bank_b": {
+      "Local IF": {
+        "pr_auc": 0.2082300567718178,
+        "roc_auc": 0.9365942152769712,
+        "critical_precision": 0.8387096774193549,
+        "flag_rate": 0.0382765001321702,
+        "recall": 0.8709677419354839,
+        "false_positive_rate": 0.0369095530607922,
+        "rows": 18915,
+        "frauds": 31
+      },
+      "Central IF": {
+        "pr_auc": 0.1193879493677948,
+        "roc_auc": 0.9352327623316544,
+        "critical_precision": 0.8387096774193549,
+        "flag_rate": 0.0363203806502775,
+        "recall": 0.8709677419354839,
+        "false_positive_rate": 0.0349502224105062,
+        "rows": 18915,
+        "frauds": 31
+      }
+    },
+    "bank_c": {
+      "Local IF": {
+        "pr_auc": 0.1324511631308728,
+        "roc_auc": 0.9558207344842194,
+        "critical_precision": 0.7741935483870968,
+        "flag_rate": 0.0407591456967646,
+        "recall": 0.78125,
+        "false_positive_rate": 0.03950434230036,
+        "rows": 18916,
+        "frauds": 32
+      },
+      "Central IF": {
+        "pr_auc": 0.0750022887276318,
+        "roc_auc": 0.9524680284897268,
+        "critical_precision": 0.7741935483870968,
+        "flag_rate": 0.0366356523577923,
+        "recall": 0.78125,
+        "false_positive_rate": 0.0353738614700275,
+        "rows": 18916,
+        "frauds": 32
+      }
+    }
+  },
+  "previous_evaluation": {
+    "run_id": "anomaly_ae_20261025T102227Z",
+    "plan": "results\\anomaly_ae\\PLAN.md",
+    "detector": "Federated autoencoder",
+    "deployed": false
+  },
+  "active": "local_if",
+  "detector": "Isolation Forest (local, one per bank)",
+  "training": "Local: each bank trains its own Isolation Forest on its own training data; no data or model is shared",
+  "bank_models": {
+    "bank_a": {
+      "model": "models/anomaly/local_if/iid/seed_42/bank_a_iforest.pkl",
+      "model_sha256": "79635f4a328321a86d4ba015e82424c6395ecfdc22512ec5a0df06eca0cb137a",
+      "training_rows": 61473,
+      "training_file": "data/dataset1/scenarios_multiseed/seed_42/iid/bank_a_train.csv"
+    },
+    "bank_b": {
+      "model": "models/anomaly/local_if/iid/seed_42/bank_b_iforest.pkl",
+      "model_sha256": "d9068fca724200becde744a9e8b87ecde6be2a92eccdd6c21ef9a701ed78aa76",
+      "training_rows": 61474,
+      "training_file": "data/dataset1/scenarios_multiseed/seed_42/iid/bank_b_train.csv"
+    },
+    "bank_c": {
+      "model": "models/anomaly/local_if/iid/seed_42/bank_c_iforest.pkl",
+      "model_sha256": "f23d7d3b6d04a638fc71cf69988dd6c3584944e2fe8f3cbd94b47ffceef7c812",
+      "training_rows": 61474,
+      "training_file": "data/dataset1/scenarios_multiseed/seed_42/iid/bank_c_train.csv"
+    }
+  }
 }

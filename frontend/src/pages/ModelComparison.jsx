@@ -16,7 +16,7 @@ function Badge({ tone, children }) {
 }
 
 // Scenario-level statement about the MEAN reduction (individual seeds can
-// still exceed the target, which the per-seed column shows).
+// still exceed the reference, which the per-seed column shows).
 function meanTargetSentence(scenarios, target) {
   const meeting = scenarios.filter((s) => (s.official.fpr_reduction.mean ?? -Infinity) >= target);
   if (meeting.length === 0) return `No scenario shows a mean FPR reduction of ≥${target}%.`;
@@ -38,7 +38,7 @@ function PooledTable({ data }) {
               <th>Recall fed / local</th>
               <th>FPR reduction (official threshold)</th>
               <th>At matched recall</th>
-              <th>Seeds meeting {target}% target</th>
+              <th>Seeds at or above {target}% reference</th>
               <th>ΔFPR 95% CI</th>
             </tr>
           </thead>

@@ -1,0 +1,21 @@
+Scenario,Metric,Observed difference,95% CI per seed,Seeds local higher (CI > 0),Seeds local lower (CI < 0)
+iid,Local IF - Central IF: PR-AUC,0.0401 ± 0.0111,"42: [+0.0303, +0.0884]; 43: [+0.0142, +0.0585]; 44: [+0.0218, +0.0750]",3,0
+iid,Local IF - Central IF: ROC-AUC,0.0024 ± 0.0019,"42: [-0.0019, +0.0066]; 43: [-0.0048, +0.0050]; 44: [-0.0026, +0.0105]",0,0
+iid,Local IF - Central IF: Critical precision (default),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+iid,Local IF - Central IF: Critical precision (budget),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+quantity,Local IF - Central IF: PR-AUC,0.0271 ± 0.0100,"42: [+0.0206, +0.0511]; 43: [+0.0079, +0.0291]; 44: [+0.0178, +0.0574]",3,0
+quantity,Local IF - Central IF: ROC-AUC,0.0018 ± 0.0010,"42: [-0.0033, +0.0064]; 43: [-0.0028, +0.0082]; 44: [-0.0057, +0.0068]",0,0
+quantity,Local IF - Central IF: Critical precision (default),0.0024 ± 0.0060,"42: [-0.0072, +0.0000]; 43: [+0.0000, +0.0325]; 44: [+0.0000, +0.0000]",0,0
+quantity,Local IF - Central IF: Critical precision (budget),0.0018 ± 0.0049,"42: [-0.0072, +0.0000]; 43: [-0.0053, +0.0306]; 44: [+0.0000, +0.0000]",0,0
+label,Local IF - Central IF: PR-AUC,0.0439 ± 0.0112,"42: [+0.0253, +0.0742]; 43: [+0.0199, +0.0585]; 44: [+0.0316, +0.0937]",3,0
+label,Local IF - Central IF: ROC-AUC,-0.0015 ± 0.0023,"42: [-0.0075, +0.0041]; 43: [-0.0111, +0.0016]; 44: [-0.0034, +0.0035]",0,0
+label,Local IF - Central IF: Critical precision (default),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+label,Local IF - Central IF: Critical precision (budget),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+feature,Local IF - Central IF: PR-AUC,0.0353 ± 0.0102,"42: [+0.0130, +0.0421]; 43: [+0.0192, +0.0689]; 44: [+0.0238, +0.0822]",3,0
+feature,Local IF - Central IF: ROC-AUC,-0.0144 ± 0.0028,"42: [-0.0251, -0.0011]; 43: [-0.0324, -0.0044]; 44: [-0.0270, -0.0032]",0,3
+feature,Local IF - Central IF: Critical precision (default),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+feature,Local IF - Central IF: Critical precision (budget),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+combined,Local IF - Central IF: PR-AUC,0.0442 ± 0.0076,"42: [+0.0262, +0.0664]; 43: [+0.0184, +0.0705]; 44: [+0.0278, +0.0952]",3,0
+combined,Local IF - Central IF: ROC-AUC,0.0010 ± 0.0050,"42: [-0.0188, +0.0089]; 43: [-0.0142, +0.0172]; 44: [-0.0110, +0.0230]",0,0
+combined,Local IF - Central IF: Critical precision (default),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0
+combined,Local IF - Central IF: Critical precision (budget),0.0000 ± 0.0000,"42: [+0.0000, +0.0000]; 43: [+0.0000, +0.0000]; 44: [+0.0000, +0.0000]",0,0

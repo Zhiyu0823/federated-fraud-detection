@@ -34,3 +34,10 @@ config/auth/pairwise/
 config/auth/dh/
 config/auth/dh_public/
 models/scenarios_multiseed/*/*_ae_b*/checkpoints/
+# Local Isolation Forests: only the deployed set (IID, seed 42) and the
+# manifest (scenario, bank, seed, rows and SHA-256 of all 45) are kept in git.
+models/anomaly/local_if/*
+!models/anomaly/local_if/manifest.json
+!models/anomaly/local_if/iid/
+models/anomaly/local_if/iid/*
+!models/anomaly/local_if/iid/seed_42/
