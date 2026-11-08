@@ -3,10 +3,11 @@ import PageHeader from "../components/PageHeader";
 import SortableTable from "../components/SortableTable";
 import StatusBadge from "../components/StatusBadge";
 import MetricCard from "../components/MetricCard";
-import TestTransactionDemo from "../components/TestTransactionDemo";
+import SingleTransactionResult from "../components/SingleTransactionResult";
 import BankSelector from "../components/BankSelector";
+import InfoHint from "../components/InfoHint";
 import { api } from "../services/api";
-import { OUTCOME_TONE, PRIORITY_TONE, formatProbability } from "../formatters";
+import { OUTCOME_TONE, PRIORITY_TONE, formatProbability, thresholdDisplay } from "../formatters";
 import { anonymisedSentence, bankName, detectorLine } from "../evaluationFormat";
 
 const MAX_UPLOAD_MB = 200;
@@ -17,54 +18,45 @@ const MAX_UPLOAD_MB = 200;
 const MODES = {
   evaluation: {
     label: "Evaluation Mode",
-    description:
-      "Check the model against known outcomes. Use labelled transactions, such as the held-out test set: the actual class and the outcome of each prediction are shown.",
+    description: "Score labelled test transactions and compare predictions with known outcomes.",
     sampleUrl: "/sample_transactions_labelled.csv",
     sampleName: "sample_transactions_labelled.csv",
-    sampleNote: "20 labelled transactions from the held-out test set.",
-    schemaNote: (target) => (
-      <>
-        Required for this mode: <code>{target}</code> (0 = legitimate, 1 = fraud), used only to evaluate the predictions.
-        Optional: <code>transaction_id</code> (display and tracking only). Neither is a model feature; any other
-        columns are ignored.
-      </>
-    ),
+    sampleNote: "20 labelled test transactions",
   },
   prediction: {
     label: "Prediction Mode",
-    description:
-      "Score transactions as in live use, where the fraud outcome is not yet known. Only the model outputs are shown.",
+    description: "Score unseen transactions without access to actual labels.",
     sampleUrl: "/sample_transactions.csv",
     sampleName: "sample_transactions.csv",
-    sampleNote: "20 unlabelled transactions from the held-out test set.",
-    schemaNote: (target) => (
-      <>
-        Optional: <code>transaction_id</code> (display and tracking only). A <code>{target}</code> column, if present, is
-        ignored in this mode. Any other columns are ignored.
-      </>
-    ),
+    sampleNote: "20 unlabelled test transactions",
   },
 };
 
+const KINDS = [
+  { key: "random", label: "Random" },
+  { key: "fraud", label: "Fraud" },
+  { key: "legitimate", label: "Legitimate" },
+];
+
+const THRESHOLD_DETAIL =
+  "The decision compares the model's log-odds score with the threshold, because probabilities of the most suspicious " +
+  "transactions round to exactly 1. The threshold was selected on the validation set only.";
+
+function PriorityBadge({ value }) {
+  return <span className={`badge ${PRIORITY_TONE[value] ?? "neutral"} priority-${String(value).toLowerCase()}`}>{value}</span>;
+}
+
 const PREDICTION_COLUMNS = [
   { key: "transaction_id", label: "Transaction" },
-  { key: "predicted_class", label: "Predicted Class", render: (v) => <StatusBadge status={v} /> },
-  { key: "fraud_probability", label: "Fraud Probability", render: formatProbability },
-  {
-    key: "anomaly_flag",
-    label: "Anomaly Flag",
-    render: (v) => <StatusBadge status={v ? "Anomaly" : "Normal"} />,
-  },
-  {
-    key: "review_priority",
-    label: "Review Priority",
-    render: (v) => <span className={`badge ${PRIORITY_TONE[v] ?? "neutral"}`}>{v}</span>,
-  },
+  { key: "predicted_class", label: "Prediction", render: (v) => <StatusBadge status={v} /> },
+  { key: "fraud_probability", label: "Fraud probability", render: formatProbability },
+  { key: "anomaly_flag", label: "Anomaly", render: (v) => <StatusBadge status={v ? "Anomaly" : "Normal"} /> },
+  { key: "review_priority", label: "Review priority", render: (v) => <PriorityBadge value={v} /> },
 ];
 
 const EVALUATION_COLUMNS = [
   ...PREDICTION_COLUMNS,
-  { key: "actual_class", label: "Actual Class", render: (v) => <StatusBadge status={v} /> },
+  { key: "actual_class", label: "Actual class", render: (v) => <StatusBadge status={v} /> },
   {
     key: "outcome",
     label: "Outcome",
@@ -105,6 +97,78 @@ function validateFile(file) {
   return null;
 }
 
+function detectorShortName(detector) {
+  if (!detector) return "—";
+  return detector.kind === "local_if" ? "Local Isolation Forest" : detector.name;
+}
+
+function ContextItem({ label, children }) {
+  return (
+    <div className="context-item">
+      <span>{label}</span>
+      <strong>{children}</strong>
+    </div>
+  );
+}
+
+function ScoringContext({ bank, onBank, activeModel, detector }) {
+  const m = activeModel.data;
+  const threshold = m
+    ? m.threshold_scale === "log-odds"
+      ? thresholdDisplay(m.threshold_probability, m.threshold)
+      : thresholdDisplay(m.threshold)
+    : null;
+  return (
+    <div className="panel scoring-context">
+      <h3>Scoring context</h3>
+      <BankSelector value={bank} onChange={onBank} label="Institution" />
+      {activeModel.error ? (
+        <div className="state error card-error">Could not load the active model: {activeModel.error.message}</div>
+      ) : m ? (
+        <div className="context-row">
+          <ContextItem label="Model">{m.version}</ContextItem>
+          <ContextItem label="Training condition">{m.training_condition ?? "—"}</ContextItem>
+          <ContextItem label="Checkpoint">Round {m.selected_round ?? "—"}</ContextItem>
+          <ContextItem label="Threshold">
+            {(m.threshold_scale === "log-odds" ? m.threshold_probability : m.threshold).toFixed(3)} <InfoHint text={threshold.rule} />
+          </ContextItem>
+          <ContextItem label="Anomaly detector">{detectorShortName(detector)}</ContextItem>
+        </div>
+      ) : (
+        <p className="muted">Loading model…</p>
+      )}
+    </div>
+  );
+}
+
+function ScoringDetails({ activeModel, detector, bank }) {
+  const m = activeModel.data;
+  if (!m) return null;
+  const logOdds = m.threshold_scale === "log-odds";
+  return (
+    <details className="panel metadata-section">
+      <summary>Scoring details</summary>
+      <div className="version-config">
+        <div className="bank-stat"><span>Threshold probability</span><strong>≈ {(logOdds ? m.threshold_probability : m.threshold).toFixed(3)}</strong></div>
+        <div className="bank-stat"><span>Log-odds threshold</span><strong>{logOdds ? `≥ ${m.threshold.toFixed(3)}` : "—"}</strong></div>
+        <div className="bank-stat"><span>Model version</span><strong>{m.version}</strong></div>
+        <div className="bank-stat"><span>Selected checkpoint</span><strong>Round {m.selected_round ?? "—"}</strong></div>
+        <div className="bank-stat"><span>Scored as</span><strong>{bankName(bank)}</strong></div>
+        <div className="bank-stat"><span>Anomaly detector</span><strong>{detectorShortName(detector)}</strong></div>
+      </div>
+      <p className="muted table-note">
+        Transactions are classified as fraudulent when their score exceeds the validation-selected threshold. {THRESHOLD_DETAIL}
+      </p>
+      {detector && (
+        <p className="muted table-note">
+          Anomaly detector: {detectorLine(detector)}.
+          {detector.kind === "federated_ae" && ` Flags error > ${detector.threshold.toPrecision(4)} (alert budget ${(detector.alert_budget * 100).toFixed(2)}%).`}
+        </p>
+      )}
+    </details>
+  );
+}
+
 export default function Prediction() {
   const [mode, setMode] = useState("evaluation");
   const [file, setFile] = useState(null);
@@ -117,6 +181,8 @@ export default function Prediction() {
   const [detector, setDetector] = useState(null);
   const [bank, setBank] = useState("bank_a");
   const [schema, setSchema] = useState(null);
+  const [kind, setKind] = useState("random");
+  const [single, setSingle] = useState({ loading: false, error: null, data: null });
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
 
@@ -148,6 +214,7 @@ export default function Prediction() {
     setScoredFile(null);
     setDownload({ loading: false, error: null });
     setState({ loading: false, error: null, result: null });
+    setSingle({ loading: false, error: null, data: null });
   }
 
   function switchMode(nextMode) {
@@ -161,6 +228,16 @@ export default function Prediction() {
     if (nextBank === bank) return;
     setBank(nextBank);
     clearResult();
+  }
+
+  async function loadSingle() {
+    setSingle((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const data = await api.testTransaction(kind, bank);
+      setSingle({ loading: false, error: null, data });
+    } catch (error) {
+      setSingle({ loading: false, error, data: null });
+    }
   }
 
   async function score(fileToScore) {
@@ -225,6 +302,8 @@ export default function Prediction() {
   const showLabels = result?.mode === "evaluation";
   const columns = showLabels ? EVALUATION_COLUMNS : PREDICTION_COLUMNS;
   const filters = showLabels ? EVALUATION_FILTERS : BASE_FILTERS;
+  const target = schema?.target_column ?? "label";
+  const featureList = schema ? schema.groups.map((g) => g.label).join(", ") : "the configured input features";
 
   const filterCounts = useMemo(() => {
     const rows = result?.results ?? [];
@@ -240,40 +319,8 @@ export default function Prediction() {
     <div>
       <PageHeader
         title="Fraud Prediction"
-        description="Transactions are scored by the final federated model and by the anomaly detector of the institution selected below."
+        description="Transactions are scored by the active federated model and the selected institution's local anomaly detector."
       />
-
-      <div className="panel active-model">
-        <BankSelector value={bank} onChange={switchBank} />
-        {activeModel.error ? (
-          <div className="state error card-error">Could not load the active model: {activeModel.error.message}</div>
-        ) : activeModel.data ? (
-          <dl className="result-meta">
-            <div><dt>Loaded global model</dt><dd>{activeModel.data.version}</dd></div>
-            <div><dt>Trained on</dt><dd>{activeModel.data.trained_on}</dd></div>
-            <div><dt>Selected round</dt><dd>{activeModel.data.selected_round ?? "—"}</dd></div>
-            <div>
-              <dt>Decision threshold</dt>
-              <dd>
-                {activeModel.data.threshold_scale === "log-odds"
-                  ? `log-odds ≥ ${activeModel.data.threshold.toFixed(3)} (probability ≈ ${activeModel.data.threshold_probability.toFixed(3)})`
-                  : `probability ≥ ${activeModel.data.threshold}`}
-              </dd>
-            </div>
-            {detector && (
-              <div>
-                <dt>Anomaly detector</dt>
-                <dd>
-                  {detectorLine(detector)}
-                  {detector.kind === "federated_ae" && ` · flags error > ${detector.threshold.toPrecision(4)} (alert budget ${(detector.alert_budget * 100).toFixed(2)}%) · post-hoc design change`}
-                </dd>
-              </div>
-            )}
-          </dl>
-        ) : (
-          <p className="muted">Loading model…</p>
-        )}
-      </div>
 
       <div className="mode-tabs" role="tablist" aria-label="Page mode">
         {Object.entries(MODES).map(([key, info]) => (
@@ -291,57 +338,84 @@ export default function Prediction() {
       </div>
       <p className="muted mode-description">{modeInfo.description}</p>
 
-      {mode === "evaluation" && <TestTransactionDemo bank={bank} schema={schema} />}
+      <ScoringContext bank={bank} onBank={switchBank} activeModel={activeModel} detector={detector} />
 
-      <form className="panel" onSubmit={handleSubmit}>
-        <h3>Batch {mode === "evaluation" ? "evaluation" : "prediction"}</h3>
-        <div className="callout-list callout-text">
-          <strong>Supported input schema:</strong> {schema?.feature_labels ?? "the configured input features"}.{" "}
-          {anonymisedSentence(schema) && (
-            <>
-              {anonymisedSentence(schema)} in the {schema.dataset}, so ordinary bank transactions cannot be converted directly
-              into this representation.{" "}
-            </>
-          )}
-          This page demonstrates scoring for transactions already in the supported feature space.
-          <div className="schema-optional">{modeInfo.schemaNote(schema?.target_column ?? "label")}</div>
-          <div className="schema-optional">
-            In a real deployment, each institution would retrain the model on its own transaction features using the same
-            federated framework.
+      <div className="input-grid">
+        <div className="panel input-card">
+          <h3>Single transaction</h3>
+          <p className="muted">Load a held-out test transaction{mode === "evaluation" ? " and compare with its known outcome" : ""}.</p>
+          <div className="chip-row inline" role="group" aria-label="Transaction type">
+            {KINDS.map((k) => (
+              <button
+                key={k.key}
+                type="button"
+                className={`chip${kind === k.key ? " active" : ""}`}
+                aria-pressed={kind === k.key}
+                onClick={() => setKind(k.key)}
+              >
+                {k.label}
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div className="action-row">
-          <button type="button" onClick={scoreSample} disabled={state.loading}>
-            Use sample dataset
-          </button>
-          <a className="button-link" href={modeInfo.sampleUrl} download>
-            Download sample CSV
-          </a>
-          <a className="button-link" href={api.templateUrl(mode)} download>
-            Download blank template
-          </a>
-          <span className="muted">{modeInfo.sampleNote}</span>
-        </div>
-
-        <div className="upload-row">
-          <input type="file" accept=".csv" onChange={(e) => setFile(e.target.files[0] ?? null)} />
-        </div>
-        <div className="action-row">
-          <button type="submit" disabled={!file || state.loading}>
-            {state.loading ? `Scoring... ${elapsed}s` : "Score transactions"}
-          </button>
-          {state.loading && (
-            <button type="button" className="button-outline" onClick={() => controllerRef.current?.abort()}>
-              Cancel
+          <div className="action-row">
+            <button type="button" onClick={loadSingle} disabled={single.loading}>
+              {single.loading ? "Loading..." : "Load transaction"}
             </button>
+          </div>
+          {single.error && (
+            <div className="state error inline-error">
+              <strong>Could not load a test transaction.</strong>
+              <div style={{ marginTop: 6 }}>{single.error.message}</div>
+            </div>
           )}
         </div>
-        {state.loading && elapsed >= 5 && (
-          <p className="muted">Large files can take up to a minute. The request stops automatically after 3 minutes.</p>
-        )}
-        <p className="muted">Schema errors (missing columns, non-numeric values, empty files) are reported below.</p>
-      </form>
+
+        <form className="panel input-card" onSubmit={handleSubmit}>
+          <h3>Batch scoring</h3>
+          <div className="upload-row">
+            <input type="file" accept=".csv" aria-label="CSV file" onChange={(e) => setFile(e.target.files[0] ?? null)} />
+          </div>
+          <div className="action-row">
+            <button type="submit" disabled={!file || state.loading}>
+              {state.loading ? `Scoring... ${elapsed}s` : "Score CSV"}
+            </button>
+            <button type="button" className="button-outline" onClick={scoreSample} disabled={state.loading}>
+              Use sample dataset
+            </button>
+            {state.loading && (
+              <button type="button" className="button-outline" onClick={() => controllerRef.current?.abort()}>
+                Cancel
+              </button>
+            )}
+          </div>
+          <div className="action-row small-links">
+            <a href={modeInfo.sampleUrl} download>Download sample CSV</a>
+            <span aria-hidden="true">·</span>
+            <a href={api.templateUrl(mode)} download>Download template</a>
+            <span className="muted">· {modeInfo.sampleNote}</span>
+          </div>
+          {state.loading && elapsed >= 5 && (
+            <p className="muted">Large files can take up to a minute. The request stops automatically after 3 minutes.</p>
+          )}
+          <details className="card-details input-requirements">
+            <summary>
+              <span className="info-hint" aria-hidden="true">ⓘ</span> Input requirements: {featureList}
+            </summary>
+            <ul>
+              <li>Required: {featureList}</li>
+              <li>
+                {mode === "evaluation"
+                  ? <>Evaluation Mode: <code>{target}</code></>
+                  : <>Prediction Mode: <code>{target}</code> ignored if present</>}
+              </li>
+              <li>Optional: <code>transaction_id</code></li>
+              {anonymisedSentence(schema) && <li>{anonymisedSentence(schema)} from the project dataset.</li>}
+            </ul>
+          </details>
+        </form>
+      </div>
+
+      {single.data && <SingleTransactionResult data={single.data} mode={mode} schema={schema} />}
 
       {state.error && (
         <div className="panel state error">
@@ -351,112 +425,91 @@ export default function Prediction() {
       )}
 
       {result && (
-        <div className="panel">
-          <div className="panel-head">
-            <h3>Results</h3>
-            <span className="badge neutral">{MODES[result.mode].label}</span>
-            <div className="panel-head-actions action-row">
-              <button type="button" onClick={downloadResults} disabled={download.loading || !scoredFile}>
-                {download.loading ? "Preparing CSV..." : "Download results CSV"}
-              </button>
+        <>
+          <div className="panel">
+            <div className="panel-head">
+              <h3>Results</h3>
+              <span className="badge neutral">{MODES[result.mode].label}</span>
+              <span className="muted">{bankName(result.scored_as)}</span>
+              <div className="panel-head-actions action-row">
+                <button type="button" onClick={downloadResults} disabled={download.loading || !scoredFile}>
+                  {download.loading ? "Preparing CSV..." : "Download results CSV"}
+                </button>
+              </div>
             </div>
+            {download.error && (
+              <div className="state error inline-error">
+                <strong>Download failed.</strong>
+                <div style={{ marginTop: 6 }}>{download.error.message}</div>
+              </div>
+            )}
+
+            <div className="grid cols-4">
+              <MetricCard label="Transactions scored" value={result.rows_scored.toLocaleString()} />
+              <MetricCard label="Fraud alerts" value={result.fraud_count.toLocaleString()} hint="Federated fraud model" />
+              <MetricCard label="Anomalies" value={result.anomaly_count.toLocaleString()} hint={detectorShortName(result.anomaly_detector)} />
+              <div className="panel metric-card dual-flagged">
+                <div className="label">Dual-flagged</div>
+                <div className="value">{result.fraud_and_anomaly_count.toLocaleString()}</div>
+                <div className="hint">Fraud model + anomaly detector</div>
+              </div>
+            </div>
+
+            {showLabels && result.evaluation && (
+              <p className="muted">
+                Against the actual labels: <strong>{result.evaluation.correct}</strong> of{" "}
+                {result.rows_scored.toLocaleString()} predictions correct · True Positive{" "}
+                <strong>{result.evaluation.fraud_caught}</strong> · True Negative{" "}
+                <strong>{result.evaluation.correct - result.evaluation.fraud_caught}</strong> · False Positive{" "}
+                <strong>{result.evaluation.false_alarms}</strong> · False Negative{" "}
+                <strong>{result.evaluation.actual_fraud - result.evaluation.fraud_caught}</strong>
+              </p>
+            )}
           </div>
-          {download.error && (
-            <div className="state error inline-error">
-              <strong>Download failed.</strong>
-              <div style={{ marginTop: 6 }}>{download.error.message}</div>
-            </div>
-          )}
 
-          <dl className="result-meta">
-            <div>
-              <dt>Model</dt>
-              <dd>{result.model_version}</dd>
-            </div>
-            <div>
-              <dt>Decision threshold</dt>
-              <dd>
-                {result.threshold_log_odds !== null && result.threshold_log_odds !== undefined
-                  ? `log-odds ≥ ${result.threshold_log_odds.toFixed(3)} (p ≈ ${result.threshold.toFixed(3)})`
-                  : result.threshold}
-              </dd>
-            </div>
-            <div>
-              <dt>Scored as</dt>
-              <dd>{bankName(result.scored_as)}</dd>
-            </div>
-            <div>
-              <dt>Anomaly detector</dt>
-              <dd>{detectorLine(result.anomaly_detector)}</dd>
-            </div>
-          </dl>
-          <p className="muted">
-            A transaction is classified as fraudulent when the model's log-odds score reaches the threshold (equivalent to a
-            fraud probability of about {result.threshold.toFixed(3)}). The decision uses the log-odds because probabilities of the
-            most suspicious transactions round to exactly 1. The threshold was chosen on the validation set only.
-          </p>
+          <div className="panel">
+            <h3>Review queue</h3>
+            <p className="muted priority-legend">
+              <PriorityBadge value="Highest" /> fraud + anomaly · <PriorityBadge value="High" /> fraud only ·{" "}
+              <PriorityBadge value="Medium" /> anomaly only · <PriorityBadge value="Normal" /> neither
+            </p>
+            {result.truncated && (
+              <p className="muted">
+                Large upload: all {result.rows_scored.toLocaleString()} rows were scored; the{" "}
+                {result.rows_returned.toLocaleString()} highest-priority transactions are listed. The results CSV contains every row.
+              </p>
+            )}
 
-          <div className="grid cols-4">
-            <MetricCard label="Rows scored" value={result.rows_scored.toLocaleString()} />
-            <MetricCard label="Predicted fraudulent" value={result.fraud_count.toLocaleString()} hint="Federated model" />
-            <MetricCard label="Flagged as anomaly" value={result.anomaly_count.toLocaleString()} hint={result.anomaly_detector?.name ?? "Anomaly detector"} />
-            <MetricCard
-              label="Fraud + anomaly"
-              value={result.fraud_and_anomaly_count.toLocaleString()}
-              hint="Both models agree – critical priority"
+            <div className="chip-row" role="group" aria-label="Filter results">
+              {filters.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={`chip${filter === f.key ? " active" : ""}`}
+                  aria-pressed={filter === f.key}
+                  onClick={() => setFilter(f.key)}
+                >
+                  {f.label} ({filterCounts[f.key]})
+                </button>
+              ))}
+            </div>
+
+            <SortableTable
+              columns={columns}
+              rows={visibleRows}
+              rowClassName={(row) => (row.review_priority === "Highest" ? "row-highest" : "")}
+              filterKeys={
+                showLabels
+                  ? ["transaction_id", "predicted_class", "review_priority", "outcome"]
+                  : ["transaction_id", "predicted_class", "review_priority"]
+              }
+              emptyText="No transactions match this filter."
             />
           </div>
-
-          {showLabels && result.evaluation && (
-            <p className="muted">
-              Against the actual labels: <strong>{result.evaluation.correct}</strong> of{" "}
-              {result.rows_scored.toLocaleString()} predictions correct · True Positive{" "}
-              <strong>{result.evaluation.fraud_caught}</strong> · True Negative{" "}
-              <strong>{result.evaluation.correct - result.evaluation.fraud_caught}</strong> · False Positive{" "}
-              <strong>{result.evaluation.false_alarms}</strong> · False Negative{" "}
-              <strong>{result.evaluation.actual_fraud - result.evaluation.fraud_caught}</strong>
-            </p>
-          )}
-
-          {result.truncated && (
-            <p className="muted">
-              Large upload: all {result.rows_scored.toLocaleString()} rows were scored, but only the{" "}
-              {result.rows_returned.toLocaleString()} highest-priority transactions are listed below. The results
-              CSV contains every row.
-            </p>
-          )}
-
-          <p className="muted priority-legend">
-            Review priority: <strong>Critical</strong> = fraudulent + anomaly · <strong>High</strong> = fraudulent
-            only · <strong>Medium</strong> = anomaly only · <strong>Normal</strong> = neither
-          </p>
-
-          <div className="chip-row" role="group" aria-label="Filter results">
-            {filters.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                className={`chip${filter === f.key ? " active" : ""}`}
-                aria-pressed={filter === f.key}
-                onClick={() => setFilter(f.key)}
-              >
-                {f.label} ({filterCounts[f.key]})
-              </button>
-            ))}
-          </div>
-
-          <SortableTable
-            columns={columns}
-            rows={visibleRows}
-            filterKeys={
-              showLabels
-                ? ["transaction_id", "predicted_class", "review_priority", "outcome"]
-                : ["transaction_id", "predicted_class", "review_priority"]
-            }
-            emptyText="No transactions match this filter."
-          />
-        </div>
+        </>
       )}
+
+      <ScoringDetails activeModel={activeModel} detector={detector} bank={bank} />
     </div>
   );
 }

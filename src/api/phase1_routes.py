@@ -84,7 +84,8 @@ TLS_EVIDENCE_PATH = os.path.join(LOGS_DIR, "tls_security_evidence.txt")
 AUTH_EVIDENCE_PATH = os.path.join(LOGS_DIR, "auth_rejection_evidence.txt")
 MAX_RETURNED_ROWS = 1000
 MAX_UPLOAD_MB = 200
-REVIEW_PRIORITIES = ["Critical", "High", "Medium", "Normal"]
+# Review order: fraud + anomaly, fraud only, anomaly only, neither.
+REVIEW_PRIORITIES = ["Highest", "High", "Medium", "Normal"]
 ID_COLUMN = "transaction_id"
 COMMUNICATION_RESULTS = {
     "MODEL_UPDATE_SENT": "Verified",

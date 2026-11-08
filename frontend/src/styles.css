@@ -1555,12 +1555,125 @@ tr.baseline-row td {
   padding: 0;
 }
 
-.active-model {
-  padding: 12px 18px;
+/* Prediction page: compact scoring context, two input cards, review queue. */
+.scoring-context {
+  padding: 14px 18px;
 }
 
-.active-model .result-meta {
-  margin: 0;
+.scoring-context h3 {
+  margin: 0 0 10px;
+}
+
+.scoring-context .bank-selector {
+  margin-bottom: 10px;
+}
+
+.context-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.context-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.context-item span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.context-item strong {
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.input-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.input-card h3 {
+  margin: 0 0 6px;
+}
+
+.input-card > p.muted {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.input-card .upload-row {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.small-links {
+  font-size: 13px;
+  gap: 6px;
+}
+
+.small-links a {
+  color: var(--navy);
+  font-weight: 500;
+}
+
+.input-requirements {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.input-requirements summary {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.input-requirements ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.input-requirements code {
+  font-size: 12px;
+}
+
+.metric-card.dual-flagged {
+  border-color: var(--fail);
+  box-shadow: inset 4px 0 0 var(--fail);
+}
+
+.metric-card.dual-flagged .value {
+  color: var(--fail);
+}
+
+.badge.priority-highest {
+  background: var(--fail);
+  color: #fff;
+}
+
+tr.row-highest td:first-child {
+  box-shadow: inset 3px 0 0 var(--fail);
+  font-weight: 600;
+}
+
+.priority-legend .badge {
+  margin-right: 2px;
+}
+
+@media (max-width: 900px) {
+  .input-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 800px) {

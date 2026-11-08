@@ -665,6 +665,8 @@ def active_model():
         "deployed_model_matches_registry": deployed_matches,
         "version": f"Federated {record['algorithm'].replace('Classifier', '')} {record['version']}",
         "trained_on": f"{record['partition_mode'].upper()} partition (controlled baseline), seed {record['random_state']}",
+        "training_condition": ("IID baseline" if record["partition_mode"] == "iid"
+                               else f"{record['partition_mode'].capitalize()} skew"),
         "evaluation_protocol": record.get("evaluation_protocol"),
         "selected_round": record.get("selected_round"),
         "threshold": record["threshold"],

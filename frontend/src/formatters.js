@@ -1,6 +1,15 @@
 // Display helpers shared by the prediction views.
 
-export const PRIORITY_TONE = { Critical: "fail", High: "warn", Medium: "neutral", Normal: "pass" };
+export const PRIORITY_TONE = { Highest: "fail", High: "warn", Medium: "neutral", Normal: "pass" };
+
+// "Fraud probability ≈ 0.844" plus the exact decision rule for a tooltip.
+export function thresholdDisplay(probability, logOdds) {
+  const hasLogOdds = logOdds !== null && logOdds !== undefined;
+  return {
+    text: `Fraud probability ${hasLogOdds ? "≈ " : "≥ "}${probability.toFixed(3)}`,
+    rule: hasLogOdds ? `Decision rule: log-odds ≥ ${logOdds.toFixed(3)}` : `Decision rule: probability ≥ ${probability}`,
+  };
+}
 
 // Confusion-matrix outcome badge colour (fraud = positive class).
 export const OUTCOME_TONE = {
