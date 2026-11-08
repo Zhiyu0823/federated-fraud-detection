@@ -66,7 +66,7 @@ const BASE_FILTERS = [
   { key: "anomaly", label: "Anomalies", test: (r) => r.anomaly_flag },
   {
     key: "both",
-    label: "Fraudulent + Anomaly",
+    label: "Dual-flagged",
     test: (r) => r.predicted_class === "Fraudulent" && r.anomaly_flag,
   },
 ];
@@ -91,6 +91,48 @@ function validateFile(file) {
     return `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(0)} MB. The maximum upload size is ${MAX_UPLOAD_MB} MB.`;
   }
   return null;
+}
+
+function fileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+// Styled CSV picker: click (or keyboard-activate) to browse, or drop a file.
+// The native input stays in the DOM, visually hidden, so it remains focusable.
+function FileDrop({ file, onFile, disabled }) {
+  const [dragging, setDragging] = useState(false);
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+    if (disabled) return;
+    const dropped = event.dataTransfer.files?.[0];
+    if (dropped) onFile(dropped);
+  }
+
+  return (
+    <label
+      className={`file-drop${dragging ? " dragging" : ""}${file ? " has-file" : ""}${disabled ? " disabled" : ""}`}
+      onDragOver={(e) => { e.preventDefault(); if (!disabled) setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={handleDrop}
+    >
+      <input
+        type="file"
+        accept=".csv"
+        className="visually-hidden"
+        disabled={disabled}
+        onChange={(e) => onFile(e.target.files[0] ?? null)}
+      />
+      <span className="file-drop-icon" aria-hidden="true">⇪</span>
+      <span className="file-drop-text">
+        <strong>{file ? file.name : "Choose a CSV file or drag it here"}</strong>
+        <span>{file ? `${fileSize(file.size)} · click to change` : `CSV, up to ${MAX_UPLOAD_MB} MB`}</span>
+      </span>
+    </label>
+  );
 }
 
 function detectorShortName(detector) {
@@ -379,9 +421,7 @@ export default function Prediction() {
 
         <form className="panel input-card" onSubmit={handleSubmit}>
           <h3>Batch scoring</h3>
-          <div className="upload-row">
-            <input type="file" accept=".csv" aria-label="CSV file" onChange={(e) => setFile(e.target.files[0] ?? null)} />
-          </div>
+          <FileDrop file={file} onFile={setFile} disabled={state.loading} />
           <div className="action-row">
             <button type="submit" disabled={!file || state.loading}>
               {state.loading ? `Scoring... ${elapsed}s` : "Score CSV"}

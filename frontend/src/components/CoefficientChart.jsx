@@ -22,7 +22,7 @@ function CoefficientTooltip({ active, payload }) {
       <div>
         Coefficient: <strong>{row.coefficient.toFixed(4)}</strong>
       </div>
-      <div>{row.direction}</div>
+      <div>{row.coefficient >= 0 ? "Positive: increases" : "Negative: decreases"} fraud log-odds as the value increases</div>
     </div>
   );
 }

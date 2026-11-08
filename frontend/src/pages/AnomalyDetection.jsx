@@ -9,12 +9,6 @@ import { api } from "../services/api";
 import { useApi } from "../services/useApi";
 import { bankName, ms, num } from "../evaluationFormat";
 
-const DETECTOR_BADGE = {
-  local_if: { tone: "pass", text: "Trained locally" },
-  federated_ae: { tone: "warn", text: "Post-hoc design change" },
-  central_if: { tone: "neutral", text: "Central baseline" },
-};
-
 const SCALES = [
   { key: "share", label: "% of class" },
   { key: "count", label: "Transaction count" },
@@ -73,23 +67,41 @@ function formatThreshold(value) {
   return Math.abs(value) >= 10 ? value.toFixed(2) : value.toPrecision(4);
 }
 
-function DetectorPanel({ detector }) {
-  const badge = DETECTOR_BADGE[detector.kind] ?? DETECTOR_BADGE.central_if;
+const DETECTOR_TITLE = {
+  local_if: (d) => `Local Isolation Forest · ${bankName(d.model_bank)}`,
+  federated_ae: () => "Federated autoencoder",
+  central_if: () => "Central Isolation Forest",
+};
+
+// Operational summary of the detector scoring this institution; the
+// training partition, seed and threshold rule sit in "Detector details".
+function DetectorPanel({ detector, threshold, isDefault, scope }) {
+  const title = (DETECTOR_TITLE[detector.kind] ?? (() => detector.name))(detector);
   return (
     <div className="panel">
-      <div className="panel-head">
-        <h3>{detector.name}{detector.model_bank ? ` · ${bankName(detector.model_bank)}` : ""}</h3>
-        <div className="chip-row inline panel-head-actions">
-          <Badge tone={badge.tone}>{badge.text}</Badge>
-        </div>
+      <h3>Active detector · {title}</h3>
+      <div className="bank-stat">
+        <span>Training scope</span>
+        <strong>{detector.kind === "local_if" ? "Selected institution only" : detector.training}</strong>
       </div>
-      <div className="bank-stat"><span>Training</span><strong>{detector.training}</strong></div>
-      {detector.partition && <div className="bank-stat"><span>Trained on</span><strong>{detector.partition}</strong></div>}
-      <div className="bank-stat"><span>Anomaly score</span><strong>{detector.score}</strong></div>
-      <div className="bank-stat"><span>Threshold</span><strong>{formatThreshold(detector.threshold)} · {detector.threshold_method}</strong></div>
-      {detector.alert_budget != null && (
-        <div className="bank-stat"><span>Alert budget</span><strong>{(detector.alert_budget * 100).toFixed(2)}% of training transactions</strong></div>
-      )}
+      <div className="bank-stat"><span>Anomaly score</span><strong>Higher = more unusual</strong></div>
+      <div className="bank-stat">
+        <span>Current threshold</span>
+        <strong>{formatThreshold(threshold)} <span className="muted">· {isDefault ? "default" : "adjusted"}</span></strong>
+      </div>
+      <div className="bank-stat"><span>Status</span><strong><Badge tone="pass">Active</Badge></strong></div>
+      <details className="card-details">
+        <summary>Detector details</summary>
+        <div className="bank-stat"><span>Training</span><strong>{detector.training}</strong></div>
+        {detector.partition && <div className="bank-stat"><span>Training data</span><strong>{detector.partition}</strong></div>}
+        <div className="bank-stat"><span>Score</span><strong>{detector.score}</strong></div>
+        <div className="bank-stat"><span>Default threshold</span><strong>{formatThreshold(detector.threshold)} · {detector.threshold_method}</strong></div>
+        {detector.alert_budget != null && (
+          <div className="bank-stat"><span>Alert budget</span><strong>{(detector.alert_budget * 100).toFixed(2)}% of training transactions</strong></div>
+        )}
+        {scope && <div className="bank-stat"><span>Evaluation data</span><strong>{scope}</strong></div>}
+        {detector.run_id && <div className="bank-stat"><span>Run ID</span><strong>{detector.run_id}</strong></div>}
+      </details>
     </div>
   );
 }
@@ -98,7 +110,7 @@ function percent(value, digits = 2) {
   return value === null || value === undefined ? "—" : `${(value * 100).toFixed(digits)}%`;
 }
 
-// The deployed detector against the other Isolation Forest on this bank's test slice.
+// The active detector against the other Isolation Forest on this bank's test slice.
 function BankComparison({ data }) {
   const rows = data.comparison;
   if (!rows) return null;
@@ -108,12 +120,12 @@ function BankComparison({ data }) {
       <div className="table-scroll" role="region" aria-label="Detector comparison for this bank" tabIndex={0}>
         <table>
           <thead>
-            <tr><th>Detector</th><th>PR-AUC</th><th>ROC-AUC</th><th>Critical-tier precision</th><th>Flag rate</th></tr>
+            <tr><th>Detector</th><th>PR-AUC</th><th>ROC-AUC</th><th>Dual-flag precision</th><th>Flag rate</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.detector} className={r.role === "central baseline" ? "baseline-row" : ""}>
-                <th scope="row">{r.detector}<span className="muted"> · {r.role}</span></th>
+                <th scope="row">{r.detector}<span className="muted"> · {selectionWording(r.role)}</span></th>
                 <td>{num(r.pr_auc)}</td>
                 <td>{num(r.roc_auc)}</td>
                 <td>{num(r.critical_precision)}</td>
@@ -125,7 +137,7 @@ function BankComparison({ data }) {
       </div>
       <p className="muted table-note">
         Default cutoff of each detector on {data.rows_scope}. This slice holds {rows[0].frauds} known frauds, so these
-        bank-level figures are noisy; the comparison over every scenario and seed is below. Critical tier = flagged by
+        bank-level figures are noisy; the comparison over every scenario and run is below. Dual-flag = flagged by
         both the federated classifier and the anomaly detector.
       </p>
     </div>
@@ -133,15 +145,29 @@ function BankComparison({ data }) {
 }
 
 const POINT_LABEL = { default: 'Default (contamination="auto")', budget: "Same alert budget" };
+// The prototype selects an active detector rather than deploying one. The
+// API and the pre-specified PLAN records keep their own wording; only the
+// display is reworded.
+function selectionWording(text) {
+  if (!text) return text;
+  return String(text)
+    .replace(/\bdeployment decision\b/gi, "selection decision")
+    .replace(/\bdeployed\b/gi, "active")
+    .replace(/\bdeploy\b/gi, "select")
+    .replace(/\b(\d+) seeds\b/g, "$1 runs");
+}
+
+// Display names for the evaluation metrics; the result files keep their own.
 const METRIC_LABEL = {
-  "Critical precision (default)": "Critical-tier precision (default)",
-  "Critical precision (budget)": "Critical-tier precision (same alert budget)",
+  "Critical precision": "Dual-flag precision",
+  "Critical precision (default)": "Dual-flag precision (default)",
+  "Critical precision (budget)": "Dual-flag precision (same alert budget)",
 };
 
 function ciBadge(c) {
   const tone = c.seeds_worse > 0 ? "fail" : c.seeds_better > 0 ? "pass" : "neutral";
-  const text = c.seeds_worse > 0 ? `Lower in ${c.seeds_worse}/${c.seeds} seeds`
-    : c.seeds_better > 0 ? `Higher in ${c.seeds_better}/${c.seeds} seeds` : `CI includes 0 (${c.seeds}/${c.seeds})`;
+  const text = c.seeds_worse > 0 ? `Lower in ${c.seeds_worse}/${c.seeds} runs`
+    : c.seeds_better > 0 ? `Higher in ${c.seeds_better}/${c.seeds} runs` : `CI includes 0 · ${c.seeds}/${c.seeds} runs`;
   return <Badge tone={tone}>{text}</Badge>;
 }
 
@@ -153,28 +179,24 @@ function LocalEvaluation({ data }) {
     <>
       <h3>Local vs central Isolation Forest</h3>
       <div className="chip-row">
-        <Badge tone="neutral">5 scenarios · {data.seeds.length} seeds · bootstrap 95% CI</Badge>
+        <Badge tone="neutral">5 scenarios · {data.seeds.length} runs · bootstrap 95% CI</Badge>
       </div>
       <div className="panel">
         <div className="panel-head">
-          <h3>Deployment decision</h3>
+          <h3>Selection rationale</h3>
           <div className="chip-row inline panel-head-actions">
             <Badge tone={d.deploy_local_if ? "pass" : "neutral"}>
-              {d.deploy_local_if ? "Local Isolation Forest deployed" : "Central Isolation Forest kept (baseline)"}
+              {d.deploy_local_if ? "Local Isolation Forest active" : "Central Isolation Forest active (baseline)"}
             </Badge>
           </div>
         </div>
-        <p className="muted">Rule fixed before any result: {d.rule}.</p>
+        <p className="muted">Rule fixed before any result: {selectionWording(d.rule)}.</p>
         {Object.entries(d.per_scenario).map(([key, v]) => (
           <div className="bank-stat" key={key}>
             <span>{key}</span>
-            <strong>{v.seeds_passing}/{v.seeds} seeds above the floor · CI lower bounds {Object.values(v.ci_lower_bounds).map((x) => num(x, 3)).join(" / ")}</strong>
+            <strong>{v.seeds_passing}/{v.seeds} runs satisfy the non-inferiority criterion · CI lower bounds {Object.values(v.ci_lower_bounds).map((x) => num(x, 3)).join(" / ")}</strong>
           </div>
         ))}
-        <p className="muted">
-          Classifier, central Isolation Forest and autoencoder files unchanged:{" "}
-          {data.integrity.pass ? `yes (${data.integrity.protected_files} files checked)` : `NO - ${data.integrity.changed.join(", ")}`}.
-        </p>
       </div>
       <div className="chip-row" role="group" aria-label="Scenario">
         {data.scenarios.map((s) => (
@@ -194,7 +216,7 @@ function LocalEvaluation({ data }) {
           <thead>
             <tr>
               <th>Operating point</th><th>Detector</th><th>PR-AUC</th><th>ROC-AUC</th>
-              <th>Critical-tier precision</th><th>Flag rate</th><th>Fraud recall</th>
+              <th>Dual-flag precision</th><th>Flag rate</th><th>Fraud recall</th>
             </tr>
           </thead>
           <tbody>
@@ -225,7 +247,7 @@ function LocalEvaluation({ data }) {
       <div className="table-scroll" role="region" aria-label={`Per-bank results, ${scenario.label}`} tabIndex={0}>
         <table>
           <thead>
-            <tr><th>Bank</th><th>Test frauds</th><th>Local IF PR-AUC</th><th>Central IF PR-AUC</th><th>Local IF flag rate</th><th>Local lower (CI &lt; 0)</th></tr>
+            <tr><th>Bank</th><th>Test frauds</th><th>Local IF PR-AUC</th><th>Central IF PR-AUC</th><th>Local IF flag rate</th><th>Local IF significantly lower</th></tr>
           </thead>
           <tbody>
             {scenario.banks.map((b) => (
@@ -235,16 +257,16 @@ function LocalEvaluation({ data }) {
                 <td>{ms(b["Local IF"])}</td>
                 <td>{ms(b["Central IF"])}</td>
                 <td>{num(b.local_flag_rate.mean * 100, 2)}%</td>
-                <td>{b.seeds_local_lower}/{b.seeds} seeds</td>
+                <td>{b.seeds_local_lower}/{b.seeds} runs</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="muted table-note">
-        Pooled over the bank test slices, mean ± SD over seeds {data.seeds.join(", ")}. Local IF: each bank&apos;s own model on its
+        Pooled over the bank test slices, mean ± SD across {data.seeds.length} runs. Local IF: each bank&apos;s own model on its
         own slice. Same alert budget: each detector flags {(data.alert_budget * 100).toFixed(2)}% of its own training transactions.
-        Δ rows: paired bootstrap 95% CI, stratified by bank. {data.bank_level_note} Labels are used only for this evaluation.
+        Δ rows: paired bootstrap 95% CI, stratified by bank. {selectionWording(data.bank_level_note)} Labels are used only for this evaluation.
       </p>
     </>
   );
@@ -262,7 +284,7 @@ function ComparisonTable({ data, scenarioKey }) {
               <th>Detector</th>
               <th>PR-AUC</th>
               <th>ROC-AUC</th>
-              <th>Critical-tier precision</th>
+              <th>Dual-flag precision</th>
               <th>Flag rate</th>
               <th>Fraud recall</th>
             </tr>
@@ -273,7 +295,7 @@ function ComparisonTable({ data, scenarioKey }) {
                 <th scope="row">
                   {d.detector}
                   {d.detector === "Central IF" && <span className="muted"> · baseline</span>}
-                  {d.detector === "Central AE" && <span className="muted"> · reference, not deployable</span>}
+                  {d.detector === "Central AE" && <span className="muted"> · reference, requires pooled data</span>}
                 </th>
                 <td>{ms(d.pr_auc)}</td>
                 <td>{ms(d.roc_auc)}</td>
@@ -292,13 +314,10 @@ function ComparisonTable({ data, scenarioKey }) {
             {["PR-AUC", "ROC-AUC", "Critical precision"].map((metric) => {
               const c = comparison(name, metric);
               if (!c) return null;
-              const tone = c.seeds_worse > 0 ? "fail" : c.seeds_better > 0 ? "pass" : "neutral";
-              const text = c.seeds_worse > 0 ? `Lower in ${c.seeds_worse}/${c.seeds} seeds`
-                : c.seeds_better > 0 ? `Higher in ${c.seeds_better}/${c.seeds} seeds` : `CI includes 0 (${c.seeds}/${c.seeds})`;
               return (
                 <div className="bank-stat" key={metric}>
-                  <span>Δ {metric}</span>
-                  <strong>{ms(c.observed)} <Badge tone={tone}>{text}</Badge></strong>
+                  <span>Δ {METRIC_LABEL[metric] ?? metric}</span>
+                  <strong>{ms(c.observed)} {ciBadge(c)}</strong>
                 </div>
               );
             })}
@@ -326,8 +345,8 @@ function ComparisonTable({ data, scenarioKey }) {
         </table>
       </div>
       <p className="muted table-note">
-        Pooled over the bank test slices, mean ± SD over seeds {data.seeds.join(", ")}; every detector flags at the same alert budget
-        ({(data.alert_budget * 100).toFixed(2)}%, the Isolation Forest&apos;s training flag rate). Critical tier = flagged by the federated
+        Pooled over the bank test slices, mean ± SD across {data.seeds.length} runs; every detector flags at the same alert budget
+        ({(data.alert_budget * 100).toFixed(2)}%, the Isolation Forest&apos;s training flag rate). Dual-flag = flagged by the federated
         classifier and the anomaly detector. Δ rows: paired bootstrap 95% CI, stratified by bank. Local AE: each bank&apos;s own model on its
         own slice. Labels are used only for this evaluation.
       </p>
@@ -335,48 +354,47 @@ function ComparisonTable({ data, scenarioKey }) {
   );
 }
 
-const DEPLOYED_DETECTOR_TEXT = {
+const ACTIVE_DETECTOR_TEXT = {
   local_if: "the local Isolation Forest trained at each bank",
   central_if: "the central Isolation Forest baseline",
   federated_ae: "the federated autoencoder",
 };
 
 // Built from models/anomaly/deployed_detector.json via the API.
-function deploymentSentence(note) {
-  if (!note || note.autoencoder_deployed === null) return "The deployment status of the federated autoencoder is not recorded.";
-  const current = `The deployed detector is ${DEPLOYED_DETECTOR_TEXT[note.deployed_kind] ?? note.deployed_detector}.`;
+function selectionSentence(note) {
+  if (!note || note.autoencoder_deployed === null) return "The selection status of the federated autoencoder is not recorded.";
+  const current = `The active detector is ${ACTIVE_DETECTOR_TEXT[note.deployed_kind] ?? note.deployed_detector}.`;
   if (note.autoencoder_deployed) {
-    return `A federated autoencoder was evaluated as an alternative anomaly detector and was deployed. ${current}`;
+    return `A federated autoencoder was evaluated as an alternative anomaly detector and was selected. ${current}`;
   }
   const reason = note.pr_auc_significantly_lower > 0
     ? `because it ranked anomalies significantly worse than the Isolation Forest (pooled PR-AUC 95% CI below zero in ${note.pr_auc_significantly_lower}/${note.non_iid_runs} non-IID runs)`
-    : "because it did not meet its deployment rule";
-  return `A federated autoencoder was evaluated as an alternative anomaly detector and was not deployed, ${reason}. ${current}`;
+    : "because it did not meet its selection rule";
+  return `A federated autoencoder was evaluated as an alternative anomaly detector and was not selected, ${reason}. ${current}`;
 }
 
 function Decision({ data }) {
   const d = data.decision;
-  const deployed = data.deployment_note?.autoencoder_deployed;
+  const selected = data.deployment_note?.autoencoder_deployed;
   return (
     <div className="panel">
       <div className="panel-head">
-        <h3>Deployment decision</h3>
+        <h3>Selection rationale</h3>
         <div className="chip-row inline panel-head-actions">
-          <Badge tone={deployed ? "pass" : "neutral"}>
-            {deployed ? "Federated AE deployed" : deployed === false ? "Federated AE not deployed" : "Deployment not recorded"}
+          <Badge tone={selected ? "pass" : "neutral"}>
+            {selected ? "Federated AE selected" : selected === false ? "Federated AE not selected" : "Selection not recorded"}
           </Badge>
         </div>
       </div>
-      <p className="muted">Rule fixed before any result: {d.rule}.</p>
+      <p className="muted">Rule fixed before any result: {selectionWording(d.rule)}.</p>
       {Object.entries(d.per_scenario).map(([key, v]) => (
         <div className="bank-stat" key={key}>
           <span>{key}</span>
-          <strong>{v.seeds_passing}/{v.seeds} seeds pass · CI lower bounds {Object.values(v.ci_lower_bounds).map((x) => num(x, 3)).join(" / ")}</strong>
+          <strong>{v.seeds_passing}/{v.seeds} runs satisfy the non-inferiority criterion · CI lower bounds {Object.values(v.ci_lower_bounds).map((x) => num(x, 3)).join(" / ")}</strong>
         </div>
       ))}
       <p className="muted">
-        {deploymentSentence(data.deployment_note)} Classifier and Isolation Forest files unchanged:{" "}
-        {data.integrity.pass ? `yes (${data.integrity.protected_files} files checked)` : `NO - ${data.integrity.changed.join(", ")}`}.
+        {selectionSentence(data.deployment_note)}
       </p>
     </div>
   );
@@ -431,8 +449,7 @@ export default function AnomalyDetection() {
       <StateView loading={loading} error={error} empty={!data} emptyText="No anomaly results yet.">
         {data && stats && (
           <>
-            {detector && <DetectorPanel detector={detector} />}
-            <BankComparison data={data} />
+            {detector && <DetectorPanel detector={detector} threshold={activeThreshold} isDefault={threshold === null} scope={data.rows_scope} />}
             <div className="panel">
               <h3>Anomaly threshold</h3>
               <input
@@ -465,9 +482,9 @@ export default function AnomalyDetection() {
                 hint={`${((stats.flagged / scores.length) * 100).toFixed(2)}% of transactions`}
               />
               <MetricCard
-                label="Known fraud flagged as anomaly"
+                label="Known fraud detected"
                 value={stats.tp.toLocaleString()}
-                hint={`Out of ${(stats.tp + stats.fn).toLocaleString()} known fraud cases`}
+                hint={`${stats.tp.toLocaleString()} of ${(stats.tp + stats.fn).toLocaleString()} known fraud cases flagged as anomalous`}
               />
               <MetricCard
                 label="Legitimate transactions flagged"
@@ -475,14 +492,15 @@ export default function AnomalyDetection() {
                 hint={`False-positive rate ${(stats.fpr * 100).toFixed(3)}%`}
               />
               <MetricCard
-                label="Precision / Recall"
-                value={`${(stats.precision * 100).toFixed(1)}% / ${(stats.recall * 100).toFixed(1)}%`}
-                hint="Evaluated against known fraud labels"
+                label="Anomaly precision"
+                value={`${(stats.precision * 100).toFixed(1)}%`}
+                hint={`Known-fraud recall: ${(stats.recall * 100).toFixed(1)}%`}
               />
             </div>
             <p className="muted">
               {federated ? "The autoencoder" : "The Isolation Forest"} is trained without labels; its threshold is set without labels too.
-              Known fraud labels are used only to evaluate how anomaly flags align with confirmed fraud ({data.rows_scope ?? "the common test set"}).
+              Known fraud labels are used only to evaluate how anomaly flags align with confirmed fraud on this institution&apos;s held-out
+              test transactions.
             </p>
 
             <div className="panel">
@@ -524,43 +542,50 @@ export default function AnomalyDetection() {
         )}
       </StateView>
 
-      <Section section={localEvaluation} loading={localEvaluation.loading} title="Local vs central Isolation Forest">
-        {(ev) => <LocalEvaluation data={ev} />}
-      </Section>
+      <details className="panel metadata-section evaluation-section">
+        <summary>Model evaluation</summary>
+        <p className="muted table-note">
+          How the active detector was chosen and how it compares with the central baseline. Known fraud labels are used only here.
+        </p>
+        {data && <BankComparison data={data} />}
 
-      <Section
-        section={evaluation}
-        loading={evaluation.loading}
-        title="Earlier evaluation: federated autoencoder vs the central Isolation Forest"
-      >
-        {(ev) => (
-          <>
-            <h3>Earlier evaluation: federated autoencoder vs the central Isolation Forest</h3>
-            <div className="chip-row">
-              <Badge tone="neutral">
-                Evaluated alternative ·{" "}
-                {{ true: "deployed", false: "not deployed" }[ev.deployment_note?.autoencoder_deployed] ?? "status not recorded"}
-              </Badge>
-              <Badge tone="neutral">5 scenarios · {ev.seeds.length} seeds · bootstrap 95% CI</Badge>
-            </div>
-            <Decision data={ev} />
-            <div className="chip-row" role="group" aria-label="Scenario">
-              {ev.scenarios.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className={`chip${scenarioKey === s.key ? " active" : ""}`}
-                  aria-pressed={scenarioKey === s.key}
-                  onClick={() => setScenarioKey(s.key)}
-                >
-                  {s.label}{s.role === "baseline" ? " (baseline)" : ""}
-                </button>
-              ))}
-            </div>
-            <ComparisonTable data={ev} scenarioKey={scenarioKey} />
-          </>
-        )}
-      </Section>
+        <Section section={localEvaluation} loading={localEvaluation.loading} title="Local vs central Isolation Forest" className="plain">
+          {(ev) => <LocalEvaluation data={ev} />}
+        </Section>
+
+        <details className="sub-details">
+          <summary>Alternative detector evaluation</summary>
+          <Section section={evaluation} loading={evaluation.loading} title="Alternative detector evaluation" className="plain">
+            {(ev) => (
+              <>
+                <h3>Federated autoencoder vs local and central detectors</h3>
+                <div className="chip-row">
+                  <Badge tone="neutral">
+                    Evaluated alternative ·{" "}
+                    {{ true: "selected", false: "not selected" }[ev.deployment_note?.autoencoder_deployed] ?? "status not recorded"}
+                  </Badge>
+                  <Badge tone="neutral">5 scenarios · {ev.seeds.length} runs · bootstrap 95% CI</Badge>
+                </div>
+                <Decision data={ev} />
+                <div className="chip-row" role="group" aria-label="Scenario">
+                  {ev.scenarios.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      className={`chip${scenarioKey === s.key ? " active" : ""}`}
+                      aria-pressed={scenarioKey === s.key}
+                      onClick={() => setScenarioKey(s.key)}
+                    >
+                      {s.label}{s.role === "baseline" ? " (baseline)" : ""}
+                    </button>
+                  ))}
+                </div>
+                <ComparisonTable data={ev} scenarioKey={scenarioKey} />
+              </>
+            )}
+          </Section>
+        </details>
+      </details>
     </div>
   );
 }

@@ -4,7 +4,45 @@ import StatusBadge from "../components/StatusBadge";
 import { api } from "../services/api";
 import { useSections } from "../services/useSections";
 
-const LOADERS = { info: api.systemInfo, health: api.health, integrity: api.experimentValidation };
+const LOADERS = {
+  info: api.systemInfo,
+  health: api.health,
+  integrity: api.experimentValidation,
+  anomalyLocal: api.evaluationAnomalyLocal,
+  anomalyAe: api.evaluationAnomaly,
+};
+
+// Each anomaly experiment hashes the files it must not touch before and after
+// running (classifier, other detectors); shown here as audit information.
+const PROTECTED_FILE_CHECKS = [
+  { key: "anomalyLocal", label: "Local Isolation Forest evaluation", files: "Classifier, central Isolation Forest and autoencoder files unchanged" },
+  { key: "anomalyAe", label: "Federated autoencoder evaluation", files: "Classifier and Isolation Forest files unchanged" },
+];
+
+function ProtectedFiles({ sections }) {
+  return (
+    <>
+      <h3>Protected model files</h3>
+      {PROTECTED_FILE_CHECKS.map((c) => {
+        const integrity = sections[c.key]?.data?.integrity;
+        const detail = !integrity
+          ? sections[c.key]?.error ? "Result not available" : "Loading…"
+          : integrity.pass
+            ? `${c.files} · ${integrity.protected_files} files checked`
+            : `Changed: ${integrity.changed.join(", ")}`;
+        return (
+          <div className="bank-stat" key={c.key}>
+            <span>
+              {c.label}
+              <span className="field-hint row-note">{detail}</span>
+            </span>
+            {integrity ? <StatusBadge status={integrity.pass ? "PASS" : "FAIL"} /> : <StatusBadge status={null} />}
+          </div>
+        );
+      })}
+    </>
+  );
+}
 
 function IntegrityChecks({ data }) {
   const checks = data.integrity_checks;
@@ -66,6 +104,9 @@ export default function SystemInfo() {
         </Section>
       </div>
       <Section section={sections.integrity} loading={loading} title="Experiment integrity checks">{(data) => <IntegrityChecks data={data} />}</Section>
+      <div className="panel">
+        <ProtectedFiles sections={sections} />
+      </div>
     </div>
   );
 }
