@@ -1593,6 +1593,11 @@ tr.baseline-row td {
   color: var(--navy);
 }
 
+.context-item .context-note {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
 .input-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

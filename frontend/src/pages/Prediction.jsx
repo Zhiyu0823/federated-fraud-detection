@@ -38,10 +38,6 @@ const KINDS = [
   { key: "legitimate", label: "Legitimate" },
 ];
 
-const THRESHOLD_DETAIL =
-  "The decision compares the model's log-odds score with the threshold, because probabilities of the most suspicious " +
-  "transactions round to exactly 1. The threshold was selected on the validation set only.";
-
 function PriorityBadge({ value }) {
   return <span className={`badge ${PRIORITY_TONE[value] ?? "neutral"} priority-${String(value).toLowerCase()}`}>{value}</span>;
 }
@@ -121,18 +117,21 @@ function ScoringContext({ bank, onBank, activeModel, detector }) {
   return (
     <div className="panel scoring-context">
       <h3>Scoring context</h3>
-      <BankSelector value={bank} onChange={onBank} label="Institution" />
+      <BankSelector value={bank} onChange={onBank} label="Institution context" />
       {activeModel.error ? (
         <div className="state error card-error">Could not load the active model: {activeModel.error.message}</div>
       ) : m ? (
         <div className="context-row">
-          <ContextItem label="Model">{m.version}</ContextItem>
+          <ContextItem label="Fraud model">{m.version} <span className="context-note">· shared across institutions</span></ContextItem>
           <ContextItem label="Training condition">{m.training_condition ?? "—"}</ContextItem>
           <ContextItem label="Checkpoint">Round {m.selected_round ?? "—"}</ContextItem>
           <ContextItem label="Threshold">
             {(m.threshold_scale === "log-odds" ? m.threshold_probability : m.threshold).toFixed(3)} <InfoHint text={threshold.rule} />
           </ContextItem>
-          <ContextItem label="Anomaly detector">{detectorShortName(detector)}</ContextItem>
+          <ContextItem label="Anomaly detector">
+            {detectorShortName(detector)}{" "}
+            {detector?.kind === "local_if" && <span className="context-note">· {bankName(detector.model_bank)}</span>}
+          </ContextItem>
         </div>
       ) : (
         <p className="muted">Loading model…</p>
@@ -141,28 +140,36 @@ function ScoringContext({ bank, onBank, activeModel, detector }) {
   );
 }
 
+// Technical supplement to the scoring context: only what the context row
+// does not already show.
 function ScoringDetails({ activeModel, detector, bank }) {
   const m = activeModel.data;
   if (!m) return null;
   const logOdds = m.threshold_scale === "log-odds";
+  const probability = (logOdds ? m.threshold_probability : m.threshold).toFixed(3);
+  const localIf = detector?.kind === "local_if";
   return (
     <details className="panel metadata-section">
       <summary>Scoring details</summary>
       <div className="version-config">
-        <div className="bank-stat"><span>Threshold probability</span><strong>≈ {(logOdds ? m.threshold_probability : m.threshold).toFixed(3)}</strong></div>
-        <div className="bank-stat"><span>Log-odds threshold</span><strong>{logOdds ? `≥ ${m.threshold.toFixed(3)}` : "—"}</strong></div>
-        <div className="bank-stat"><span>Model version</span><strong>{m.version}</strong></div>
-        <div className="bank-stat"><span>Selected checkpoint</span><strong>Round {m.selected_round ?? "—"}</strong></div>
+        {logOdds && <div className="bank-stat"><span>Log-odds threshold</span><strong>≥ {m.threshold.toFixed(3)}</strong></div>}
         <div className="bank-stat"><span>Scored as</span><strong>{bankName(bank)}</strong></div>
-        <div className="bank-stat"><span>Anomaly detector</span><strong>{detectorShortName(detector)}</strong></div>
+        <div className="bank-stat"><span>Threshold selection</span><strong>Selected using validation data only</strong></div>
+        <div className="bank-stat">
+          <span>Anomaly detector</span>
+          <strong>{localIf ? `Isolation Forest trained locally at ${bankName(detector.model_bank)}` : detectorLine(detector)}</strong>
+        </div>
       </div>
       <p className="muted table-note">
-        Transactions are classified as fraudulent when their score exceeds the validation-selected threshold. {THRESHOLD_DETAIL}
+        {logOdds
+          ? `The fraud decision uses the model's log-odds score and a validation-selected threshold. The equivalent probability threshold is approximately ${probability}.`
+          : `The fraud decision uses a validation-selected probability threshold of ${probability}.`}
       </p>
       {detector && (
         <p className="muted table-note">
-          Anomaly detector: {detectorLine(detector)}.
-          {detector.kind === "federated_ae" && ` Flags error > ${detector.threshold.toPrecision(4)} (alert budget ${(detector.alert_budget * 100).toFixed(2)}%).`}
+          {localIf
+            ? "The anomaly detector is institution-specific and trained only on that institution's local data."
+            : `${detectorLine(detector)}.`}
         </p>
       )}
     </details>
