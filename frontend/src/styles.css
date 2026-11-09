@@ -421,6 +421,14 @@ button.button-outline {
   border-left: 3px solid var(--navy);
 }
 
+.version-kind {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
 .version-head {
   display: flex;
   align-items: center;

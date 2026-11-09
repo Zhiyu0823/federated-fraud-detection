@@ -1,5 +1,14 @@
 import StatusBadge from "./StatusBadge";
+import InfoHint from "./InfoHint";
 import { formatUtc } from "../formatters";
+
+// Static explanation; the protocol identifier itself comes from the registry record.
+function protocolNote(protocol) {
+  return (
+    `Protocol ${protocol} is the current evaluation methodology. It uses validation-selected thresholds and checkpoints ` +
+    "with consistent comparison conditions across federated, local and centralized models."
+  );
+}
 
 const CLASS_WEIGHTING = { sqrt_dampened_balanced: "Dampened" };
 
@@ -27,6 +36,7 @@ export default function ModelVersionCard({ version: v }) {
 
   return (
     <div className={`panel version-card${v.status === "Active" ? " active" : ""}`}>
+      <div className="version-kind">Model version</div>
       <div className="version-head">
         <h3>{v.version}</h3>
         <StatusBadge status={v.status} />
@@ -54,8 +64,14 @@ export default function ModelVersionCard({ version: v }) {
           <div className="bank-stat"><span>Class weighting</span><strong>{CLASS_WEIGHTING[c.class_weight_method] ?? c.class_weight_method ?? "—"}</strong></div>
           <div className="bank-stat"><span>Participating institutions</span><strong>{v.num_clients}</strong></div>
           <div className="bank-stat"><span>Maximum rounds</span><strong>{v.federated_rounds}</strong></div>
+          {/* Methodology version from the registry record - independent of the model version above. */}
           {c.evaluation_protocol && (
-            <div className="bank-stat"><span>Evaluation protocol</span><strong>{c.evaluation_protocol}</strong></div>
+            <div className="bank-stat">
+              <span>Evaluation methodology</span>
+              <strong>
+                Protocol {c.evaluation_protocol} <InfoHint text={protocolNote(c.evaluation_protocol)} />
+              </strong>
+            </div>
           )}
         </div>
       </details>

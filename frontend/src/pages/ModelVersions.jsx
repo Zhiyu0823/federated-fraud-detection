@@ -11,7 +11,7 @@ export default function ModelVersions() {
     <div>
       <PageHeader
         title="Model Versions"
-        description="Track model versions created when training configuration changes. Repeated runs of the same configuration remain associated with the same version."
+        description="Track registered model versions and their training configuration. Repeated runs of the same configuration remain associated with the same model version."
       />
       <StateView loading={loading} error={error} empty={!data} emptyText="No model versions registered yet.">
         {data && (
