@@ -1,5 +1,14 @@
 // Display helpers shared by the prediction views.
 
+// "2026-10-17T09:01:26.727201+00:00" -> "17 Oct 2026, 09:01 UTC".
+export function formatUtc(iso) {
+  const date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return iso ?? "—";
+  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
+  return `${day}, ${time} UTC`;
+}
+
 export const PRIORITY_TONE = { Highest: "fail", High: "warn", Medium: "neutral", Normal: "pass" };
 
 // "Fraud probability ≈ 0.844" plus the exact decision rule for a tooltip.

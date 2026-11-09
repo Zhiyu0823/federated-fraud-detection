@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
-export default function SortableTable({ columns, rows, filterKeys = [], rowClassName, emptyText = "No records." }) {
+// onRowClick (optional) makes every row a button: click, Enter or Space.
+export default function SortableTable({ columns, rows, filterKeys = [], rowClassName, onRowClick, rowLabel, emptyText = "No records." }) {
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState("asc");
   const [filter, setFilter] = useState("");
@@ -70,7 +71,22 @@ export default function SortableTable({ columns, rows, filterKeys = [], rowClass
               </tr>
             )}
             {visibleRows.map((row, index) => (
-              <tr key={row.id ?? index} className={rowClassName ? rowClassName(row) : ""}>
+              <tr
+                key={row.id ?? index}
+                className={`${rowClassName ? rowClassName(row) : ""}${onRowClick ? " clickable-row" : ""}`}
+                {...(onRowClick && {
+                  tabIndex: 0,
+                  role: "button",
+                  "aria-label": rowLabel ? rowLabel(row) : undefined,
+                  onClick: () => onRowClick(row),
+                  onKeyDown: (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onRowClick(row);
+                    }
+                  },
+                })}
+              >
                 {columns.map((column) => (
                   <td key={column.key}>
                     {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? "—")}

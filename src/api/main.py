@@ -49,6 +49,10 @@ from src.api.scenario_routes import router as scenario_router  # noqa: E402
 
 app.include_router(scenario_router)
 
+from src.api.monitoring_routes import router as monitoring_router  # noqa: E402
+
+app.include_router(monitoring_router)
+
 from src.api.evaluation_routes import router as evaluation_router  # noqa: E402
 
 app.include_router(evaluation_router)

@@ -297,7 +297,7 @@ def _integrity_checks():
         stored = pd.read_csv(final_path).iloc[0]
         row = metrics_from_predictions(y_test, fraud_scores(model, X_test), float(stored["Threshold"]))
         same = all(int(row[k]) == int(stored[k]) for k in ("TP", "FP", "TN", "FN"))
-        return same, f"deployed model on the test set: TP {row['TP']}, FP {row['FP']} (stored TP {int(stored['TP'])}, FP {int(stored['FP'])})"
+        return same, f"Deployed model on the test set: TP {row['TP']}, FP {row['FP']} (stored TP {int(stored['TP'])}, FP {int(stored['FP'])})"
 
     def deployed_is_registered():
         record = registry_record()
@@ -317,15 +317,17 @@ def _integrity_checks():
         keys = ("loss", "penalty", "alpha", "learning_rate", "eta0")
         fp, cp = federated.get_params(), centralized.get_params()
         same = type(federated) is type(centralized) and all(fp[k] == cp[k] for k in keys)
-        return same, f"{type(federated).__name__} with identical {', '.join(keys)} for federated and centralized"
+        names = [k.replace("_", " ") for k in keys]
+        return same, (f"{type(federated).__name__} with identical {', '.join(names[:-1])} and {names[-1]} "
+                      "for federated and centralized models")
 
     return [
         _check("Same test dataset", same_test_set),
-        _check("Same preprocessing (federated scaler)", scaler_from_bank_statistics),
-        _check("Same controlled classifier", same_classifier),
-        _check("Threshold chosen on validation data only", threshold_from_validation),
-        _check("Reported result reproduces", result_reproduces),
-        _check("Deployed model is the registered version", deployed_is_registered),
+        _check("Same preprocessing", scaler_from_bank_statistics),
+        _check("Consistent classifier configuration", same_classifier),
+        _check("Threshold selected using validation data only", threshold_from_validation),
+        _check("Reported metrics reproduced", result_reproduces),
+        _check("Deployed model matches registered version", deployed_is_registered),
         _check("Configuration unchanged since registration", configuration_unchanged),
     ]
 
@@ -970,6 +972,47 @@ def _score_features(features, bank=BANK_NAMES[0]):
     }
 
 
+EXPLAINED_FEATURES = 5
+
+
+def _explain_row(scored, index, raw_values):
+    """
+    Linear explanation of row `index` of a `_score_features` result. For the
+    logistic model, log-odds = intercept + sum_j coefficient_j * x_j, where x
+    is the exact engineered + scaled input the model received (not the raw
+    values). Each term is that feature's contribution to THIS transaction:
+    positive raises its fraud log-odds, negative lowers it. `raw_values` holds
+    the row's raw FEATURE_COLUMNS values, for display only.
+    """
+    model = scored["model"]
+    model_input = scored["X"][index].astype(np.float64)
+    coefficients = model.coef_.ravel().astype(np.float64)
+    contributions = coefficients * model_input
+    intercept = float(model.intercept_[0])
+
+    top = np.argsort(-np.abs(contributions), kind="stable")[:EXPLAINED_FEATURES]
+    return {
+        "intercept": round(intercept, 6),
+        "log_odds": round(intercept + float(contributions.sum()), 6),
+        "feature_count": len(FEATURE_COLUMNS),
+        "top_features": [
+            {
+                "feature": FEATURE_COLUMNS[j],
+                "raw_value": round(float(raw_values[j]), 6),
+                "model_input": round(float(model_input[j]), 6),
+                "coefficient": round(float(coefficients[j]), 6),
+                "contribution": round(float(contributions[j]), 6),
+                "direction": "Toward fraud" if contributions[j] > 0 else "Toward legitimate",
+            }
+            for j in top
+        ],
+        # Everything outside the top features, so intercept + top features +
+        # this sum adds up exactly to log_odds.
+        "other_features_contribution": round(float(contributions.sum() - contributions[top].sum()), 6),
+        "other_feature_count": len(FEATURE_COLUMNS) - len(top),
+    }
+
+
 def _read_upload(file):
     """Returns (DataFrame, None) or (None, error JSONResponse)."""
     if file.size is not None and file.size > MAX_UPLOAD_MB * 1024 * 1024:
@@ -1177,15 +1220,21 @@ async def predict_batch(
     else:
         order = np.arange(len(df))
 
+    # Raw inputs and the linear explanation of each returned row, for the
+    # investigation drawer; computed from the same scoring pass.
+    raw = features.to_numpy(dtype=np.float64)
     results = []
     for index in order:
         row = {
             "transaction_id": ids[index],
             "predicted_class": _label(is_fraud[index]),
             "fraud_probability": round(float(probabilities[index]), 6),
+            "log_odds": round(float(scored["log_odds"][index]), 6),
             "anomaly_score": round(float(anomaly_scores[index]), 6),
             "anomaly_flag": bool(is_anomaly[index]),
             "review_priority": REVIEW_PRIORITIES[priority_rank[index]],
+            "features": {name: round(float(value), 6) for name, value in zip(FEATURE_COLUMNS, raw[index])},
+            "explanation": _explain_row(scored, index, raw[index]),
         }
         if actual is not None:
             row["actual_class"] = _label(actual[index])
@@ -1268,24 +1317,7 @@ def predict_test_transaction(
             content={"success": False, "error": f"Scoring failed: {error}"},
         )
 
-    model = scored["model"]
-    model_input = scored["X"][0].astype(np.float64)
-    coefficients = model.coef_.ravel().astype(np.float64)
-    contributions = coefficients * model_input
-    intercept = float(model.intercept_[0])
-
-    top = np.argsort(-np.abs(contributions), kind="stable")[:5]
-    explanation = [
-        {
-            "feature": FEATURE_COLUMNS[j],
-            "raw_value": round(float(row.iloc[0][FEATURE_COLUMNS[j]]), 6),
-            "model_input": round(float(model_input[j]), 6),
-            "coefficient": round(float(coefficients[j]), 6),
-            "contribution": round(float(contributions[j]), 6),
-            "direction": "Toward fraud" if contributions[j] > 0 else "Toward legitimate",
-        }
-        for j in top
-    ]
+    explanation = _explain_row(scored, 0, row[FEATURE_COLUMNS].to_numpy(dtype=np.float64)[0])
 
     actual = int(row.iloc[0][TARGET_COLUMN])
     is_fraud = bool(scored["is_fraud"][0])
@@ -1310,14 +1342,5 @@ def predict_test_transaction(
         "anomaly_detector": scored["anomaly_detector"],
         "review_priority": REVIEW_PRIORITIES[scored["priority_rank"][0]],
         "model_version": f"Federated SGD {_selected_model_version()}",
-        "explanation": {
-            "intercept": round(intercept, 6),
-            "log_odds": round(intercept + float(contributions.sum()), 6),
-            "feature_count": len(FEATURE_COLUMNS),
-            "top_features": explanation,
-            # Everything outside the top five, so intercept + top five +
-            # this sum adds up exactly to log_odds.
-            "other_features_contribution": round(float(contributions.sum() - contributions[top].sum()), 6),
-            "other_feature_count": len(FEATURE_COLUMNS) - len(top),
-        },
+        "explanation": explanation,
     }

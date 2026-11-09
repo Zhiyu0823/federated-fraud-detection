@@ -1,15 +1,7 @@
 import StatusBadge from "./StatusBadge";
+import { formatUtc } from "../formatters";
 
 const CLASS_WEIGHTING = { sqrt_dampened_balanced: "Dampened" };
-
-// "2026-10-17T09:01:26.727201+00:00" -> "17 Oct 2026, 09:01 UTC".
-function formatUtc(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso ?? "—";
-  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
-  return `${day}, ${time} UTC`;
-}
 
 function fixed(value, digits = 4) {
   return value === null || value === undefined ? "—" : value.toFixed(digits);

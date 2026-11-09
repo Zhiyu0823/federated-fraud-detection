@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PageHeader from "../components/PageHeader";
 import SortableTable from "../components/SortableTable";
 import StatusBadge from "../components/StatusBadge";
@@ -6,6 +6,8 @@ import MetricCard from "../components/MetricCard";
 import SingleTransactionResult from "../components/SingleTransactionResult";
 import BankSelector from "../components/BankSelector";
 import InfoHint from "../components/InfoHint";
+import TransactionDrawer from "../components/TransactionDrawer";
+import ThresholdSimulator from "../components/ThresholdSimulator";
 import { api } from "../services/api";
 import { OUTCOME_TONE, PRIORITY_TONE, formatProbability, thresholdDisplay } from "../formatters";
 import { anonymisedSentence, bankName, detectorLine } from "../evaluationFormat";
@@ -232,6 +234,9 @@ export default function Prediction() {
   const [schema, setSchema] = useState(null);
   const [kind, setKind] = useState("random");
   const [single, setSingle] = useState({ loading: false, error: null, data: null });
+  // The review-queue transaction open in the investigation drawer.
+  const [selectedRow, setSelectedRow] = useState(null);
+  const closeDrawer = useCallback(() => setSelectedRow(null), []);
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
 
@@ -264,6 +269,7 @@ export default function Prediction() {
     setDownload({ loading: false, error: null });
     setState({ loading: false, error: null, result: null });
     setSingle({ loading: false, error: null, data: null });
+    setSelectedRow(null);
   }
 
   function switchMode(nextMode) {
@@ -299,6 +305,7 @@ export default function Prediction() {
     const controller = new AbortController();
     controllerRef.current = controller;
     setFilter("all");
+    setSelectedRow(null);
     setDownload({ loading: false, error: null });
     setState({ loading: true, error: null, result: null });
     try {
@@ -541,10 +548,14 @@ export default function Prediction() {
               ))}
             </div>
 
+            <p className="muted table-note">Select a transaction to investigate it.</p>
             <SortableTable
               columns={columns}
               rows={visibleRows}
-              rowClassName={(row) => (row.review_priority === "Highest" ? "row-highest" : "")}
+              rowClassName={(row) =>
+                `${row.review_priority === "Highest" ? "row-highest" : ""}${row === selectedRow ? " row-selected" : ""}`}
+              onRowClick={setSelectedRow}
+              rowLabel={(row) => `Investigate transaction ${row.transaction_id}`}
               filterKeys={
                 showLabels
                   ? ["transaction_id", "predicted_class", "review_priority", "outcome"]
@@ -553,8 +564,13 @@ export default function Prediction() {
               emptyText="No transactions match this filter."
             />
           </div>
+          {selectedRow && (
+            <TransactionDrawer row={selectedRow} result={result} schema={schema} onClose={closeDrawer} />
+          )}
         </>
       )}
+
+      {mode === "evaluation" && <ThresholdSimulator />}
 
       <ScoringDetails activeModel={activeModel} detector={detector} bank={bank} />
     </div>

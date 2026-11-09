@@ -105,6 +105,9 @@ export const api = {
   evaluationAnomalyLocal: () => request("/evaluation/anomaly-local"),
   activeModel: () => request("/evaluation/active-model"),
   experimentMetadata: () => request("/evaluation/metadata"),
+  // Read-only add-ons: threshold what-if on stored test scores; offline drift simulation.
+  thresholdImpact: () => request("/predict/threshold-impact"),
+  dataDrift: (bank = "bank_a", scenario = "iid") => request(`/monitoring/drift?bank=${bank}&scenario=${scenario}`, { timeoutMs: 60000 }),
   // mode: "prediction" (labels ignored) or "evaluation" (Class column required).
   predictBatch: (file, mode, signal, bank = "bank_a") => {
     const form = new FormData();
