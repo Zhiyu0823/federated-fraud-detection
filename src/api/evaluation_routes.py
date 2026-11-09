@@ -59,16 +59,33 @@ SECURITY_TESTS_PATH = os.path.join(RESULTS_DIR, "security_test_results.json")
 SECURE_AGGREGATION_TEST_PATH = os.path.join(RESULTS_DIR, "secure_aggregation_test.json")
 
 
+def official_run_used_secure_aggregation():
+    """
+    True if the official run's communication log records masked updates: the
+    server logs payload_check "PASS (masked)" for every model update when
+    SECURE_AGGREGATION is on (src/federated/flwr_server.py).
+    """
+    if not os.path.exists(COMMUNICATION_LOG_PATH):
+        return False
+    log = pd.read_csv(COMMUNICATION_LOG_PATH)
+    updates = log[log["event_type"] == "MODEL_UPDATE_SENT"]
+    return bool(updates.get("payload_check", pd.Series(dtype=str)).astype(str).str.contains("masked").any())
+
+
 def secure_aggregation_status():
     """
-    (status label, evidence or None). "Implemented (opt-in)" only when the
-    secure-aggregation test evidence exists and passed.
+    (status label, evidence or None). "Implemented" only when the
+    secure-aggregation test evidence exists and passed; the label also says
+    whether the official run used it (read from its communication log).
     """
     if not os.path.exists(SECURE_AGGREGATION_TEST_PATH):
         return "Not implemented", None
     with open(SECURE_AGGREGATION_TEST_PATH) as f:
         evidence = json.load(f)
-    return ("Implemented (opt-in)" if evidence.get("passed") else "Test failed"), evidence
+    if not evidence.get("passed"):
+        return "Test failed", evidence
+    used = official_run_used_secure_aggregation()
+    return ("Implemented · used in official run" if used else "Implemented · not used in official run"), evidence
 PARTITION_MANIFEST = os.path.join("data", "dataset1", "scenarios_multiseed", "seed_{seed}", "{mode}", "manifest.json")
 
 SCENARIOS = [
@@ -443,7 +460,8 @@ def experiment_metadata():
     return _clean({
         "success": True,
         "protocol": {
-            "name": "Fair protocol: every model is trained and evaluated under the same controlled conditions",
+            "name": ("Controlled comparison protocol: models use consistent data partitions, preprocessing and "
+                     "evaluation procedures within each comparison"),
             "seeds": results["seeds"],
             "threshold_selection": "Chosen on the validation set; the test set is scored once",
             "confidence_intervals": f"Paired bootstrap 95% CIs ({BOOTSTRAP_ITERATIONS:,} resamples)",
@@ -859,7 +877,8 @@ def privacy():
         "client_authentication": "HMAC-SHA256",
         "secure_aggregation": secure_aggregation_status()[0],
         "secure_aggregation_evidence": secure_aggregation_status()[1],
-        "secure_aggregation_in_official_runs": False,
+        # Derived from the official communication log, not asserted.
+        "secure_aggregation_in_official_runs": official_run_used_secure_aggregation(),
         "differential_privacy": "Evaluated, not enabled" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Future work",
         "security_tests": security,
         "anomaly_detector": _anomaly_privacy(),

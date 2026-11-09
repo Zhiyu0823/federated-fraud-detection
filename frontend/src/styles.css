@@ -1782,6 +1782,41 @@ button.drawer-close {
   color: var(--text);
 }
 
+/* Privacy & Security: compact attack-test table with per-row evidence. */
+.attack-table th[scope="row"] {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  background: transparent;
+  color: var(--navy);
+}
+
+.attack-table .attack-toggle {
+  width: 110px;
+  text-align: right;
+}
+
+.attack-table tr.attack-details td {
+  background: var(--navy-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.attack-table tr.attack-details .muted {
+  display: inline-block;
+  min-width: 72px;
+  font-weight: 600;
+}
+
+.dp-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
 /* System Information: Check | Evidence | Status tables. */
 .check-table th[scope="row"] {
   width: 30%;

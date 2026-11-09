@@ -1,3 +1,4 @@
+import { useState } from "react";
 import PageHeader from "../components/PageHeader";
 import PrivacyStatusCard from "../components/PrivacyStatusCard";
 import CommunicationLogTable from "../components/CommunicationLogTable";
@@ -26,12 +27,12 @@ function DifferentialPrivacy({ data }) {
   const reference = data.points.find((p) => p.epsilon === null);
   const usable = points.find((p) => p.f1.mean >= USABLE_F1);
   const strict = points.filter((p) => p.epsilon <= MEANINGFUL_EPSILON).map((p) => p.f1.mean);
+  // An evaluated alternative, not current system state: details collapsed.
   return (
-    <>
-      <div className="bank-stat">
-        <span>Differential privacy</span>
-        <StatusBadge status="Evaluated, not enabled" />
-      </div>
+    <details className="card-details dp-details">
+      <summary>
+        <span>Differential privacy</span> <StatusBadge status="Evaluated, not enabled" />
+      </summary>
       <p className="muted">
         Bank-level DP with {BANKS.length} institutions needs ε ≈ {usable ? usable.epsilon : "more than " + points.at(-1).epsilon} for
         usable F1 (≥ {USABLE_F1.toFixed(2)}{usable ? `; ${num(usable.f1.mean)} at ε = ${usable.epsilon}` : ""}, against{" "}
@@ -42,7 +43,7 @@ function DifferentialPrivacy({ data }) {
         Run {data.run_id} · {data.scenario.toUpperCase()} partition · seeds {data.seeds.join(", ")} · δ = {data.delta} · clip
         norm {data.clip_norm} · {data.rounds} rounds · privacy unit: {data.privacy_unit}.
       </p>
-    </>
+    </details>
   );
 }
 
@@ -93,7 +94,8 @@ function PayloadValidation({ data }) {
       <div className="callout-text residual-risk">
         <strong>Residual risk.</strong> Validation proves the transmitted format contains no raw records. It does not prove the
         model parameters reveal nothing about the training data. Secure aggregation hides each bank's update from the server
-        (implemented, opt-in); differential privacy would limit what the final model reveals ({data.differential_privacy.toLowerCase()}).
+        (implemented; {data.secure_aggregation_in_official_runs ? "used" : "not used"} in the official run); differential privacy
+        would limit what the final model reveals ({data.differential_privacy.toLowerCase()}).
       </div>
     </>
   );
@@ -110,7 +112,10 @@ function SecureAggregation({ data }) {
       <p className="muted">
         Each bank sends its sample-weighted update as fixed-point integers under pairwise masks (modulo 2<sup>64</sup>). The
         masks cancel only in the sum of all three banks, so the server learns the FedAvg average but no single bank's update.
-        Switched on with <code>SECURE_AGGREGATION=1</code>; the official results on this dashboard were trained without it.
+        Switched on with <code>SECURE_AGGREGATION=1</code>;{" "}
+        {data.secure_aggregation_in_official_runs
+          ? "the official run on this dashboard used it."
+          : "the official results on this dashboard were trained without it."}
       </p>
       {e ? (
         <>
@@ -132,7 +137,8 @@ function SecureAggregation({ data }) {
         </li>
         <li>Sample counts are still sent in clear, as in plain FedAvg.</li>
         <li>
-          Each pair of banks agrees its mask secret by Diffie–Hellman, so no party holds another pair's secret. The public keys
+          Each pair of banks derives a shared mask secret using Diffie–Hellman; the server and other banks do not know that
+          pair&apos;s secret. The public keys
           are assumed to reach the banks over an authenticated channel; a relay that could swap them could sit in the middle.
         </li>
       </ul>
@@ -197,6 +203,35 @@ function macWording(text) {
     .replace(/\bsignature\b/gi, "HMAC tag");
 }
 
+// Attack | Result | Details: the expected and observed evidence opens per row.
+function AttackRow({ test }) {
+  const [open, setOpen] = useState(false);
+  const detailsId = `attack-${test.test}`;
+  return (
+    <>
+      <tr>
+        <th scope="row">{macWording(test.attack)}</th>
+        <td>
+          {test.passed ? <span className="badge pass">Rejected</span> : <StatusBadge status="FAIL" />}
+        </td>
+        <td className="attack-toggle">
+          <button type="button" className="chip" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen((v) => !v)}>
+            Details {open ? "▾" : "▸"}
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr id={detailsId} className="attack-details">
+          <td colSpan={3}>
+            <div><span className="muted">Expected</span> {macWording(test.expected)}</div>
+            <div><span className="muted">Observed</span> {macWording(test.observed)}</div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 function AttackTests({ data }) {
   const tests = data.security_tests;
   if (!tests) return <p className="muted">Automated security tests have not been run yet (python -m unittest tests.test_security_integration).</p>;
@@ -207,20 +242,13 @@ function AttackTests({ data }) {
         <StatusBadge status={tests.passed === tests.total ? "Verified" : "FAIL"} />
         <span className="muted">{tests.passed}/{tests.total} rejected as expected · {tests.run}</span>
       </div>
-      <div className="table-scroll" role="region" aria-label="Automated attack tests" tabIndex={0}>
-        <table>
+      <div className="table-wrap">
+        <table className="attack-table">
           <thead>
-            <tr><th>Attack</th><th>Expected</th><th>Observed</th><th>Result</th></tr>
+            <tr><th>Attack</th><th>Result</th><th className="attack-toggle">Details</th></tr>
           </thead>
           <tbody>
-            {tests.tests.map((t) => (
-              <tr key={t.test}>
-                <th scope="row">{macWording(t.attack)}</th>
-                <td>{macWording(t.expected)}</td>
-                <td>{macWording(t.observed)}</td>
-                <td><StatusBadge status={t.passed ? "Rejected as expected" : "FAIL"} /></td>
-              </tr>
-            ))}
+            {tests.tests.map((t) => <AttackRow key={t.test} test={t} />)}
           </tbody>
         </table>
       </div>

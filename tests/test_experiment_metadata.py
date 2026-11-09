@@ -91,6 +91,16 @@ class SecurityIndicatorSourceTests(unittest.TestCase):
     def test_reported_runs_do_not_claim_secure_aggregation(self):
         self.assertFalse(routes.privacy()["secure_aggregation_in_official_runs"])
 
+    def test_secure_aggregation_usage_is_read_from_the_official_log(self):
+        # Derived, not asserted: the server logs "PASS (masked)" for masked updates.
+        import pandas as pd
+
+        log = pd.read_csv(routes.COMMUNICATION_LOG_PATH)
+        masked = log["payload_check"].astype(str).str.contains("masked").any()
+        self.assertEqual(routes.official_run_used_secure_aggregation(), bool(masked))
+        self.assertEqual(routes.secure_aggregation_status()[0],
+                         "Implemented · used in official run" if masked else "Implemented · not used in official run")
+
 
 class FrontendWordingTests(unittest.TestCase):
     def source(self, *parts):
