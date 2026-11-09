@@ -762,10 +762,10 @@ def explain_linear():
     }
 
 
-def _secure_aggregation_status():
-    from src.api.evaluation_routes import secure_aggregation_status
+def _secure_aggregation_state():
+    from src.api.evaluation_routes import secure_aggregation_state
 
-    return secure_aggregation_status()[0]
+    return secure_aggregation_state()
 
 
 @router.get("/security/status")
@@ -786,6 +786,7 @@ def security_status():
     # aggregating. Reported as implemented only if the key file exists.
     # The evidence file states the total ("... UPDATE_REJECTED: 20") and
     # then lists a few sample audit lines.
+    secure = _secure_aggregation_state()
     rejected_updates = 0
     if os.path.exists(AUTH_EVIDENCE_PATH):
         with open(AUTH_EVIDENCE_PATH, encoding="utf-8") as f:
@@ -817,7 +818,9 @@ def security_status():
             else {"result": "Not recorded", "evidence": None}
         ),
         "future_privacy_enhancements": {
-            "secure_aggregation": _secure_aggregation_status(),
+            "secure_aggregation": secure["label"],
+            "secure_aggregation_detail": secure["detail"],
+            "secure_aggregation_enabled_official_run": secure["enabled_official_run"],
             "differential_privacy": (
                 "Evaluated, not enabled" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Not implemented"
             ),

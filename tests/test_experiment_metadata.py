@@ -96,10 +96,24 @@ class SecurityIndicatorSourceTests(unittest.TestCase):
         import pandas as pd
 
         log = pd.read_csv(routes.COMMUNICATION_LOG_PATH)
-        masked = log["payload_check"].astype(str).str.contains("masked").any()
-        self.assertEqual(routes.official_run_used_secure_aggregation(), bool(masked))
-        self.assertEqual(routes.secure_aggregation_status()[0],
-                         "Implemented · used in official run" if masked else "Implemented · not used in official run")
+        masked = bool(log["payload_check"].astype(str).str.contains("masked").any())
+        state = routes.secure_aggregation_state()
+        self.assertEqual(state["enabled_official_run"], masked)
+        self.assertFalse(masked, "the official run is documented as plain FedAvg")
+        self.assertEqual(state["label"], "Available (opt-in)")
+        self.assertTrue(state["available"] and state["tested"])
+        evidence = routes.privacy()
+        for field in ("secure_aggregation_available", "secure_aggregation_tested",
+                      "secure_aggregation_enabled_official_run", "secure_aggregation_official_run_basis"):
+            self.assertIn(field, evidence)
+        self.assertEqual(evidence["secure_aggregation_enabled_official_run"], masked)
+
+    def test_privacy_page_reads_secure_aggregation_state_from_the_api(self):
+        with open(os.path.join(ROOT, "frontend", "src", "pages", "PrivacySecurity.jsx"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn("secure_aggregation_enabled_official_run", page)
+        self.assertNotIn("opt-in)", page.replace("Available (opt-in)", ""))
+        self.assertNotIn("signed updates", page)
 
 
 class FrontendWordingTests(unittest.TestCase):

@@ -3,6 +3,7 @@ import PageHeader from "../components/PageHeader";
 import PrivacyStatusCard from "../components/PrivacyStatusCard";
 import CommunicationLogTable from "../components/CommunicationLogTable";
 import StatusBadge from "../components/StatusBadge";
+import InfoHint from "../components/InfoHint";
 import Section from "../components/Section";
 import { api } from "../services/api";
 import { useSections } from "../services/useSections";
@@ -14,6 +15,7 @@ const LOADERS = {
   security: api.securityStatus,
   evidence: api.evaluationPrivacy,
   dp: api.differentialPrivacy,
+  model: api.activeModel,
 };
 
 // F1 the dashboard treats as usable (its F1 benchmark), and the largest
@@ -29,9 +31,10 @@ function DifferentialPrivacy({ data }) {
   const strict = points.filter((p) => p.epsilon <= MEANINGFUL_EPSILON).map((p) => p.f1.mean);
   // An evaluated alternative, not current system state: details collapsed.
   return (
-    <details className="card-details dp-details">
+    <details className="card-details collapsible-panel dp-details">
       <summary>
-        <span>Differential privacy</span> <StatusBadge status="Evaluated, not enabled" />
+        <h3>Differential privacy</h3>
+        <StatusBadge status="Evaluated, not enabled" />
       </summary>
       <p className="muted">
         Bank-level DP with {BANKS.length} institutions needs ε ≈ {usable ? usable.epsilon : "more than " + points.at(-1).epsilon} for
@@ -91,32 +94,97 @@ function PayloadValidation({ data }) {
         Every update must contain exactly the expected parameter arrays (finite values, bounded change from the global model)
         and only aggregate metrics; anything else is rejected before aggregation and logged.
       </p>
-      <div className="callout-text residual-risk">
-        <strong>Residual risk.</strong> Validation proves the transmitted format contains no raw records. It does not prove the
-        model parameters reveal nothing about the training data. Secure aggregation hides each bank's update from the server
-        (implemented; {data.secure_aggregation_in_official_runs ? "used" : "not used"} in the official run); differential privacy
-        would limit what the final model reveals ({data.differential_privacy.toLowerCase()}).
-      </div>
     </>
   );
 }
 
-function SecureAggregation({ data }) {
-  const e = data.secure_aggregation_evidence;
+// The three layers, each read from evidence: what the official model relies
+// on, which controls protected its training, and which extra mechanisms exist.
+function PrivacyPosture({ evidence, security, model }) {
+  const sa = security.future_privacy_enhancements;
+  const enabled = evidence.secure_aggregation_enabled_official_run;
+  const results = `The ${officialModel(model)} results shown on this dashboard were produced`;
   return (
-    <>
-      <div className="panel-head">
+    <div className="panel">
+      <h3>Privacy and security posture</h3>
+      <div className="official-run-note" role="note">
+        <strong>Official training: {enabled ? "FedAvg with Secure Aggregation" : "plain FedAvg"}.</strong>{" "}
+        {enabled ? `${results} with Secure Aggregation enabled.` : `${results} without Secure Aggregation enabled.`}
+      </div>
+      <div className="posture-grid">
+        <section>
+          <h4>Core federated-learning privacy</h4>
+          <p className="muted posture-scope">Official model</p>
+          <ul>
+            <li>Raw transaction records remain local · <strong>{evidence.raw_records_sent}</strong> transmitted</li>
+            <li>Clients send only model parameters and aggregate metrics</li>
+            <li>No transaction rows are transmitted</li>
+          </ul>
+        </section>
+        <section>
+          <h4>Communication and security controls</h4>
+          <p className="muted posture-scope">Official training infrastructure</p>
+          <ul>
+            <li>Server-authenticated TLS (one-way) · <StatusBadge status={security.tls_enabled ? "Enabled" : "Disabled"} /></li>
+            <li>Per-client HMAC-SHA256 message authentication · <StatusBadge status={security.client_authentication} /></li>
+            <li>Payload validation · <StatusBadge status={evidence.payload_validation_logged ? "Recorded" : "Not recorded"} /></li>
+            <li>Server-side logging of every accepted or rejected payload</li>
+          </ul>
+        </section>
+        <section>
+          <h4>Additional privacy mechanisms</h4>
+          <p className="muted posture-scope">Optional / evaluated</p>
+          <ul>
+            <li>
+              Secure aggregation · <StatusBadge status={sa.secure_aggregation} />
+              {sa.secure_aggregation_detail && <span className="field-hint">{sa.secure_aggregation_detail}</span>}
+            </li>
+            <li>Differential privacy · <StatusBadge status={sa.differential_privacy} /></li>
+          </ul>
+        </section>
+      </div>
+      <div className="callout-text residual-risk">
+        <strong>Residual privacy risk:</strong> Raw records remain local, but model updates may still reveal information.{" "}
+        {enabled
+          ? "Secure Aggregation is enabled for the official model."
+          : "Secure Aggregation is available as an optional safeguard."}
+      </div>
+    </div>
+  );
+}
+
+// "the official Federated SGD v1 model", or "the official model" before the active model has loaded.
+function officialModel(model) {
+  return model?.version ? `official ${model.version}` : "official";
+}
+
+function SecureAggregation({ data, model }) {
+  const e = data.secure_aggregation_evidence;
+  const enabled = data.secure_aggregation_enabled_official_run;
+  return (
+    <details className="card-details collapsible-panel">
+      <summary>
         <h3>Secure aggregation</h3>
         <StatusBadge status={data.secure_aggregation} />
-      </div>
+      </summary>
       <p className="muted">
-        Each bank sends its sample-weighted update as fixed-point integers under pairwise masks (modulo 2<sup>64</sup>). The
-        masks cancel only in the sum of all three banks, so the server learns the FedAvg average but no single bank's update.
-        Switched on with <code>SECURE_AGGREGATION=1</code>;{" "}
-        {data.secure_aggregation_in_official_runs
-          ? "the official run on this dashboard used it."
-          : "the official results on this dashboard were trained without it."}
+        {enabled
+          ? `Secure Aggregation was enabled when the ${officialModel(model)} results were produced.`
+          : <>Secure Aggregation is an optional privacy enhancement {data.secure_aggregation_tested ? "implemented and tested" : "implemented"} in this
+            prototype. The {officialModel(model)} model was trained using standard FedAvg without Secure Aggregation enabled.</>}
       </p>
+      <p className="muted">
+        Each bank&apos;s sample-weighted model update is converted to fixed-point integers and protected using pairwise masks
+        (modulo 2<sup>64</sup>). The masks cancel during aggregation, allowing the server to recover the aggregate FedAvg update
+        without observing an individual bank&apos;s unmasked update. Switched on with <code>SECURE_AGGREGATION=1</code>.
+      </p>
+      <div className="bank-stat">
+        <span>Official training run</span>
+        <strong>
+          {enabled ? "Enabled" : "Not enabled"}{" "}
+          {data.secure_aggregation_official_run_basis && <InfoHint text={data.secure_aggregation_official_run_basis} />}
+        </strong>
+      </div>
       {e ? (
         <>
           <div className="bank-stat"><span>Aggregate vs plain FedAvg (unit test)</span><strong>max error {e.unit_max_error_vs_fedavg?.toExponential(1)}</strong></div>
@@ -124,6 +192,10 @@ function SecureAggregation({ data }) {
           <div className="bank-stat"><span>Masked updates accepted in the live run</span><strong>{e.live_masked_updates_accepted}</strong></div>
           {e.key_agreement && <div className="bank-stat"><span>Pair keys</span><strong>{e.key_agreement}</strong></div>}
           <div className="bank-stat"><span>Evidence</span><span className="field-hint">{e.run} · {e.evidence_dir}</span></div>
+          <p className="muted table-note">
+            Secure Aggregation testing verifies the optional implementation; it does not alter or replace the official model
+            results.
+          </p>
         </>
       ) : (
         <p className="muted">No test evidence yet (python -m unittest tests.test_secure_aggregation).</p>
@@ -142,7 +214,7 @@ function SecureAggregation({ data }) {
           are assumed to reach the banks over an authenticated channel; a relay that could swap them could sit in the middle.
         </li>
       </ul>
-    </>
+    </details>
   );
 }
 
@@ -211,10 +283,10 @@ function AttackRow({ test }) {
     <>
       <tr>
         <th scope="row">{macWording(test.attack)}</th>
-        <td>
+        <td className="attack-col">
           {test.passed ? <span className="badge pass">Rejected</span> : <StatusBadge status="FAIL" />}
         </td>
-        <td className="attack-toggle">
+        <td className="attack-col">
           <button type="button" className="chip" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen((v) => !v)}>
             Details {open ? "▾" : "▸"}
           </button>
@@ -245,7 +317,7 @@ function AttackTests({ data }) {
       <div className="table-wrap">
         <table className="attack-table">
           <thead>
-            <tr><th>Attack</th><th>Result</th><th className="attack-toggle">Details</th></tr>
+            <tr><th>Attack</th><th className="attack-col">Result</th><th className="attack-col">Details</th></tr>
           </thead>
           <tbody>
             {tests.tests.map((t) => <AttackRow key={t.test} test={t} />)}
@@ -261,7 +333,7 @@ function SecureCommunication({ security }) {
   return (
     <>
       <h3>Secure communication</h3>
-      <div className="bank-stat"><span>TLS enabled (server authentication, one-way)</span><StatusBadge status={security.tls_enabled ? "Enabled" : "Disabled"} /></div>
+      <div className="bank-stat"><span>Server-authenticated TLS (one-way)</span><StatusBadge status={security.tls_enabled ? "Enabled" : "Disabled"} /></div>
       <div className="bank-stat">
         <span>TLS certificates</span>
         <StatusBadge status={Object.values(security.certificates).every(Boolean) ? "Present" : "Missing"} />
@@ -277,7 +349,15 @@ function SecureCommunication({ security }) {
       </div>
       <TestResultRow label="Wrong-key client test" test={security.client_authentication_test} />
       <h3 style={{ marginTop: 18 }}>Additional privacy measures</h3>
-      <div className="bank-stat"><span>Secure aggregation</span><StatusBadge status={security.future_privacy_enhancements.secure_aggregation} /></div>
+      <div className="bank-stat">
+        <span>Secure aggregation</span>
+        <span className="test-result">
+          <StatusBadge status={security.future_privacy_enhancements.secure_aggregation} />
+          {security.future_privacy_enhancements.secure_aggregation_detail && (
+            <span className="field-hint">{security.future_privacy_enhancements.secure_aggregation_detail}</span>
+          )}
+        </span>
+      </div>
       <div className="bank-stat"><span>Differential privacy</span><StatusBadge status={security.future_privacy_enhancements.differential_privacy} /></div>
     </>
   );
@@ -291,11 +371,16 @@ export default function PrivacySecurity() {
         title="Privacy & Security"
         description="Evidence that raw transaction records stay local, how every incoming payload is checked, and the current state of communication security."
       />
+      {sections.evidence?.data && sections.security?.data && !loading && (
+        <PrivacyPosture evidence={sections.evidence.data} security={sections.security.data} model={sections.model?.data} />
+      )}
       <div className="two-col">
         <Section section={sections.evidence} loading={loading} title="Payload validation">{(data) => <PayloadValidation data={data} />}</Section>
         <Section section={sections.security} loading={loading} title="Secure communication">{(data) => <SecureCommunication security={data} />}</Section>
       </div>
-      <Section section={sections.evidence} loading={loading} title="Secure aggregation">{(data) => <SecureAggregation data={data} />}</Section>
+      <Section section={sections.evidence} loading={loading} title="Secure aggregation">
+        {(data) => <SecureAggregation data={data} model={sections.model?.data} />}
+      </Section>
       <Section section={sections.dp} loading={loading} title="Differential privacy">{(data) => <DifferentialPrivacy data={data} />}</Section>
       <Section section={sections.evidence} loading={loading} title="Anomaly detector">{(data) => <AnomalyDetectorPrivacy data={data} />}</Section>
       <Section section={sections.evidence} loading={loading} title="Automated attack tests">{(data) => <AttackTests data={data} />}</Section>

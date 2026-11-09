@@ -940,10 +940,42 @@ a.button-link:hover {
   gap: 6px;
 }
 
-.metadata-section summary {
+/* Every panel-level collapsible header (metadata sections, nested
+   sub-sections, collapsible panels) looks like a panel heading: 14px / 600,
+   with the same small ▸ / ▾ marker. */
+.metadata-section > summary,
+.sub-details > summary,
+details.collapsible-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
   cursor: pointer;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--navy);
+}
+
+.metadata-section > summary::-webkit-details-marker,
+.sub-details > summary::-webkit-details-marker,
+details.collapsible-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.metadata-section > summary::before,
+.sub-details > summary::before,
+details.collapsible-panel > summary::before {
+  content: "▸";
+  flex: none;
+  width: 12px;
+  font-size: 13px;
+  color: var(--navy);
+}
+
+.metadata-section[open] > summary::before,
+.sub-details[open] > summary::before,
+details.collapsible-panel[open] > summary::before {
+  content: "▾";
 }
 
 .metadata-section h4 {
@@ -1782,6 +1814,73 @@ button.drawer-close {
   color: var(--text);
 }
 
+/* Privacy & Security: posture summary in three layers. */
+.official-run-note {
+  margin: 4px 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border-left: 3px solid var(--navy);
+  background: var(--navy-soft);
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.posture-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.posture-grid section {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.posture-grid h4 {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--navy);
+}
+
+.posture-scope {
+  margin: 2px 0 8px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.posture-grid ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.posture-grid .field-hint {
+  display: block;
+}
+
+.residual-risk {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  border-left: 3px solid var(--warn);
+  background: var(--warn-soft);
+  border-radius: 0 8px 8px 0;
+}
+
+.residual-risk strong {
+  color: var(--warn);
+}
+
+@media (max-width: 1000px) {
+  .posture-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Privacy & Security: compact attack-test table with per-row evidence. */
 .attack-table th[scope="row"] {
   font-size: 13.5px;
@@ -1793,9 +1892,15 @@ button.drawer-close {
   color: var(--navy);
 }
 
-.attack-table .attack-toggle {
-  width: 110px;
-  text-align: right;
+/* Result and Details: equal-width columns, header and cell centred alike. */
+.attack-table .attack-col {
+  width: 140px;
+  text-align: center;
+}
+
+/* .chip is display:flex (block-level); inline-flex lets text-align centre it. */
+.attack-table .attack-col .chip {
+  display: inline-flex;
 }
 
 .attack-table tr.attack-details td {
@@ -1810,11 +1915,18 @@ button.drawer-close {
   font-weight: 600;
 }
 
-.dp-details > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
+/* Collapsible panel heading: title + badge, with an explicit ▸ / ▾ marker
+   (the flex layout hides the browser's own disclosure triangle). */
+details.collapsible-panel {
+  margin-top: 0;
+}
+
+details.collapsible-panel > summary h3 {
+  margin: 0;
+}
+
+details.collapsible-panel[open] > summary {
+  margin-bottom: 10px;
 }
 
 /* System Information: Check | Evidence | Status tables. */
@@ -1878,11 +1990,6 @@ button.drawer-close {
   border-top: 1px solid var(--border);
 }
 
-.sub-details > summary {
-  cursor: pointer;
-  font-weight: 650;
-  color: var(--navy);
-}
 
 /* Prediction page: compact scoring context, two input cards, review queue. */
 .scoring-context {

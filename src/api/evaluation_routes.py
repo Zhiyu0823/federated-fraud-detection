@@ -59,12 +59,30 @@ SECURITY_TESTS_PATH = os.path.join(RESULTS_DIR, "security_test_results.json")
 SECURE_AGGREGATION_TEST_PATH = os.path.join(RESULTS_DIR, "secure_aggregation_test.json")
 
 
+SECURE_AGGREGATION_MODULE = os.path.join("src", "utils", "secure_aggregation.py")
+
+# How secure_aggregation_enabled_official_run is determined. The official
+# run manifests (results/run_manifest.json, run_20261017T085942Z; and the
+# reproducibility rerun run_20261024T063407Z that wrote the communication
+# log) have NO secure-aggregation field, so none is invented here. Instead:
+#   runtime check  - the communication log of the official training: when
+#                    SECURE_AGGREGATION is on, the server records every model
+#                    update with payload_check "PASS (masked)"
+#                    (src/federated/flwr_server.py); no masked update => off.
+#   corroboration  - checked once by the provenance audit, not at runtime:
+#                    the manifests record the code commits used (cf5c3da,
+#                    bdbd8b1), whose flwr_server.py has no secure-aggregation
+#                    code path. Limitation: both manifests also record
+#                    uncommitted changes in the working tree at run time.
+SECURE_AGGREGATION_OFFICIAL_BASIS = (
+    "Derived from the official communication log: no model update carries the server's masked-update "
+    "marker. The official run manifest has no secure-aggregation field; the server code recorded in "
+    "the manifest has no secure-aggregation path."
+)
+
+
 def official_run_used_secure_aggregation():
-    """
-    True if the official run's communication log records masked updates: the
-    server logs payload_check "PASS (masked)" for every model update when
-    SECURE_AGGREGATION is on (src/federated/flwr_server.py).
-    """
+    """True only if the official communication log records masked model updates."""
     if not os.path.exists(COMMUNICATION_LOG_PATH):
         return False
     log = pd.read_csv(COMMUNICATION_LOG_PATH)
@@ -72,20 +90,42 @@ def official_run_used_secure_aggregation():
     return bool(updates.get("payload_check", pd.Series(dtype=str)).astype(str).str.contains("masked").any())
 
 
+def secure_aggregation_state():
+    """
+    Availability, test evidence and official-run usage of secure aggregation,
+    each from its own source (module on disk, test evidence file, official
+    communication log). The UI only displays these fields.
+    """
+    evidence = None
+    if os.path.exists(SECURE_AGGREGATION_TEST_PATH):
+        with open(SECURE_AGGREGATION_TEST_PATH) as f:
+            evidence = json.load(f)
+    available = os.path.exists(SECURE_AGGREGATION_MODULE)
+    tested = bool(evidence and evidence.get("passed"))
+    enabled_official = official_run_used_secure_aggregation()
+    if enabled_official:
+        label, detail = "Enabled in official run", "Masked updates recorded in the official training log"
+    elif available and tested:
+        label, detail = "Available (opt-in)", "Implemented and tested · Not enabled for official SGD training"
+    elif available:
+        label, detail = "Available (opt-in)", "Implemented · test evidence missing or failed · Not enabled for official SGD training"
+    else:
+        label, detail = "Not implemented", None
+    return {
+        "label": label,
+        "detail": detail,
+        "available": available,
+        "tested": tested,
+        "enabled_official_run": enabled_official,
+        "basis": SECURE_AGGREGATION_OFFICIAL_BASIS,
+        "evidence": evidence,
+    }
+
+
 def secure_aggregation_status():
-    """
-    (status label, evidence or None). "Implemented" only when the
-    secure-aggregation test evidence exists and passed; the label also says
-    whether the official run used it (read from its communication log).
-    """
-    if not os.path.exists(SECURE_AGGREGATION_TEST_PATH):
-        return "Not implemented", None
-    with open(SECURE_AGGREGATION_TEST_PATH) as f:
-        evidence = json.load(f)
-    if not evidence.get("passed"):
-        return "Test failed", evidence
-    used = official_run_used_secure_aggregation()
-    return ("Implemented · used in official run" if used else "Implemented · not used in official run"), evidence
+    """(status label, evidence or None), kept for the existing callers."""
+    state = secure_aggregation_state()
+    return state["label"], state["evidence"]
 PARTITION_MANIFEST = os.path.join("data", "dataset1", "scenarios_multiseed", "seed_{seed}", "{mode}", "manifest.json")
 
 SCENARIOS = [
@@ -853,6 +893,7 @@ def privacy():
     accepted = log[log["event_type"].isin(["MODEL_UPDATE_SENT", "EVALUATION_METRICS_SENT"])]
     raw_sent = int((accepted["raw_records_shared"].astype(str).str.lower() == "true").sum())
 
+    secure_state = secure_aggregation_state()
     security = None
     if os.path.exists(SECURITY_TESTS_PATH):
         with open(SECURITY_TESTS_PATH) as f:
@@ -875,10 +916,16 @@ def privacy():
         "scaler_statistics_passed": int(scaler["payload_check"].astype(str).str.startswith("PASS").sum()),
         "server_authentication": "TLS (one-way)",
         "client_authentication": "HMAC-SHA256",
-        "secure_aggregation": secure_aggregation_status()[0],
-        "secure_aggregation_evidence": secure_aggregation_status()[1],
-        # Derived from the official communication log, not asserted.
-        "secure_aggregation_in_official_runs": official_run_used_secure_aggregation(),
+        "secure_aggregation": secure_state["label"],
+        "secure_aggregation_detail": secure_state["detail"],
+        "secure_aggregation_evidence": secure_state["evidence"],
+        "secure_aggregation_available": secure_state["available"],
+        "secure_aggregation_tested": secure_state["tested"],
+        # Derived from the official communication log (see SECURE_AGGREGATION_OFFICIAL_BASIS).
+        "secure_aggregation_enabled_official_run": secure_state["enabled_official_run"],
+        "secure_aggregation_official_run_basis": secure_state["basis"],
+        # Older name of the same derived value, kept for existing consumers.
+        "secure_aggregation_in_official_runs": secure_state["enabled_official_run"],
         "differential_privacy": "Evaluated, not enabled" if os.path.isdir(os.path.join(RESULTS_DIR, "dp")) else "Future work",
         "security_tests": security,
         "anomaly_detector": _anomaly_privacy(),
