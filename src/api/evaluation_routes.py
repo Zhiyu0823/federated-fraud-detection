@@ -872,7 +872,7 @@ def _anomaly_privacy():
 
     detector = _detector_summary(active_anomaly_detector())
     if detector["kind"] == "federated_ae":
-        shared = ["autoencoder weights and biases each round (signed, payload-validated)",
+        shared = ["autoencoder weights and biases each round (HMAC-authenticated, payload-validated)",
                   "monitor reconstruction-loss sum and row count each round",
                   "one histogram of reconstruction-error counts on fixed bins (for the threshold)"]
         not_shared = ["transaction rows", "fraud labels (the autoencoder never reads them)", "individual errors"]

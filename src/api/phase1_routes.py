@@ -379,7 +379,7 @@ def communication_log(limit: int = 200):
             row["result"] = "Privacy violation"
         else:
             # Updates are logged only after the server has validated the
-            # payload and the client's signature and accepted them.
+            # payload and the client's HMAC tag and accepted them.
             row["result"] = COMMUNICATION_RESULTS.get(row["event_type"], "Logged")
 
     return {"success": True, "events": rows}
@@ -781,8 +781,8 @@ def security_status():
         with open(TLS_EVIDENCE_PATH, encoding="utf-8") as f:
             evidence = f.read()
 
-    # Client authentication (src/utils/client_auth.py): banks sign each
-    # update with a per-client HMAC-SHA256 key; the server verifies before
+    # Client-update authentication (src/utils/client_auth.py): banks attach a
+    # per-client HMAC-SHA256 tag to each update; the server verifies it before
     # aggregating. Reported as implemented only if the key file exists.
     # The evidence file states the total ("... UPDATE_REJECTED: 20") and
     # then lists a few sample audit lines.
@@ -804,8 +804,10 @@ def security_status():
             else {"result": "Not recorded", "evidence": None}
         ),
         "client_authentication": "Implemented" if os.path.exists(CLIENT_KEYS_PATH) else "Keys missing",
-        "client_authentication_method": "HMAC-SHA256 signed updates",
-        "client_authentication_method_detail": "Per-client key; signature bound to round and model parameters.",
+        # HMAC is a message authentication code over a shared secret, not a
+        # digital signature.
+        "client_authentication_method": "Per-client HMAC-SHA256 message authentication",
+        "client_authentication_method_detail": "Per-client shared secret key; the MAC is bound to the round and the model parameters.",
         "client_authentication_test": (
             {
                 "result": "Rejected as expected",

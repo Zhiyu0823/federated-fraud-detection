@@ -69,7 +69,7 @@ function PayloadValidation({ data }) {
         <strong>{data.raw_records_sent} <span className="muted">({verified ? "verified by payload validation" : "by design"})</span></strong>
       </div>
       <div className="bank-stat"><span>Parameters per model update</span><strong>{data.parameters_per_update} <span className="muted">(measured)</span></strong></div>
-      <div className="bank-stat"><span>Payloads rejected by the server</span><strong>{data.rejected_payloads}</strong></div>
+      <div className="bank-stat"><span>Rejected payloads in official training run</span><strong>{data.rejected_payloads}</strong></div>
       <div className="bank-stat">
         <span>Server-side checks logged</span>
         <StatusBadge status={data.payload_validation_logged ? "Recorded" : "Not recorded"} />
@@ -148,8 +148,8 @@ function AnomalyDetectorPrivacy({ data }) {
     federated_ae: ["warn", "Post-hoc design change"],
   }[d.kind] ?? ["neutral", "Central baseline"];
   const note = {
-    local_if: "Each bank trains and runs its own Isolation Forest; nothing about it leaves the bank, so it needs no network channel. The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline.",
-    federated_ae: "The autoencoder runs over the same TLS channel, HMAC signing and payload validation as the classifier (opt-in secure aggregation works the same way). The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline.",
+    local_if: "Each bank trains and runs its own Isolation Forest locally, so it needs no network channel. The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline.",
+    federated_ae: "The autoencoder runs over the same TLS channel, HMAC message authentication and payload validation as the classifier (opt-in secure aggregation works the same way). The central Isolation Forest, trained on pooled data, is kept only as the comparison baseline.",
   }[d.kind] ?? "The central baseline Isolation Forest is trained on the pooled training data of all banks.";
   return (
     <>
@@ -160,11 +160,41 @@ function AnomalyDetectorPrivacy({ data }) {
         </div>
       </div>
       <div className="bank-stat"><span>{d.name}</span><strong>{d.training}</strong></div>
-      {d.shared.map((item) => <div className="bank-stat" key={item}><span>Shared</span><strong>{item}</strong></div>)}
-      {d.not_shared.map((item) => <div className="bank-stat" key={item}><span>Never shared</span><strong>{item}</strong></div>)}
+      {d.kind === "local_if" ? (
+        <>
+          {/* "None" is scoped to anomaly-specific data: the detector reuses the federated scaler statistics. */}
+          <div className="bank-stat">
+            <span>Anomaly-specific data shared</span>
+            <span className="test-result">
+              <strong>None</strong>
+              <span className="field-hint">
+                No transaction rows, anomaly scores or trained Isolation Forest models are shared. The detector reuses the
+                existing federated scaler statistics.
+              </span>
+            </span>
+          </div>
+          {/* Labels are used later, only to evaluate the detector; the detector itself never reads them. */}
+          <div className="bank-stat"><span>Fraud labels used by detector</span><strong>No</strong></div>
+        </>
+      ) : (
+        <>
+          {d.shared.map((item) => <div className="bank-stat" key={item}><span>Shared</span><strong>{item}</strong></div>)}
+          {d.not_shared.map((item) => <div className="bank-stat" key={item}><span>Not shared</span><strong>{item}</strong></div>)}
+        </>
+      )}
       <p className="muted">{note}</p>
     </>
   );
+}
+
+// HMAC is message authentication, not a digital signature. The server log
+// and the stored test evidence keep their recorded wording ("signature
+// verification failed"); only the display is reworded.
+function macWording(text) {
+  return String(text ?? "")
+    .replace(/signature verification failed/gi, "HMAC verification failed")
+    .replace(/\bsigned with another key\b/gi, "authenticated with another bank's key")
+    .replace(/\bsignature\b/gi, "HMAC tag");
 }
 
 function AttackTests({ data }) {
@@ -185,9 +215,9 @@ function AttackTests({ data }) {
           <tbody>
             {tests.tests.map((t) => (
               <tr key={t.test}>
-                <th scope="row">{t.attack}</th>
-                <td>{t.expected}</td>
-                <td>{t.observed}</td>
+                <th scope="row">{macWording(t.attack)}</th>
+                <td>{macWording(t.expected)}</td>
+                <td>{macWording(t.observed)}</td>
                 <td><StatusBadge status={t.passed ? "Rejected as expected" : "FAIL"} /></td>
               </tr>
             ))}
@@ -209,7 +239,7 @@ function SecureCommunication({ security }) {
         <StatusBadge status={Object.values(security.certificates).every(Boolean) ? "Present" : "Missing"} />
       </div>
       <TestResultRow label="Insecure connection test" test={security.unauthorised_connection_test} />
-      <div className="bank-stat"><span>Client authentication</span><StatusBadge status={security.client_authentication} /></div>
+      <div className="bank-stat"><span>Client-update authentication</span><StatusBadge status={security.client_authentication} /></div>
       <div className="bank-stat">
         <span>Authentication method</span>
         <span className="test-result">

@@ -29,7 +29,7 @@ function updateAuthentication(security) {
   }
   const test = security.client_authentication_test;
   if (test.result !== REJECTED) {
-    return { key, label: "Update authentication untested", tone: "warn", detail: "Signing is configured; no wrong-key test is recorded." };
+    return { key, label: "Update authentication untested", tone: "warn", detail: "HMAC authentication is configured; no wrong-key test is recorded." };
   }
   return { key, label: "Update authentication enabled", tone: "pass", detail: `${security.client_authentication_method}. ${test.evidence}` };
 }

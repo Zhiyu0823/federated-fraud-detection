@@ -5,6 +5,11 @@ import { formatInstitution, formatTimestamp, humanize } from "../formatters";
 
 const FINAL_MODEL_EVENTS = new Set(["MODEL_REGISTERED", "REPRODUCIBILITY_CHECK"]);
 
+// Display names that differ from the logged event type. MODEL_EVALUATED rows
+// are round-level, in-sample training telemetry: they play no part in model
+// selection (validation PR-AUC) or the official evaluation.
+const EVENT_LABELS = { MODEL_EVALUATED: "Training telemetry recorded" };
+
 const COLUMNS = [
   {
     key: "timestamp",
@@ -35,7 +40,7 @@ export default function AuditLogTable({ events }) {
     () =>
       events.map((event) => ({
         ...event,
-        event_label: humanize(event.event_type),
+        event_label: EVENT_LABELS[event.event_type] ?? humanize(event.event_type),
         // Events without a bank are recorded by the central server.
         client_label: event.client ? formatInstitution(event.client) : "Server",
       })),

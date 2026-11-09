@@ -97,14 +97,13 @@ class FrontendWordingTests(unittest.TestCase):
         with open(os.path.join(ROOT, "frontend", "src", *parts), encoding="utf-8") as f:
             return f.read()
 
-    def test_no_objective_wording_outside_the_metadata_section(self):
+    def test_no_objective_wording_anywhere_in_the_dashboard(self):
+        # Objective assessment belongs in the report, not the application.
         files = [path for pattern in ("*.jsx", "*.js")
                  for path in glob.glob(os.path.join(ROOT, "frontend", "src", "**", pattern), recursive=True)]
         self.assertGreater(len(files), 0)
         found = []
         for path in files:
-            if os.path.basename(path) == "ExperimentMetadata.jsx":
-                continue
             with open(path, encoding="utf-8") as f:
                 found += [f"{os.path.basename(path)}: {m}" for m in GRADING_WORDS.findall(f.read())]
         self.assertEqual(found, [])
@@ -132,6 +131,18 @@ class FrontendWordingTests(unittest.TestCase):
         self.assertIn("<details", component)
         self.assertNotRegex(component, r"<details[^>]*\bopen\b")
         self.assertIn("<ExperimentMetadata />", self.source("pages", "AuditLogs.jsx"))
+
+    def test_round_metrics_are_labelled_as_training_telemetry(self):
+        self.assertIn('MODEL_EVALUATED: "Training telemetry recorded"', self.source("components", "AuditLogTable.jsx"))
+
+    def test_hmac_is_not_described_as_a_signature(self):
+        from src.api import phase1_routes
+
+        status = phase1_routes.security_status()
+        text = f"{status['client_authentication_method']} {status['client_authentication_method_detail']}".lower()
+        self.assertNotIn("sign", text)
+        self.assertIn("hmac-sha256", text)
+        self.assertNotIn("Client authentication<", self.source("pages", "PrivacySecurity.jsx"))
 
 
 if __name__ == "__main__":
