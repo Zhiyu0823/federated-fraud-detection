@@ -85,14 +85,41 @@ const EVALUATION_FILTERS = [
 // Checks that can be made before uploading, so obvious mistakes get an
 // immediate message instead of a round trip to the backend.
 function validateFile(file) {
+  const problem = (title, message) => Object.assign(new Error(message), { title });
   if (!file.name.toLowerCase().endsWith(".csv")) {
-    return `"${file.name}" is not a CSV file. Please upload a .csv file.`;
+    return problem("Unsupported file type", `"${file.name}" is not a CSV file. Please upload a .csv file.`);
   }
-  if (file.size === 0) return `"${file.name}" is empty.`;
+  if (file.size === 0) return problem("Empty file", `"${file.name}" is empty.`);
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-    return `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(0)} MB. The maximum upload size is ${MAX_UPLOAD_MB} MB.`;
+    return problem(
+      "File too large",
+      `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(0)} MB. The maximum upload size is ${MAX_UPLOAD_MB} MB.`,
+    );
   }
   return null;
+}
+
+// Problems with the file itself are shown inside the upload card, next to
+// where they are fixed; connection and server errors keep the page banner.
+function isUploadError(error) {
+  return Boolean(error && (error.title || error.status === 413 || error.status === 422));
+}
+
+function UploadError({ error }) {
+  const summary = error.summary ?? error.message;
+  return (
+    <div className="upload-error" role="alert">
+      <strong>{error.title ?? "This file could not be scored"}</strong>
+      <p>{summary}</p>
+      {error.summary && error.message !== error.summary && (
+        <details className="card-details">
+          <summary>View validation details</summary>
+          <p>{error.message}</p>
+        </details>
+      )}
+      <p className="muted">Correct the file and upload it again, or use the sample dataset.</p>
+    </div>
+  );
 }
 
 function fileSize(bytes) {
@@ -298,7 +325,7 @@ export default function Prediction() {
   async function score(fileToScore) {
     const problem = validateFile(fileToScore);
     if (problem) {
-      setState({ loading: false, error: new Error(problem), result: null });
+      setState({ loading: false, error: problem, result: null });
       return;
     }
 
@@ -428,7 +455,15 @@ export default function Prediction() {
 
         <form className="panel input-card" onSubmit={handleSubmit}>
           <h3>Batch scoring</h3>
-          <FileDrop file={file} onFile={setFile} disabled={state.loading} />
+          <FileDrop
+            file={file}
+            onFile={(next) => {
+              setFile(next);
+              // A new file replaces the old one's validation message.
+              if (isUploadError(state.error)) setState((prev) => ({ ...prev, error: null }));
+            }}
+            disabled={state.loading}
+          />
           <div className="action-row">
             <button type="submit" disabled={!file || state.loading}>
               {state.loading ? `Scoring... ${elapsed}s` : "Score CSV"}
@@ -448,6 +483,7 @@ export default function Prediction() {
             <a href={api.templateUrl(mode)} download>Download template</a>
             <span className="muted">· {modeInfo.sampleNote}</span>
           </div>
+          {isUploadError(state.error) && <UploadError error={state.error} />}
           {state.loading && elapsed >= 5 && (
             <p className="muted">Large files can take up to a minute. The request stops automatically after 3 minutes.</p>
           )}
@@ -471,7 +507,7 @@ export default function Prediction() {
 
       {single.data && <SingleTransactionResult data={single.data} mode={mode} schema={schema} />}
 
-      {state.error && (
+      {state.error && !isUploadError(state.error) && (
         <div className="panel state error">
           <strong>{state.error.status === 499 ? "Upload cancelled." : "Scoring failed."}</strong>
           <div style={{ marginTop: 6 }}>{state.error.message}</div>

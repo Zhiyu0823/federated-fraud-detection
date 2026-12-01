@@ -65,7 +65,9 @@ class MissingColumnTests(unittest.TestCase):
         status, body = upload(SAMPLE.drop(columns=["V3", "Amount"]))
         self.assertEqual(status, 422)
         self.assertIn("Missing required columns: V3, Amount", body["error"])
-        self.assertIn("blank template", body["error"])
+        self.assertIn('"Download template"', body["error"])
+        self.assertEqual(body["error_title"], "Missing required columns")
+        self.assertEqual(body["error_summary"], "Missing: V3, Amount.")
 
     def test_raw_transaction_fields_are_explained(self):
         raw = pd.DataFrame({
@@ -77,7 +79,8 @@ class MissingColumnTests(unittest.TestCase):
         self.assertIn("raw transaction data", body["error"])
         self.assertIn("merchant", body["error"])
         self.assertIn("not supported", body["error"])
-        self.assertIn("schema note", body["error"])
+        self.assertIn('"Input requirements" below the upload box', body["error"])
+        self.assertEqual(body["error_title"], "Unsupported transaction format")
 
     def test_balance_style_columns_count_as_raw(self):
         status, body = upload(pd.DataFrame({"oldbalanceOrg": [1.0], "newbalanceOrig": [0.0], "step": [1]}))

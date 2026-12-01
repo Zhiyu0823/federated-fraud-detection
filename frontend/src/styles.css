@@ -1130,6 +1130,34 @@ button.mode-tab.active {
   text-align: left;
 }
 
+/* File validation error inside the upload card: compact, not a page banner. */
+.upload-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fail-soft);
+  box-shadow: inset 3px 0 0 var(--fail);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.upload-error strong {
+  color: var(--fail);
+}
+
+.upload-error p {
+  margin: 2px 0 0;
+}
+
+.upload-error .card-details {
+  margin-top: 6px;
+}
+
+.upload-error .muted {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
 .priority-legend {
   margin: 14px 0 8px;
 }

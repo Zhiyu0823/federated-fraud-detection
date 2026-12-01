@@ -4,10 +4,13 @@
 const BASE_URL = "/api";
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, body = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    // Upload validation errors also carry a short heading and summary.
+    this.title = body?.error_title ?? null;
+    this.summary = body?.error_summary ?? null;
   }
 }
 
@@ -65,7 +68,7 @@ async function request(
     // the backend is down or crashed mid-request.
     if (!body && response.status >= 500) throw new ApiError(BACKEND_DOWN_MESSAGE, response.status);
     const message = (body && body.error) || `Request failed (${response.status})`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, body);
   }
 
   return body;

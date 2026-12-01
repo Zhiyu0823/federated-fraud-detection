@@ -1021,20 +1021,17 @@ def _explain_row(scored, index, raw_values):
 def _read_upload(file):
     """Returns (DataFrame, None) or (None, error JSONResponse)."""
     if file.size is not None and file.size > MAX_UPLOAD_MB * 1024 * 1024:
-        return None, JSONResponse(
-            status_code=413,
-            content={"success": False, "error": f"File is larger than the {MAX_UPLOAD_MB} MB upload limit."},
-        )
+        return None, _upload_error("File too large", f"File is larger than the {MAX_UPLOAD_MB} MB upload limit.", status=413)
 
     try:
         df = pd.read_csv(file.file)
     except pd.errors.EmptyDataError:
-        return None, JSONResponse(status_code=422, content={"success": False, "error": "The uploaded file is empty."})
+        return None, _upload_error("Empty file", "The uploaded file is empty.")
     except Exception as error:
-        return None, JSONResponse(status_code=422, content={"success": False, "error": f"Unreadable CSV: {error}"})
+        return None, _upload_error("Unreadable CSV", "The file could not be read as a CSV.", f"Unreadable CSV: {error}")
 
     if df.empty:
-        return None, JSONResponse(status_code=422, content={"success": False, "error": "The uploaded file has no rows."})
+        return None, _upload_error("Empty file", "The uploaded file has no rows.")
 
     return df, None
 
@@ -1048,8 +1045,22 @@ RAW_FIELD_HINTS = (
     "step", "amt", "isfraud",
 )
 MAX_ROWS_LISTED = 5
-TEMPLATE_HINT = 'Download the blank template ("Download blank template") for the exact column order.'
-SCHEMA_HINT = "See the supported input schema note above the upload box."
+TEMPLATE_HINT = 'Use "Download template" on this page for the exact column order.'
+SCHEMA_HINT = 'See "Input requirements" below the upload box.'
+
+
+def _upload_error(title, summary, detail=None, status=422):
+    """Validation error shown inside the upload card: a specific title, a
+    one-line summary, and (optionally) the full detail behind a toggle."""
+    return JSONResponse(
+        status_code=status,
+        content={"success": False, "error": detail or summary, "error_title": title, "error_summary": summary},
+    )
+
+
+def _column_list(columns, limit=3):
+    shown = ", ".join(map(str, columns[:limit]))
+    return shown + (f" and {len(columns) - limit} more" if len(columns) > limit else "")
 
 
 def _row_numbers(mask):
@@ -1069,8 +1080,9 @@ def _looks_like_raw_field(column):
 
 def _validate_upload(df, mode):
     """
-    Returns None if the upload can be scored, else one actionable message:
-    what is wrong, where (columns / row numbers), and what to do about it.
+    Returns None if the upload can be scored, else (title, summary, detail):
+    a specific heading, one short line, and the full actionable message
+    (what is wrong, where - columns / row numbers - and what to do about it).
     """
     missing = [c for c in FEATURE_COLUMNS if c not in df.columns]
     if missing:
@@ -1078,12 +1090,19 @@ def _validate_upload(df, mode):
         missing_text = ", ".join(missing[:8]) + (f" and {len(missing) - 8} more" if len(missing) > 8 else "")
         if raw_like:
             return (
+                "Unsupported transaction format",
+                f"The file contains raw transaction fields; the model only accepts {FEATURE_LABELS}.",
                 f"This file looks like raw transaction data (columns such as {', '.join(map(str, raw_like[:5]))}). "
                 f"Raw transaction fields are not supported: the model only accepts {FEATURE_LABELS}, "
                 f"the input features of {DATASET_NAME}. "
-                f"Missing required columns: {missing_text}. {SCHEMA_HINT}"
+                f"Missing required columns: {missing_text}. {SCHEMA_HINT}",
             )
-        return f"Missing required columns: {missing_text}. {TEMPLATE_HINT}"
+        noun = "column" if len(missing) == 1 else "columns"
+        return (
+            f"Missing required {noun}",
+            f"Missing: {_column_list(missing)}.",
+            f"Missing required columns: {missing_text}. {TEMPLATE_HINT}",
+        )
 
     features = df[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
     bad = [c for c in FEATURE_COLUMNS if features[c].isna().any()]
@@ -1091,22 +1110,28 @@ def _validate_upload(df, mode):
         details = "; ".join(f"{c} (rows {_row_numbers(features[c].isna())})" for c in bad[:5])
         extra = f"; {len(bad) - 5} more columns" if len(bad) > 5 else ""
         return (
+            "Invalid feature values",
+            f"Blank or non-numeric values in {_column_list(bad)}.",
             f"Non-numeric or blank values in {details}{extra}. Every feature value must be a number; "
-            "fix or remove these rows and upload again. Row 1 is the first row under the header."
+            "fix or remove these rows and upload again. Row 1 is the first row under the header.",
         )
 
     if mode == "evaluation":
         if TARGET_COLUMN not in df.columns:
             return (
+                f"Missing {TARGET_COLUMN} column",
+                f"Evaluation Mode needs a {TARGET_COLUMN} column (0 = legitimate, 1 = fraud).",
                 f"Evaluation Mode needs a {TARGET_COLUMN} column (0 = legitimate, 1 = fraud). Add it, or switch to "
-                f"Prediction Mode to score unlabelled transactions. {TEMPLATE_HINT}"
+                f"Prediction Mode to score unlabelled transactions. {TEMPLATE_HINT}",
             )
         labels = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
         invalid = ~labels.isin([0, 1])
         if invalid.any():
             return (
+                f"Invalid {TARGET_COLUMN} values",
+                f"{TARGET_COLUMN} must be 0 (legitimate) or 1 (fraud) in every row.",
                 f"The {TARGET_COLUMN} column must be 0 (legitimate) or 1 (fraud) in every row; "
-                f"invalid or blank in rows {_row_numbers(invalid)}. Row 1 is the first row under the header."
+                f"invalid or blank in rows {_row_numbers(invalid)}. Row 1 is the first row under the header.",
             )
     return None
 
@@ -1176,7 +1201,7 @@ async def predict_batch(
 
     problem = _validate_upload(df, mode)
     if problem:
-        return JSONResponse(status_code=422, content={"success": False, "error": problem})
+        return _upload_error(*problem)
 
     features = df[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
     actual = pd.to_numeric(df[TARGET_COLUMN]).astype(int).values if mode == "evaluation" else None
