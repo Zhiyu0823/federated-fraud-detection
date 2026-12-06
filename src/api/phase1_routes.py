@@ -1236,8 +1236,12 @@ async def predict_batch(
             "prediction_correct": (actual == is_fraud) if actual is not None else "",
             "outcome": [_outcome(a, f) for a, f in zip(actual, is_fraud)] if actual is not None else "",
         })
+        # Prediction Mode has no known outcomes, so it has no label columns.
+        if actual is None:
+            output = output.drop(columns=["actual_class", "prediction_correct", "outcome"])
         return Response(
-            content=output.to_csv(index=False, float_format="%.6f"),
+            # utf-8-sig adds a BOM so Excel reads "·" correctly.
+            content=output.to_csv(index=False, float_format="%.6f").encode("utf-8-sig"),
             media_type="text/csv",
             headers={"Content-Disposition": 'attachment; filename="prediction_results.csv"'},
         )
