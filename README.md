@@ -84,9 +84,9 @@ python -m scripts.run_dp           # bank-level differential privacy
 python -m scripts.run_anomaly_ae   # federated autoencoder (evaluated, not deployed)
 ```
 
-Each extension and the anomaly detector change has a plan written before its first result
-(`results/*/PLAN.md`), and every run writes a `run_manifest.json` with its run id, code
-version and settings. To try the pipeline without touching any official output, add
+The two anomaly detector experiments have a pre-specified plan with their evaluation and
+deployment rule (`results/anomaly_local_if/PLAN.md`, `results/anomaly_ae/PLAN.md`), and
+every run writes a manifest file with its run id, code version and settings. To try the pipeline without touching any official output, add
 `--output-root <scratch folder>` to `run_all_experiments`.
 
 ## 5. Run the dashboard
@@ -177,7 +177,9 @@ frontend/      React dashboard (Vite)
   anonymised PCA components, so ordinary bank transactions cannot be scored directly.
 - The shared feature scaler is computed from each bank's summary statistics (row count, mean
   and sum of squared deviations per feature); no raw data is pooled. Each bank's message is
-  validated and logged in the communication log (payload type `scaler_statistics`). In this
+  validated and logged in the communication log (payload type `scaler_statistics`) when the
+  scaler is built. The log included in the repository comes from the reproducibility rerun,
+  which reused the existing scaler, so it contains only training-round events. In this
   prototype that exchange runs in one process rather than over the network.
 - TLS authenticates the server only (one-way). The server holds every bank's HMAC
   verification key.
