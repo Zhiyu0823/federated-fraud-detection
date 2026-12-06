@@ -8,6 +8,8 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    // True when the backend could not be reached at all (shown by ErrorBanner).
+    this.connection = message === BACKEND_DOWN_MESSAGE;
     // Upload validation errors also carry a short heading and summary.
     this.title = body?.error_title ?? null;
     this.summary = body?.error_summary ?? null;
@@ -15,7 +17,7 @@ export class ApiError extends Error {
 }
 
 const BACKEND_DOWN_MESSAGE =
-  "Cannot reach the backend. Start it with: python -m uvicorn src.api.main:app --reload --port 8000";
+  "Unable to connect to the backend service. Please ensure the service is running and try again.";
 const DEFAULT_TIMEOUT_MS = 30000;
 
 // Every request has a timeout, so a hung or crashed backend always ends
@@ -51,8 +53,8 @@ async function request(
   } catch (error) {
     if (timedOut) {
       throw new ApiError(
-        `The backend did not respond within ${Math.round(timeoutMs / 1000)} seconds. ` +
-          "Check the backend terminal for errors, or try a smaller file.",
+        `The backend service did not respond within ${Math.round(timeoutMs / 1000)} seconds. ` +
+          "Please try again, or use a smaller file.",
         408,
       );
     }

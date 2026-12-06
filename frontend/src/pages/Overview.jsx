@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import ErrorBanner from "../components/ErrorBanner";
 import StatusBadge from "../components/StatusBadge";
 import F1DotPlot from "../components/F1DotPlot";
 import FprReductionBars from "../components/FprReductionBars";
@@ -65,6 +66,14 @@ function comparability(scenarios) {
   return gap < COMPARABLE_PR_AUC;
 }
 
+// "noniid_20261017T105048Z" -> "17 Oct 2026"; null if the ID has no timestamp.
+function runDate(runId) {
+  const m = /(\d{4})(\d{2})(\d{2})T\d{6}Z/.exec(runId ?? "");
+  if (!m) return null;
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
+    .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 function KpiCards({ scenarios, single }) {
   const comparable = comparability(scenarios);
   const status = fprStatus(scenarios);
@@ -78,13 +87,12 @@ function KpiCards({ scenarios, single }) {
       <Kpi label="Federated F1" value={s ? ms(s.official.federated.f1) : range(values((o) => o.federated.f1), f3)}>
         Local: {s ? ms(s.official.local.f1) : range(values((o) => o.local.f1), f3)}
       </Kpi>
-      <Kpi label="FPR reduction vs Local"
+      <Kpi label="FPR change vs Local"
         value={s ? msPct(s.official.fpr_reduction) : range(values((o) => o.fpr_reduction), (v) => pct(v, 1))}
         badge={<Badge tone={status.tone}>{status.label}</Badge>}>
         Positive values = fewer false positives than local models
       </Kpi>
-      <Kpi label="Federated vs Centralized" value={comparable ? "Comparable" : "Gap"}
-        badge={<Badge tone={comparable ? "pass" : "warn"}>{comparable ? "Comparable" : "Gap"}</Badge>}>
+      <Kpi label="Federated vs Centralized" value={comparable ? "Comparable" : "Gap"}>
         PR-AUC fed {range(values((o) => o.federated.pr_auc), f3)} · centralized {range(values((o) => o.centralized.pr_auc), f3)}
         {centralizedRoc && (
           <>
@@ -96,12 +104,39 @@ function KpiCards({ scenarios, single }) {
   );
 }
 
-// The two scenarios with the largest false-positive change, in page order.
-function largestFprChanges(scenarios) {
-  const top = [...scenarios]
-    .sort((a, b) => Math.abs(b.official.fpr_reduction.mean) - Math.abs(a.official.fpr_reduction.mean))
-    .slice(0, 2);
-  return scenarios.filter((s) => top.includes(s)).map((s) => s.label.replace(" skew", "").toLowerCase());
+// Scenario names for running text, e.g. "feature and combined skew".
+function joinNames(scenarios) {
+  const names = scenarios.map((s) => s.label.replace(" skew", "").toLowerCase());
+  return `${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]} skew`;
+}
+
+// All non-IID summary, generated from the scenario means: F1 vs local,
+// false positives vs local, and PR-AUC vs centralized.
+function overallSummary(scenarios) {
+  const n = scenarios.length;
+  const delta = (s) => s.official.delta_f1.mean;
+  const lower = scenarios.filter((s) => delta(s) <= -SIMILAR_F1);
+  const gains = scenarios.filter((s) => delta(s) >= SIMILAR_F1).sort((a, b) => delta(b) - delta(a)).slice(0, 2);
+  const gainText = gains.length
+    ? `, with the largest gains under ${joinNames(gains)} (${gains.map((s) => `+${num(delta(s), 3)}`).join(" and ")})`
+    : "";
+  const f1 = lower.length === 0
+    ? `Federated F1 matched or exceeded independently trained local models in every non-IID scenario${gainText}.`
+    : lower.length === n
+      ? "Federated F1 was lower than local models in every non-IID scenario."
+      : `Federated F1 was lower than local models under ${joinNames(lower)} and matched or exceeded them elsewhere${gainText}.`;
+
+  const more = scenarios.filter((s) => s.official.fpr_reduction.mean < 0).length;
+  const fpr = more === 0
+    ? "It produced fewer false positives than local models in every scenario."
+    : more === n
+      ? "It produced more false positives than local models in every scenario."
+      : `It produced more false positives than local models in ${more > n / 2 ? "most" : "some"} scenarios (${more} of ${n}).`;
+
+  const central = comparability(scenarios)
+    ? "Its ranking performance (PR-AUC) remained close to centralized training in every scenario."
+    : "Its ranking performance (PR-AUC) fell noticeably below centralized training in at least one scenario.";
+  return `${f1} ${fpr} ${central}`;
 }
 
 function PerformanceSummary({ primary, current }) {
@@ -117,7 +152,7 @@ function PerformanceSummary({ primary, current }) {
         <p>
           Under {name}, federated learning achieves {f1} independently trained local models
           ({num(o.federated.f1.mean, 3)} vs {num(o.local.f1.mean, 3)}), with {fprStatus([current]).overall}{" "}
-          (FPR reduction vs local {pct(o.fpr_reduction.mean, 1)}).
+          (FPR change vs local {pct(o.fpr_reduction.mean, 1)}).
         </p>
         <p className="muted">
           Review bank-level behaviour on the {scenariosLink} to identify which institutions benefit from federation and
@@ -126,19 +161,10 @@ function PerformanceSummary({ primary, current }) {
       </div>
     );
   }
-  const status = fprStatus(primary);
-  const largest = largestFprChanges(primary).join(" and ");
   return (
     <div className="panel takeaway">
       <h3>Performance Summary</h3>
-      <p>
-        {comparability(primary)
-          ? "Federated learning maintained similar overall fraud-detection performance across the evaluated institutional conditions."
-          : "Federated fraud-detection performance varied across the evaluated institutional conditions."}{" "}
-        {status === NOT_CONSISTENT
-          ? `False-positive behaviour varies by data distribution, with the largest differences observed under ${largest} distribution shifts.`
-          : `Federated models produced ${status.phrase} than local models in every scenario, most under ${largest} distribution shifts.`}
-      </p>
+      <p>{overallSummary(primary)}</p>
       <p className="muted">Select a scenario above for its details, or review bank-level behaviour on the {scenariosLink}.</p>
     </div>
   );
@@ -158,9 +184,10 @@ export default function Overview() {
   const highlight = current ? label(current) : null;
 
   const options = [{ key: "all", label: "All non-IID" }, ...scenarios.map((s) => ({ key: s.key, label: label(s) }))];
+  const version = sections.active?.data?.version;
   const context = current
-    ? `${label(current)} · mean ± SD across ${runs} evaluation runs.`
-    : `Range of scenario means across ${primary.length} non-IID conditions.`;
+    ? `${label(current)} · mean ± SD across ${runs} seeds.`
+    : `Range of scenario means across ${primary.length} non-IID conditions, each averaged over ${runs} seeds.`;
 
   return (
     <div>
@@ -168,22 +195,29 @@ export default function Overview() {
         <div>
           <h2>Fraud Analytics Overview</h2>
           <p className="muted">Federated fraud detection across 3 institutions</p>
-          {noniid && <p className="run-meta">Run ID: {noniid.run_id}</p>}
         </div>
         <dl className="meta">
           <div><dt>Dataset</dt><dd>Credit card fraud</dd></div>
           <div>
-            <dt>Active model</dt>
+            <dt>Deployed model</dt>
             <dd>
-              {sections.active?.data?.version ?? (loading ? "…" : "—")}
+              {sections.active?.data?.version ? (
+                <Link to="/versions" title="Official test results are on the Versions page">{sections.active.data.version}</Link>
+              ) : (loading ? "…" : "—")}
               {sections.active?.data && !sections.active.data.deployed_model_matches_registry && (
                 <span className="badge warn" title="The model file used for prediction differs from the registry's selected version">Not the deployed file</span>
               )}
             </dd>
           </div>
           <div>
-            <dt>Evaluation runs</dt>
-            <dd title={noniid ? `Seeds ${noniid.seeds.join(", ")}` : undefined}>{noniid ? `${runs} runs` : "—"}</dd>
+            <dt>Scenario seeds</dt>
+            <dd title={noniid ? `Seeds ${noniid.seeds.join(", ")}` : undefined}>{noniid ? runs : "—"}</dd>
+          </div>
+          <div>
+            <dt>Scenario run</dt>
+            <dd title={noniid?.run_id || undefined}>
+              {noniid?.run_id ? runDate(noniid.run_id) ?? noniid.run_id : "—"}
+            </dd>
           </div>
           <div><dt>Model artifacts</dt><dd><StatusBadge status={artifacts} /></dd></div>
         </dl>
@@ -211,15 +245,19 @@ export default function Overview() {
           </button>
         ))}
       </div>
-      <p className="muted scenario-description">{noniid ? context : ""}</p>
+      <p className="muted scenario-description">
+        {noniid && (
+          <>
+            {context} Official {version ? `${version} ` : ""}test results are on the{" "}
+            <Link to="/versions">Versions page</Link>.
+          </>
+        )}
+      </p>
 
       {loading ? (
         <div className="panel"><p className="muted">Loading…</p></div>
       ) : sections.noniid.error ? (
-        <div className="panel state error card-error" role="alert">
-          <strong>Could not load the evaluation results.</strong>
-          <div>{sections.noniid.error.message}</div>
-        </div>
+        <ErrorBanner error={sections.noniid.error} title="Could not load the evaluation results." />
       ) : (
         <>
           <KpiCards scenarios={current ? [current] : primary} single={Boolean(current)} />
@@ -227,7 +265,7 @@ export default function Overview() {
           <div className="grid cols-2">
             <div className="panel">
               <h3>F1 by scenario</h3>
-              <p className="muted chart-caption">Mean over {runs} runs · <span className="legend-dot fed" /> Federated <span className="legend-dot local" /> Local</p>
+              <p className="muted chart-caption">Mean over {runs} seeds · <span className="legend-dot fed" /> Federated <span className="legend-dot local" /> Local</p>
               <F1DotPlot
                 rows={scenarios.map((s) => ({ label: label(s), fed: s.official.federated.f1.mean, local: s.official.local.f1.mean }))}
                 highlight={highlight}
@@ -235,12 +273,17 @@ export default function Overview() {
               />
             </div>
             <div className="panel">
-              <h3>FPR reduction vs Local</h3>
-              <p className="muted chart-caption">Mean over {runs} runs · right = fewer false positives than local · left = more</p>
+              <h3>FPR change vs Local</h3>
+              <p className="muted chart-caption">Mean over {runs} seeds · right = fewer false positives than local · left = more</p>
               <FprReductionBars
-                rows={scenarios.map((s) => ({ label: label(s), value: s.official.fpr_reduction.mean }))}
+                rows={scenarios.map((s) => ({
+                  label: label(s),
+                  value: s.official.fpr_reduction.mean,
+                  fed: s.official.federated.fpr.mean,
+                  local: s.official.local.fpr.mean,
+                }))}
                 highlight={highlight}
-                ariaLabel={`FPR reduction vs local by scenario: ${scenarios.map((s) => `${label(s)} ${pct(s.official.fpr_reduction.mean, 1)}`).join("; ")}`}
+                ariaLabel={`FPR change vs local by scenario: ${scenarios.map((s) => `${label(s)} ${pct(s.official.fpr_reduction.mean, 1)}`).join("; ")}`}
               />
             </div>
           </div>

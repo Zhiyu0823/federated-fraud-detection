@@ -120,12 +120,14 @@ export default function Explainability() {
                     {showAll ? `Show top ${TOP_N} only` : `View all ${features.length} features`}
                   </button>
                 </div>
-                <div className="bank-stat">
-                  <span>Intercept</span>
-                  {/* Baseline log-odds, not a feature effect: neutral colour. */}
-                  <strong>{data.intercept >= 0 ? "+" : "−"}{Math.abs(data.intercept).toFixed(4)}</strong>
+                <div className="intercept-summary">
+                  <div className="bank-stat">
+                    <span>Intercept</span>
+                    {/* Baseline log-odds, not a feature effect: neutral colour. */}
+                    <strong>{data.intercept >= 0 ? "+" : "−"}{Math.abs(data.intercept).toFixed(4)}</strong>
+                  </div>
+                  <p className="muted chart-caption">Baseline log-odds when all standardised features are at their training mean.</p>
                 </div>
-                <p className="muted chart-caption">Baseline log-odds when all standardised features are at their training mean.</p>
                 <div className="table-wrap">
                   <table>
                     <thead>

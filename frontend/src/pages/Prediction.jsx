@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ErrorBanner from "../components/ErrorBanner";
 import PageHeader from "../components/PageHeader";
 import SortableTable from "../components/SortableTable";
 import StatusBadge from "../components/StatusBadge";
@@ -28,8 +29,8 @@ const MODES = {
   prediction: {
     label: "Prediction Mode",
     description: "Score unseen transactions without access to actual labels.",
-    sampleUrl: "/sample_transactions.csv",
-    sampleName: "sample_transactions.csv",
+    sampleUrl: "/sample_transactions_unlabelled.csv",
+    sampleName: "sample_transactions_unlabelled.csv",
     sampleNote: "20 unlabelled test transactions",
   },
 };
@@ -153,7 +154,11 @@ function FileDrop({ file, onFile, disabled }) {
         accept=".csv"
         className="visually-hidden"
         disabled={disabled}
-        onChange={(e) => onFile(e.target.files[0] ?? null)}
+        onChange={(e) => {
+          onFile(e.target.files[0] ?? null);
+          // Allow picking the same file again after the page has cleared it.
+          e.target.value = "";
+        }}
       />
       <span className="file-drop-icon" aria-hidden="true">⇪</span>
       <span className="file-drop-text">
@@ -190,7 +195,7 @@ function ScoringContext({ bank, onBank, activeModel, detector }) {
       <h3>Scoring context</h3>
       <BankSelector value={bank} onChange={onBank} label="Institution context" />
       {activeModel.error ? (
-        <div className="state error card-error">Could not load the active model: {activeModel.error.message}</div>
+        <ErrorBanner error={activeModel.error} title="Could not load the active model." />
       ) : m ? (
         <div className="context-row">
           <ContextItem label="Fraud model">{m.version} <span className="context-note">· shared across institutions</span></ContextItem>
@@ -254,6 +259,7 @@ export default function Prediction() {
   const [elapsed, setElapsed] = useState(0);
   const [filter, setFilter] = useState("all");
   const [scoredFile, setScoredFile] = useState(null);
+  const sampleFileRef = useRef(null); // the file loaded by "Use sample dataset"
   const [download, setDownload] = useState({ loading: false, error: null });
   const [activeModel, setActiveModel] = useState({ data: null, error: null });
   const [detector, setDetector] = useState(null);
@@ -266,6 +272,10 @@ export default function Prediction() {
   const closeDrawer = useCallback(() => setSelectedRow(null), []);
   const controllerRef = useRef(null);
   const modeInfo = MODES[mode];
+  const contextRef = useRef(null);
+  useEffect(() => {
+    contextRef.current = `${mode}|${bank}`;
+  }, [mode, bank]);
 
   useEffect(() => {
     api.activeModel().then(
@@ -302,6 +312,7 @@ export default function Prediction() {
   function switchMode(nextMode) {
     if (nextMode === mode) return;
     setMode(nextMode);
+    setFile(null);
     clearResult();
   }
 
@@ -312,12 +323,18 @@ export default function Prediction() {
     clearResult();
   }
 
+  // A response that arrives after the mode or institution changed is dropped,
+  // so an Evaluation Mode choice can never appear in Prediction Mode.
   async function loadSingle() {
+    const requested = `${mode}|${bank}`;
     setSingle((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const data = await api.testTransaction(kind, bank);
+      // Choosing a class would reveal the answer, so Prediction Mode is always random.
+      const data = await api.testTransaction(mode === "evaluation" ? kind : "random", bank);
+      if (contextRef.current !== requested) return;
       setSingle({ loading: false, error: null, data });
     } catch (error) {
+      if (contextRef.current !== requested) return;
       setSingle({ loading: false, error, data: null });
     }
   }
@@ -356,7 +373,10 @@ export default function Prediction() {
       const response = await fetch(modeInfo.sampleUrl);
       if (!response.ok) throw new Error(`Sample file not found (${response.status}).`);
       const blob = await response.blob();
-      score(new File([blob], modeInfo.sampleName, { type: "text/csv" }));
+      const sample = new File([blob], modeInfo.sampleName, { type: "text/csv" });
+      sampleFileRef.current = sample;
+      setFile(sample); // the upload box shows the file being scored
+      score(sample);
     } catch (error) {
       setState({ loading: false, error, result: null });
     }
@@ -372,7 +392,10 @@ export default function Prediction() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${state.result.mode}_results.csv`;
+      // "march_transactions_prediction_results.csv" for an upload,
+      // "sample_prediction_results.csv" for the built-in sample.
+      const baseName = scoredFile === sampleFileRef.current ? "sample" : scoredFile.name.replace(/\.csv$/i, "");
+      link.download = `${baseName}_${state.result.mode}_results.csv`;
       link.click();
       URL.revokeObjectURL(url);
       setDownload({ loading: false, error: null });
@@ -382,6 +405,8 @@ export default function Prediction() {
   }
 
   const result = state.result;
+  // Mode-switch note: warn when results would be lost, hint when only a file would be.
+  const switchNote = result ? "results" : file ? "file" : null;
   const showLabels = result?.mode === "evaluation";
   const columns = showLabels ? EVALUATION_COLUMNS : PREDICTION_COLUMNS;
   const filters = showLabels ? EVALUATION_FILTERS : BASE_FILTERS;
@@ -405,52 +430,68 @@ export default function Prediction() {
         description="Transactions are scored by the active federated model and the selected institution's local anomaly detector."
       />
 
-      <div className="mode-tabs" role="tablist" aria-label="Page mode">
-        {Object.entries(MODES).map(([key, info]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={mode === key}
-            className={`mode-tab${mode === key ? " active" : ""}`}
-            onClick={() => switchMode(key)}
-          >
-            {info.label}
-          </button>
-        ))}
+      <div className="mode-switch">
+        <div className="mode-tabs" role="tablist" aria-label="Page mode" aria-describedby={switchNote ? "mode-switch-note" : undefined}>
+          {Object.entries(MODES).map(([key, info]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mode === key}
+              className={`mode-tab${mode === key ? " active" : ""}`}
+              onClick={() => switchMode(key)}
+            >
+              {info.label}
+            </button>
+          ))}
+        </div>
+        {switchNote === "file" && (
+          <span id="mode-switch-note" className="muted mode-switch-note">
+            <span aria-hidden="true">ⓘ</span> Switching mode clears the selected file.
+          </span>
+        )}
+        {switchNote === "results" && (
+          <span id="mode-switch-note" className="mode-switch-warning">
+            <span aria-hidden="true">⚠</span> Switching mode clears your results.
+            <button type="button" className="link-button" onClick={downloadResults} disabled={download.loading || !scoredFile}>
+              <span aria-hidden="true">↓</span> {download.loading ? "Preparing CSV..." : "Download CSV"}
+            </button>
+          </span>
+        )}
       </div>
       <p className="muted mode-description">{modeInfo.description}</p>
 
       <ScoringContext bank={bank} onBank={switchBank} activeModel={activeModel} detector={detector} />
 
       <div className="input-grid">
-        <div className="panel input-card">
+        <div className="panel input-card single-card">
           <h3>Single transaction</h3>
-          <p className="muted">Load a held-out test transaction{mode === "evaluation" ? " and compare with its known outcome" : ""}.</p>
-          <div className="chip-row inline" role="group" aria-label="Transaction type">
-            {KINDS.map((k) => (
-              <button
-                key={k.key}
-                type="button"
-                className={`chip${kind === k.key ? " active" : ""}`}
-                aria-pressed={kind === k.key}
-                onClick={() => setKind(k.key)}
-              >
-                {k.label}
-              </button>
-            ))}
-          </div>
-          <div className="action-row">
-            <button type="button" onClick={loadSingle} disabled={single.loading}>
-              {single.loading ? "Loading..." : "Load transaction"}
-            </button>
-          </div>
-          {single.error && (
-            <div className="state error inline-error">
-              <strong>Could not load a test transaction.</strong>
-              <div style={{ marginTop: 6 }}>{single.error.message}</div>
+          <p className="muted">
+            {mode === "evaluation"
+              ? "Score a held-out test transaction and compare it with its known outcome."
+              : "Score a random held-out test transaction without revealing its actual class."}
+          </p>
+          {mode === "evaluation" && (
+            <div className="chip-row inline" role="group" aria-label="Transaction type">
+              {KINDS.map((k) => (
+                <button
+                  key={k.key}
+                  type="button"
+                  className={`chip${kind === k.key ? " active" : ""}`}
+                  aria-pressed={kind === k.key}
+                  onClick={() => setKind(k.key)}
+                >
+                  {k.label}
+                </button>
+              ))}
             </div>
           )}
+          <div className="action-row">
+            <button type="button" onClick={loadSingle} disabled={single.loading}>
+              {single.loading ? "Loading..." : mode === "evaluation" ? "Load transaction" : "Load random transaction"}
+            </button>
+          </div>
+          {single.error && <ErrorBanner error={single.error} title="Could not load a test transaction." />}
         </div>
 
         <form className="panel input-card" onSubmit={handleSubmit}>
@@ -490,6 +531,7 @@ export default function Prediction() {
           <details className="card-details input-requirements">
             <summary>
               <span className="info-hint" aria-hidden="true">ⓘ</span> Input requirements: {featureList}
+              {mode === "evaluation" && `, ${target}`}
             </summary>
             <ul>
               <li>Required: {featureList}</li>
@@ -505,13 +547,17 @@ export default function Prediction() {
         </form>
       </div>
 
-      {single.data && <SingleTransactionResult data={single.data} mode={mode} schema={schema} />}
+      {single.data && (
+        <SingleTransactionResult
+          data={single.data}
+          mode={mode}
+          schema={schema}
+          onClose={() => setSingle({ loading: false, error: null, data: null })}
+        />
+      )}
 
       {state.error && !isUploadError(state.error) && (
-        <div className="panel state error">
-          <strong>{state.error.status === 499 ? "Upload cancelled." : "Scoring failed."}</strong>
-          <div style={{ marginTop: 6 }}>{state.error.message}</div>
-        </div>
+        <ErrorBanner error={state.error} title={state.error.status === 499 ? "Upload cancelled." : "Scoring failed."} />
       )}
 
       {result && (
@@ -527,12 +573,7 @@ export default function Prediction() {
                 </button>
               </div>
             </div>
-            {download.error && (
-              <div className="state error inline-error">
-                <strong>Download failed.</strong>
-                <div style={{ marginTop: 6 }}>{download.error.message}</div>
-              </div>
-            )}
+            {download.error && <ErrorBanner error={download.error} title="Download failed." />}
 
             <div className="grid cols-4">
               <MetricCard label="Transactions scored" value={result.rows_scored.toLocaleString()} />

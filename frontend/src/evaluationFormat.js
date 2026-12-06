@@ -46,8 +46,11 @@ export function range(values, format) {
   return lo === hi ? format(lo) : `${format(lo)} to ${format(hi)}`;
 }
 
+// "Per seed (42 / 43 / 44): −23.1% / −7.1% / +23.1%", seeds taken from the data.
 export function perSeed(perSeedList) {
-  return perSeedList.map((p) => (p.value === null ? "n/a" : pct(p.value, 1))).join(" / ");
+  const seeds = perSeedList.map((p) => p.seed).join(" / ");
+  const values = perSeedList.map((p) => (p.value === null ? "n/a" : pct(p.value, 1))).join(" / ");
+  return `Per seed (${seeds}): ${values}`;
 }
 
 export const BANKS = ["bank_a", "bank_b", "bank_c"];

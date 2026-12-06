@@ -31,7 +31,7 @@ function PooledSummary({ scenario, targets, runs }) {
         <div className="panel headline-card">
           <div className="headline-top"><span className="label">FPR change vs Local</span><span className={`badge ${fprCi.tone}`}>ΔFPR CI: {fprCi.text}</span></div>
           <div className="headline-value">{msPct(o.fpr_reduction)}</div>
-          <div className="hint">At validation-selected threshold · Runs: {perSeed(o.fpr_reduction.per_seed)}</div>
+          <div className="hint">At validation-selected threshold · {perSeed(o.fpr_reduction.per_seed)}</div>
         </div>
         <div className="panel headline-card">
           <div className="headline-top"><span className="label">F1 difference (Fed − Local)</span><span className={`badge ${f1Ci.tone}`}>ΔF1 CI: {f1Ci.text}</span></div>
@@ -41,7 +41,7 @@ function PooledSummary({ scenario, targets, runs }) {
         <div className="panel headline-card">
           <div className="headline-top"><span className="label">FPR change at matched recall</span><span className={`badge ${matchedCi.tone}`}>ΔFPR CI: {matchedCi.text}</span></div>
           <div className="headline-value">{msPct(m.fpr_reduction)}</div>
-          <div className="hint">Validation recall {targets.matched_recall} · Runs: {perSeed(m.fpr_reduction.per_seed)}</div>
+          <div className="hint">Validation recall {targets.matched_recall} · {perSeed(m.fpr_reduction.per_seed)}</div>
           {scenario.matched_badge_reason && (
             <div className="hint matched-reading">
               <span className={`badge ${MATCHED_TONE[scenario.matched_badge]}`}>{scenario.matched_badge}</span> {scenario.matched_badge_reason}

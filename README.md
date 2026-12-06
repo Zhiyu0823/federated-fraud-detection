@@ -105,7 +105,7 @@ cd frontend
 npm run dev
 ```
 
-Open http://localhost:5173. If a page says "Cannot reach the backend", the backend in
+Open http://localhost:5173. If a page says "Service temporarily unavailable", the backend in
 terminal 1 is not running. The Predictions page includes sample CSV files and a blank
 template for uploads.
 

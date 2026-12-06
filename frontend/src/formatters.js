@@ -11,11 +11,11 @@ export function formatUtc(iso) {
 
 export const PRIORITY_TONE = { Highest: "fail", High: "warn", Medium: "neutral", Normal: "pass" };
 
-// "Fraud probability ≈ 0.844" plus the exact decision rule for a tooltip.
+// "≈ 84.43%" plus the exact decision rule for a tooltip.
 export function thresholdDisplay(probability, logOdds) {
   const hasLogOdds = logOdds !== null && logOdds !== undefined;
   return {
-    text: `Fraud probability ${hasLogOdds ? "≈ " : "≥ "}${probability.toFixed(3)}`,
+    text: `${hasLogOdds ? "≈ " : "≥ "}${formatProbability(probability)}`,
     rule: hasLogOdds ? `Decision rule: log-odds ≥ ${logOdds.toFixed(3)}` : `Decision rule: probability ≥ ${probability}`,
   };
 }
@@ -28,12 +28,13 @@ export const OUTCOME_TONE = {
   "False Negative": "fail",
 };
 
-// predict_proba can round to exactly 0 or 1; show the bounds instead so a
-// probability never reads as an absolute certainty.
+// Fraud probability as a percentage, used wherever one is shown. predict_proba
+// can round to exactly 0 or 1; show the bounds instead so a probability never
+// reads as an absolute certainty.
 export function formatProbability(value) {
-  if (value >= 0.9999) return "> 0.9999";
-  if (value < 0.0001) return "< 0.0001";
-  return value.toFixed(4);
+  if (value >= 0.9999) return "> 99.99%";
+  if (value < 0.0001) return "< 0.01%";
+  return `${(value * 100).toFixed(2)}%`;
 }
 
 // The dataset's time column (role "time" in config/config.py) holds seconds

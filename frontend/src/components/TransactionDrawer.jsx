@@ -87,7 +87,7 @@ export default function TransactionDrawer({ row, result, schema, onClose }) {
             <Stat label="Model">{result.model_version}</Stat>
             <Stat label="Prediction"><StatusBadge status={row.predicted_class} /></Stat>
             <Stat label="Fraud probability">{formatProbability(row.fraud_probability)}</Stat>
-            <Stat label="Threshold">{result.threshold.toFixed(3)} <InfoHint text={threshold.rule} /></Stat>
+            <Stat label="Threshold">{threshold.text} <InfoHint text={threshold.rule} /></Stat>
             <Stat label="Fraud model"><FlagBadge flagged={fraudFlagged} /></Stat>
           </div>
           <div className="drawer-group">
@@ -115,7 +115,7 @@ export default function TransactionDrawer({ row, result, schema, onClose }) {
         )}
 
         <section className="drawer-section">
-          <h4>Why was this transaction flagged?</h4>
+          <h4>Prediction explanation</h4>
           <p className="muted drawer-note">
             Contribution = model coefficient × standardised feature value for this transaction. A positive contribution
             increases this transaction&apos;s fraud log-odds; a negative one decreases it. The same feature can contribute in
@@ -145,12 +145,15 @@ export default function TransactionDrawer({ row, result, schema, onClose }) {
             <Stat label="Equivalent fraud probability">{formatProbability(sigmoid(e.log_odds))}</Stat>
             <Stat label="Decision threshold">
               {result.threshold_log_odds !== null && result.threshold_log_odds !== undefined
-                ? `log-odds ${formatSigned(result.threshold_log_odds, 3)} (p ≈ ${result.threshold.toFixed(3)})`
-                : `probability ${result.threshold.toFixed(3)}`}{" "}
+                ? `log-odds ${formatSigned(result.threshold_log_odds, 3)} (p ≈ ${formatProbability(result.threshold)})`
+                : `probability ${formatProbability(result.threshold)}`}{" "}
               → {row.predicted_class}
             </Stat>
           </div>
-          <p className="muted drawer-note">Rows are rounded to 3 decimals; unrounded, they add up exactly to the final score.</p>
+          <p className="muted drawer-note">
+            Contributions are rounded to three decimal places. Before rounding, the intercept and all feature
+            contributions reconstruct the final log-odds score within numerical precision.
+          </p>
         </section>
 
         <section className="drawer-section">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ErrorBanner from "./ErrorBanner";
 import InfoHint from "./InfoHint";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
@@ -212,7 +213,7 @@ export default function ThresholdSimulator() {
     <details className="panel metadata-section">
       <summary>Threshold impact simulator</summary>
       {loading && <p className="muted">Loading…</p>}
-      {error && <div className="state error card-error">Could not load the stored test scores: {error.message}</div>}
+      {error && <ErrorBanner error={error} title="Could not load the stored test scores." />}
       {data && <Simulator data={data} />}
     </details>
   );

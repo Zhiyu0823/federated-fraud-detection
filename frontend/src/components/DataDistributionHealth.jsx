@@ -1,5 +1,6 @@
 import { useState } from "react";
 import BankSelector from "./BankSelector";
+import ErrorBanner from "./ErrorBanner";
 import InfoHint from "./InfoHint";
 import { api } from "../services/api";
 import { useApi } from "../services/useApi";
@@ -62,7 +63,7 @@ export default function DataDistributionHealth() {
       </div>
 
       {loading && <p className="muted">Computing distributions…</p>}
-      {error && <div className="state error card-error">Could not compute drift: {error.message}</div>}
+      {error && <ErrorBanner error={error} title="Could not compute drift." />}
       {data && !loading && (
         <>
           <div className="drift-meta">

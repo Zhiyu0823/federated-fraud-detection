@@ -56,7 +56,7 @@ button.button-outline {
 
 .app {
   display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -140,6 +140,190 @@ button.button-outline {
 .sidebar-footer .nav-link {
   font-size: 12.5px;
   color: #9FB3C8;
+}
+
+/* Responsive navigation: full sidebar (1200px and wider), icon-only sidebar
+   (900-1199px), and a menu opened from the top bar (below 900px). */
+
+.topbar,
+.brand-short,
+button.menu-close {
+  display: none;
+}
+
+button.menu-button {
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #F4F7FA;
+}
+
+button.menu-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar a:focus-visible,
+button.menu-button:focus-visible {
+  outline: 2px solid #9FB3C8;
+  outline-offset: -2px;
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  :root {
+    --sidebar-width: 64px;
+  }
+
+  /* Visible overflow lets the tooltips extend past the sidebar. */
+  .sidebar {
+    z-index: 30;
+    padding: 14px 10px;
+    overflow: visible;
+  }
+
+  .brand {
+    padding: 2px 0 12px;
+    text-align: center;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .brand-short {
+    display: block;
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  /* Categories stay as dividers; their names remain for screen readers. */
+  .nav-group-title {
+    height: 1px;
+    margin: 8px 6px;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .nav-group-title span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .nav-link {
+    position: relative;
+    justify-content: center;
+    padding: 8px 0;
+    border-left: none;
+  }
+
+  .nav-link.active {
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  /* The label becomes the tooltip. */
+  .nav-link .nav-label {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--navy);
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.25);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .nav-link:hover .nav-label,
+  .nav-link:focus-visible .nav-label {
+    opacity: 1;
+  }
+}
+
+/* A very short window: let the icons scroll instead. */
+@media (min-width: 900px) and (max-width: 1199px) and (max-height: 600px) {
+  .sidebar {
+    overflow: hidden auto;
+  }
+}
+
+@media (max-width: 899px) {
+  .app {
+    display: block;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 12px;
+    background: var(--navy-deep);
+    color: #F4F7FA;
+  }
+
+  button.menu-button,
+  button.menu-close {
+    display: grid;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(280px, 84vw);
+    height: 100dvh;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+
+  .sidebar.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-link {
+    padding: 9px 10px;
+  }
+
+  .menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(16, 35, 61, 0.45);
+  }
+
+  body.menu-open {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
 }
 
 /* Main content */
@@ -232,7 +416,7 @@ button.button-outline {
 
 .meta {
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   gap: 22px;
   margin: 0;
 }
@@ -529,13 +713,6 @@ tr.highlight td {
   font-size: 14px;
 }
 
-.state.error {
-  color: var(--fail);
-  background: var(--fail-soft);
-  border-radius: var(--radius);
-  text-align: left;
-}
-
 .filter-input {
   padding: 6px 10px;
   border: 1px solid var(--border);
@@ -571,6 +748,23 @@ tr.highlight td {
   border-bottom: none;
 }
 
+/* Intercept on the Explainability page: value and caption as one block,
+   one divider below it, clear space before the coefficient table. */
+.intercept-summary {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.intercept-summary .bank-stat {
+  padding-bottom: 2px;
+  border-bottom: none;
+}
+
+.intercept-summary .chart-caption {
+  margin: 0;
+}
+
 .two-col {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -586,7 +780,7 @@ tr.highlight td {
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .grid.cols-3,
   .two-col {
     grid-template-columns: 1fr;
@@ -597,18 +791,15 @@ tr.highlight td {
 }
 
 @media (max-width: 800px) {
-  .app {
+  .grid.cols-2 {
     grid-template-columns: 1fr;
   }
-  .sidebar {
-    position: static;
-    height: auto;
-  }
-  .grid.cols-2,
+}
+
+@media (max-width: 560px) {
   .grid.cols-4 {
     grid-template-columns: 1fr;
   }
-
 }
 
 /* Dataset page */
@@ -827,19 +1018,112 @@ a.button-link:hover {
 
 .summary-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  align-items: start;
   gap: 12px;
-  margin: 16px 0;
+  margin: 8px 0;
+}
+
+/* Evaluation Mode adds the Known outcome card. */
+.summary-groups.with-outcome {
+  grid-template-columns: minmax(0, 30fr) minmax(0, 45fr) minmax(0, 25fr);
+}
+
+.probability-indicator {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.probability-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.probability-label {
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+.probability-label .field-hint {
+  display: block;
+}
+
+.probability-value {
+  font-size: 24px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.probability-track {
+  position: relative;
+  height: 8px;
+  margin: 8px 0 6px;
+  border-radius: 5px;
+  background: var(--border);
+}
+
+.probability-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--pass);
+}
+
+.probability-fill.flagged {
+  background: var(--fail);
+}
+
+.probability-marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--navy);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+
+.probability-scale {
+  position: relative;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.probability-threshold {
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* The two decisions side by side instead of stacked rows. */
+.risk-group dl {
+  grid-template-columns: 1fr 1.4fr;
+}
+
+.risk-group .summary-item {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.risk-group .summary-item dd {
+  order: 1;
 }
 
 .summary-group {
-  padding: 12px 16px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
 
 .summary-group h4 {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -873,10 +1157,60 @@ a.button-link:hover {
   margin: 0;
   font-weight: 600;
   text-align: right;
+  white-space: nowrap;
+}
+
+.explanation-details {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.explanation-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  font-size: 14px;
+}
+
+.explanation-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.explanation-title .field-hint {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.explanation-toggle::after {
+  content: "Show ▾";
+}
+
+.explanation-details[open] .explanation-toggle::after {
+  content: "Hide ▴";
 }
 
 .explanation-head {
-  margin: 18px 0 8px;
+  margin: 12px 0 8px;
+}
+
+.result-close {
+  margin-left: auto;
+}
+
+.score-summary {
+  font-size: 14px;
+}
+
+.score-summary strong {
+  font-weight: 600;
+}
+
+.score-summary .score-unit {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .explanation-head .subheading {
@@ -1081,6 +1415,41 @@ details.collapsible-panel[open] > summary::before {
   margin-bottom: 2px;
 }
 
+/* F1 dot plot: compact scenario tooltip positioned over the chart. */
+.dot-plot {
+  position: relative;
+}
+
+.dot-plot-tooltip {
+  position: absolute;
+  transform: translateY(-50%);
+  min-width: 190px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dot-plot-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot-plot-tooltip-row .legend-dot {
+  margin-left: 0;
+}
+
+.dot-plot-tooltip-row.diff {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid var(--border);
+}
+
+.dot-plot-tooltip-note {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .mode-tabs {
   display: inline-flex;
   padding: 4px;
@@ -1088,6 +1457,46 @@ details.collapsible-panel[open] > summary::before {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--navy-soft);
+}
+
+.mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.mode-switch-note {
+  font-size: 13px;
+}
+
+.mode-switch-warning {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--warn);
+  border-radius: 8px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 13px;
+}
+
+button.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+button.link-button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 button.mode-tab {
@@ -1125,12 +1534,9 @@ button.mode-tab.active {
   margin: 0;
 }
 
-.inline-error {
-  margin-top: 12px;
-  text-align: left;
-}
-
-/* File validation error inside the upload card: compact, not a page banner. */
+/* Compact error box: ErrorBanner on every page, and file validation errors
+   inside the upload card. */
+.error-banner,
 .upload-error {
   margin-top: 12px;
   padding: 10px 12px;
@@ -1141,12 +1547,23 @@ button.mode-tab.active {
   line-height: 1.5;
 }
 
+.error-banner strong,
 .upload-error strong {
   color: var(--fail);
 }
 
+.error-banner p,
 .upload-error p {
   margin: 2px 0 0;
+}
+
+/* Between page sections, and as the only content of a card. */
+.main > div > .error-banner {
+  margin: 0 0 16px;
+}
+
+.panel > .error-banner:only-child {
+  margin: 0;
 }
 
 .upload-error .card-details {
@@ -1318,6 +1735,7 @@ button.scenario-pill.active {
 
 .headline-card .headline-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -1531,13 +1949,10 @@ tr.baseline-row td {
   color: var(--navy);
 }
 
-.card-error {
-  padding: 12px 14px;
-  font-size: 13px;
-}
-
 .explanation-table td {
   font-variant-numeric: tabular-nums;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 /* Separates the feature rows from the intercept and summary rows. */
@@ -1598,15 +2013,21 @@ tr.baseline-row td {
   align-self: flex-start;
 }
 
-.run-meta {
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
 .takeaway a,
 .takeaway a:visited {
   color: var(--navy);
+  font-weight: 600;
+}
+
+/* Overview links (deployed model, Versions page): same colour when visited. */
+.overview-header .meta a,
+.overview-header .meta a:visited,
+.scenario-description a,
+.scenario-description a:visited {
+  color: var(--navy);
+}
+
+.scenario-description a {
   font-weight: 600;
 }
 
@@ -1682,15 +2103,36 @@ tr.row-selected td {
 
 button.drawer-close {
   flex: none;
-  width: 32px;
-  height: 32px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  border-radius: 6px;
+  border: 1px solid transparent;
   background: var(--surface);
-  color: var(--navy);
-  font-size: 20px;
+  color: var(--text-muted);
+  font-size: 16px;
   line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+button.drawer-close:hover,
+button.drawer-close:focus-visible {
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+button.drawer-close:active {
+  background: var(--border);
+}
+
+/* Keep a comfortable tap size on touch screens. */
+@media (pointer: coarse) {
+  button.drawer-close {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .drawer-section {
@@ -2072,7 +2514,8 @@ details.collapsible-panel[open] > summary {
 
 .input-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  align-items: start;
   gap: 16px;
 }
 
@@ -2080,8 +2523,12 @@ details.collapsible-panel[open] > summary {
   margin: 0 0 6px;
 }
 
+.single-card .action-row {
+  margin-top: 8px;
+}
+
 .input-card > p.muted {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 13px;
 }
 
@@ -2219,8 +2666,10 @@ tr.row-highest td:first-child {
   margin-right: 2px;
 }
 
-@media (max-width: 900px) {
-  .input-grid {
+@media (max-width: 960px) {
+  .input-grid,
+  .summary-groups,
+  .summary-groups.with-outcome {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -2234,5 +2683,45 @@ tr.row-highest td:first-child {
   }
   .headline-value {
     font-size: 22px;
+  }
+}
+
+/* Even 16px gaps once cards stack: the cards' own margin is the gap. */
+@media (max-width: 960px) {
+  .grid,
+  .two-col,
+  .input-grid {
+    row-gap: 0;
+  }
+}
+
+/* Keep chart text readable on phones; the chart scrolls inside its card. */
+@media (max-width: 560px) {
+  .eval-chart {
+    min-width: 440px;
+  }
+}
+
+/* Overview header: details in one wrapping row below the title. */
+@media (max-width: 1199px) {
+  .overview-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+  }
+}
+
+/* Phones: two equal columns. */
+@media (max-width: 560px) {
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    width: 100%;
   }
 }
