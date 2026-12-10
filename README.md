@@ -33,8 +33,6 @@ npm install
 cd ..
 ```
 
-`requirements-notebook.txt` adds the optional packages for the experiment-log notebook.
-
 On Windows, keep the project in a short folder path (for example `C:\fyp`) or enable long
 path support: some packages fail to install when the full path exceeds 260 characters.
 
