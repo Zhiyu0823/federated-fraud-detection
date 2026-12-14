@@ -172,7 +172,7 @@ function ciBadge(c) {
 }
 
 function LocalEvaluation({ data }) {
-  const [scenarioKey, setScenarioKey] = useState("combined");
+  const [scenarioKey, setScenarioKey] = useState("quantity");
   const scenario = data.scenarios.find((s) => s.key === scenarioKey) ?? data.scenarios[0];
   const d = data.decision;
   return (
